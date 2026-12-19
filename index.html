@@ -183,7 +183,7 @@
     animation:presentIn .32s cubic-bezier(.2,1.4,.4,1);z-index:7}
   .presentCard.enemy{background:linear-gradient(170deg,#fbe9e7,#dfb8b8);border-color:#ff8a65;box-shadow:0 0 60px rgba(255,138,101,.8),0 24px 60px rgba(0,0,0,.6)}
   .presentCard .pEmoji{font-size:54px;line-height:1.12}
-  .presentCard .pName{font-size:21px;font-weight:bold;margin:4px 0}
+  .presentCard .pName{font-size:19px;font-weight:bold;margin:4px 0;white-space:nowrap}
   .presentCard .pText{font-size:14px;color:#554;line-height:1.45}
   .presentCard .pStats{position:absolute;bottom:10px;left:0;right:0;font-size:22px;font-weight:bold}
   .presentCard .pCost{position:absolute;top:-14px;left:-14px;width:44px;height:44px;border-radius:50%;background:#1565c0;color:#fff;font-size:24px;font-weight:bold;display:flex;align-items:center;justify-content:center;border:3px solid #fff}
@@ -229,6 +229,10 @@
     .card .emoji{font-size:33px}
     .card .name{font-size:10.5px;min-height:26px}
     .card .text{font-size:8.5px;line-height:1.25}
+    /* 場のカードは細いので名前を1行に収める(折り返すと高さが変わって画面が跳ねる) */
+    .field .card .name{font-size:9px;letter-spacing:-1px;white-space:nowrap;min-height:14px}
+    .field .card .emoji{font-size:28px}
+    .field .card .text{font-size:8px}
     .card .atk,.card .hpv{width:24px;height:24px;font-size:14px;bottom:-6px}
     .card .atk{left:-4px}.card .hpv{right:-4px}
     .card .badges{font-size:12px;top:-7px;right:-3px}
@@ -869,6 +873,10 @@ function placeMonster(m,opp,slot,playedBefore,fromEdge){
     if(hasItem("boots")){s.sick.delete(m.id);s.rushOnly.delete(m.id);}
   }
   G.summonedId=m.id;
+  // summonedクラスを残し続けると再描画のたびにsummonPopが再生され点滅するので、
+  // アニメーション終了後に外す(クラス除去自体は再描画を伴わない直接操作)
+  setTimeout(()=>{if(G.summonedId===m.id){G.summonedId=null;
+    const el=cardElById(m.id);if(el)el.classList.remove("summoned");}},520);
   landFx(m.id);
   onSummon(m,opp);
 }
@@ -2249,21 +2257,94 @@ function closeDeckViewer(){
   if(G.deckViewerOpen)SFX.button();
   G.deckViewerOpen=false;
 }
+/* 差分描画: innerHTML全置換だと毎回全DOMが作り直され、CSSアニメーション
+   (summonPop/spinY/shake等)が再スタートしてカードが点滅・二重に見える。
+   既存ノードを保持して属性・テキストだけ更新するmorphで置き換える。 */
+let lastRenderedHtml=null;
+function morphKey(el){
+  if(el.nodeType!==1)return null;
+  if(el.id)return "#"+el.id;
+  const mid=el.getAttribute("data-mid");
+  if(mid!==null)return "mid:"+mid;
+  const f=el.getAttribute("data-field");
+  if(f)return "field:"+f;
+  return null;
+}
+function morphNode(oldNode,newNode){
+  if(oldNode.nodeType!==newNode.nodeType||oldNode.tagName!==newNode.tagName){
+    oldNode.replaceWith(newNode);return newNode;}
+  if(newNode.nodeType===3){
+    if(oldNode.nodeValue!==newNode.nodeValue)oldNode.nodeValue=newNode.nodeValue;
+    return oldNode;}
+  if(newNode.nodeType!==1)return oldNode;
+  // FLIP用に付いているtransform/transitionは新しいstyleに無くても保持する
+  const keepTransform=oldNode.style?oldNode.style.transform:"";
+  const keepTransition=oldNode.style?oldNode.style.transition:"";
+  const wasOpen=oldNode.tagName==="DETAILS"&&oldNode.open;
+  const newAttrs=newNode.attributes,oldAttrs=oldNode.attributes;
+  for(let i=oldAttrs.length-1;i>=0;i--){
+    const n=oldAttrs[i].name;
+    if(!newNode.hasAttribute(n))oldNode.removeAttribute(n);}
+  for(let i=0;i<newAttrs.length;i++){
+    const n=newAttrs[i].name,v=newAttrs[i].value;
+    if(oldNode.getAttribute(n)!==v)oldNode.setAttribute(n,v);}
+  if(wasOpen&&!oldNode.open)oldNode.open=true;
+  if(keepTransform&&oldNode.style&&!oldNode.style.transform)
+    oldNode.style.transform=keepTransform;
+  if(keepTransition&&oldNode.style&&!oldNode.style.transition)
+    oldNode.style.transition=keepTransition;
+  morphChildren(oldNode,newNode);
+  return oldNode;
+}
+function morphChildren(oldParent,newParent){
+  const oldKids=[...oldParent.childNodes];
+  const keyed=new Map();
+  for(const k of oldKids){const key=morphKey(k);
+    if(key&&!keyed.has(key))keyed.set(key,k);}
+  const used=new Set();
+  let cursor=oldParent.firstChild;
+  for(const newKid of [...newParent.childNodes]){
+    const key=morphKey(newKid);
+    let match=null;
+    if(key&&keyed.has(key)&&!used.has(keyed.get(key)))match=keyed.get(key);
+    else if(cursor&&!used.has(cursor)&&cursor.nodeType===newKid.nodeType&&
+      cursor.tagName===newKid.tagName&&!morphKey(cursor))match=cursor;
+    if(match){
+      used.add(match);
+      const node=morphNode(match,newKid);
+      if(node!==cursor)oldParent.insertBefore(node,cursor);
+      cursor=node.nextSibling;
+    }else{
+      const node=newKid.cloneNode(true);
+      oldParent.insertBefore(node,cursor);
+      used.add(node);
+      cursor=node.nextSibling;
+    }
+  }
+  for(const k of oldKids)if(!used.has(k)&&k.parentNode===oldParent)k.remove();
+}
+function morphApp(html){
+  const app=document.getElementById("app");
+  if(html===lastRenderedHtml)return; // 変化なしなら何もしない
+  lastRenderedHtml=html;
+  const tpl=document.createElement("template");
+  tpl.innerHTML=html;
+  morphChildren(app,tpl.content);
+}
 function render(){
   // 戦闘画面以外では演出用一時要素を残さない(残留ゴースト対策の最終防衛)
   if(G.screen!=="battle")cleanupTransientFx();
-  const app=document.getElementById("app");
   const before={};
   document.querySelectorAll(".field .card").forEach(el=>{
     before[el.getAttribute("data-mid")]=el.getBoundingClientRect();});
-  if(G.screen==="start"){app.innerHTML=startHtml();refreshAttackArrow();return;}
-  if(G.screen==="shop"&&!G.p){app.innerHTML=shopHtml();refreshAttackArrow();return;}
+  if(G.screen==="start"){morphApp(startHtml());refreshAttackArrow();return;}
+  if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
   let h=battleHtml();
   if(G.screen==="mulligan")h+=mulliganHtml();
   else if(G.screen==="reward")h+=rewardHtml();
   else if(G.screen==="shop")h+=shopHtml();
   else if(G.screen==="over")h+=overHtml();
-  app.innerHTML=h;
+  morphApp(h);
   // 中央寄せ再配置をスライドで見せる(FLIP)
   document.querySelectorAll(".field .card").forEach(el=>{
     const b=before[el.getAttribute("data-mid")];if(!b)return;
