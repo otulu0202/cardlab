@@ -55,6 +55,9 @@
   .card .stateBadge{position:absolute;top:-10px;left:60%;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:bold;padding:1px 7px;border-radius:10px;white-space:nowrap;color:#fff}
   .card .stateBadge.sickBadge{background:#4a7fb5}
   .card .stateBadge.doneBadge{background:#666}
+  .card.guard{box-shadow:inset 0 0 0 3px #8d6e00}
+  .card .guardBadge{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:bold;padding:1px 7px;border-radius:10px;white-space:nowrap;color:#fff;background:#8d6e00}
+  .card .deathBadge{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;font-size:10px;font-weight:bold;padding:0 6px;border-radius:9px;white-space:nowrap;color:#e1bee7;background:rgba(74,20,140,.88)}
   .card.frozen{outline:3px solid #4dd0e1}
   .card.playable{border-color:#66bb6a;box-shadow:0 0 12px rgba(102,187,106,.8);cursor:pointer}
   .card.playable:hover{transform:translateY(-10px)}
@@ -307,16 +310,16 @@ const POOL=[
 ["集う兵士","🧑‍🤝‍🧑",2,1,2,"token1","登場時1/1を1体召喚"],
 ["旗手","🚩",3,2,3,"banner","登場時、他の味方全体+1攻撃"],
 ["御者の娘","🐴",2,2,2,"lastToken","死亡時1/1を1体召喚"],
-["妖精の案内人","🧚",3,2,2,"bounce","登場時、味方1体を手札に戻す"],
-["戦場のトーテム","🗿",3,0,4,"totem","攻撃不可。味方全体+1攻撃"],
+["妖精の案内人","🧚",1,1,1,"bounce","登場時、味方1体を手札に戻す"],
+["戦場のトーテム","🗿",3,0,4,"totem","攻撃不可・守護。味方全体+1攻撃"],
 ["三人組の義勇兵","👥",4,2,3,"token2","登場時1/1を2体召喚"],
-["軍曹","🎖️",4,3,3,"sergeant","味方が出るたび、その味方+1/+1"],
-["死体集め","⚰️",4,3,4,"corpse","登場時、死んだ味方の数だけ1/1召喚(最大3)"],
-["水晶の獅子","🦁",5,3,4,"lion","味方の数だけコスト-1",0,8,1,2,"+1/+2、1/1を2体召喚"],
+["軍曹","🎖️",4,2,2,"sergeant","味方が出るたび、その味方+1/+1"],
+["死体集め","⚰️",4,3,3,"corpse","登場時、このターン死んだ味方の数だけ1/1召喚"],
+["水晶の獅子","🦁",6,3,4,"lion","味方の数だけコスト-1"],
 ["総進軍","🥁",5,3,4,"march","登場時、味方全体+1/+1"],
-["不死の軍団長","🧟",5,3,4,"undeadLord","味方が死ぬたび1/1を1体召喚",0,8,1,2,"+1/+2、登場時1/1を2体召喚"],
-["女王の号令","👑",5,4,4,"queenOrder","登場時1/1を1体召喚",0,9,1,1,"1/1を3体召喚、味方全体+1/+1と疾走"],
-["妖精使い","🧚‍♂️",2,1,1,"fairyTamer","登場時、フェアリー(1コスト1/1)2枚を手札に加える"],
+["不死の軍団長","🧟",5,2,3,"undeadLord","登場時、味方全体に「死亡時、1/1を1体召喚」を付与",0,8,1,2,"+1/+2、1/1を2体召喚(出した1/1にも付与)"],
+["女王の号令","👑",5,4,4,"queenOrder","登場時1/1を1体召喚",0,9,1,1,"1/1を3体召喚し+1/+1と疾走、他の味方全体+1/+1"],
+["妖精使い","🧚‍♂️",1,1,1,"fairyTamer","登場時、フェアリー(1コスト1/1)2枚を手札に加える"],
 ["聖盾の騎士","🛡️",3,3,2,"shieldKnight","聖なる盾"],
 ["盾授けの僧侶","🙏",3,2,3,"shieldPriest","登場時、味方1体に聖なる盾"],
 ["凍結の魔女","❄️",3,2,3,"freezeWitch","登場時、相手1体を凍結"],
@@ -363,6 +366,21 @@ const STARTER=[
 ["炎の竜","🐉",5,4,4],["闇の騎士","🌑",5,4,4],["光の僧侶","✨",5,3,5],
 ["巨人","🦣",5,4,5],["古いゴーレム","🗿",5,3,6],["古龍","🐲",5,5,4]
 ];
+// 敵の初期デッキ専用(試行7枚循環): 同コストのバニラ2枚と入れ替える
+const ENEMY_SWAP_TEMPLATES={
+  "守護ゴーレム":{name:"守護ゴーレム",emoji:"🗿",cost:3,attack:1,hp:4,ability:"guard",text:"守護",isSpell:false},
+  "掃討の騎士":{name:"掃討の騎士",emoji:"⚔️",cost:4,attack:2,hp:2,ability:"sweepKnight",text:"登場時、敵全体に1ダメージ",isSpell:false}
+};
+function enemySwapTemplates(deck){
+  // 石ゴーレム→守護ゴーレム、聖騎士→掃討の騎士(各1枚。無ければそのまま)
+  const out=deck.map(cloneTmpl);
+  const swaps=[["石ゴーレム","守護ゴーレム"],["聖騎士","掃討の騎士"]];
+  for(const [from,to] of swaps){
+    const i=out.findIndex(t=>t.name===from);
+    if(i>=0)out[i]=cloneTmpl(ENEMY_SWAP_TEMPLATES[to]);
+  }
+  return out;
+}
 const DECK_NAMES=["初期","展開号令","聖盾騎士","手札強化","疾走バースト"];
 const SKILLS=[
  {name:"号令",cost:2,desc:"2PP：味方全体+1攻撃(そのターン)"},
@@ -379,7 +397,7 @@ const TIER_REPLACE={1:0,2:1,3:2,4:4,5:0};
    プール50枚は4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
    手札強化13=12+虫の知らせ / 疾走バースト12)。連携連撃型は削除済み。
    系統内は ノーマル5・レア4・エピック2・レジェンド1。追加2枚はレア。
-   カードは全て5コスト以下。旧6コスト以上はエンハンス(7〜10)で強化版になる。
+   カードは原則5コスト以下(水晶の獅子のみ6コスト)。旧6コスト以上はエンハンス(7〜10)で強化版になる。
    出現プールはリーダースキルで決まる(SKILL_ARCH)。 */
 const ARCH_NAMES=["展開号令","聖盾騎士","手札強化","疾走バースト"];
 const SKILL_ARCH=[0,3,1,2]; // 号令→展開 / 突撃命令→疾走 / 狙撃→聖盾 / 補給→手札
@@ -468,6 +486,12 @@ function baseDeckTemplates(choice){
     return [0,3,4,7,9,11,14].map(i=>tmplFromRow(STARTER[i]));
   }
   return trialPick7(full);
+}
+function enemyBaseDeckTemplates(choice){
+  const deck=baseDeckTemplates(choice);
+  // 敵の初期デッキ(試行7枚)は守護ゴーレム/掃討の騎士に入れ替える
+  if(isTrial()&&choice===0)return enemySwapTemplates(deck);
+  return deck;
 }
 /* ================= 効果音(WebAudio合成) ================= */
 let audioCtx=null,muted=false;
@@ -676,7 +700,7 @@ const G={
   deckViewerOpen:false
 };
 function newSide(){return{leaderHP:20,field:[null,null,null,null,null],hand:[],deck:[],discard:[],
-  pp:0,maxPP:0,deaths:0,played:0,overload:0,fatigue:0,
+  pp:0,maxPP:0,deaths:0,deathsThisTurn:0,played:0,overload:0,fatigue:0,
   sick:new Set(),rushOnly:new Set(),attacksUsed:{},buffed:new Set(),
   skillUsed:false,skillCD:0};}
 function side(opp){return opp?G.e:G.p;}
@@ -689,10 +713,19 @@ function makeCard(t){return{id:nextID++,name:t.name,emoji:t.emoji,cost:t.cost,at
   hp:t.hp,maxHP:t.hp,ability:t.ability||"",text:t.text||"",isSpell:!!t.isSpell,
   enhanceCost:t.enhanceCost||0,enhanceAtk:t.enhanceAtk||0,enhanceHp:t.enhanceHp||0,
   enhanceText:t.enhanceText||"",enhanced:false,
-  shield:defaultShield(t.ability),frozen:false,revived:false,appliedOnce:false,counter:0,
+  shield:defaultShield(t.ability),guard:defaultGuard(t.ability),deathToken:false,frozen:false,revived:false,appliedOnce:false,counter:0,
   inDeck:false,baseTmpl:cloneTmpl(t)};}
 function toDiscard(opp,card){if(card&&card.inDeck)side(opp).discard.push(card);}
 function defaultShield(a){return a==="shieldKnight"||a==="shieldGiant"||a==="saint"||a==="holyQueen";}
+function defaultGuard(a){return a==="guard"||a==="totem";}
+function hasGuard(opp){return side(opp).field.some(m=>m&&m.guard);}
+function isLegalAttackTarget(opp,target){
+  // 守護がいる間は守護モンスターしか攻撃できない(リーダーも不可)
+  if(!hasGuard(!opp))return true;
+  if(target.type!=="monster")return false;
+  const d=findOnField(target.id,!opp);
+  return !!(d&&d.m.guard);
+}
 function cloneTmpl(t){return JSON.parse(JSON.stringify(t));}
 
 /* ================= 計算 ================= */
@@ -762,7 +795,7 @@ function handleDeaths(){
         s.field[i]=null;
         if(!(m.ability==="saint"&&!m.revived))toDiscard(opp,m);
         s.sick.delete(m.id);s.rushOnly.delete(m.id);delete s.attacksUsed[m.id];s.buffed.delete(m.id);}});
-      if(dead.length){again=true;s.deaths+=dead.length;SFX.death();
+      if(dead.length){again=true;s.deaths+=dead.length;s.deathsThisTurn+=dead.length;SFX.death();
         for(const g of ghosts)spawnGhost(g.rect,g.emoji);
         for(const m of dead)onDeath(m,opp);}
     }
@@ -778,8 +811,7 @@ function onDeath(m,opp){
       if(m.enhanced)grantShieldAll(opp);}
     else toDiscard(opp,m);
   }
-  const lords=side(opp).field.filter(a=>a&&a.ability==="undeadLord"&&a.id!==m.id).length;
-  if(lords>0)summonTokens(opp,lords);
+  if(m.deathToken)summonTokens(opp,1);
 }
 function checkFinished(){
   if(G.phase==="finished")return;
@@ -847,17 +879,19 @@ function bounce(opp,index){
   SFX.bounce();
   s.field[index]=null;
   if(m.enhanced){m.attack-=m.enhanceAtk;m.maxHP-=m.enhanceHp;m.enhanced=false;m.appliedOnce=false;}
-  m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);
+  m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;
   s.sick.delete(m.id);s.rushOnly.delete(m.id);delete s.attacksUsed[m.id];s.buffed.delete(m.id);
   addToHand(opp,m);
 }
 
 /* ================= 召喚・登場時効果 ================= */
 function summonTokens(opp,count){
-  for(let i=0;i<count;i++){const slot=firstEmpty(opp);if(slot<0)return;
+  const summoned=[];
+  for(let i=0;i<count;i++){const slot=firstEmpty(opp);if(slot<0)break;
     const t=makeCard({name:"兵士",emoji:"🪖",cost:0,
       attack:(!opp&&hasItem("horn"))?2:1,hp:1,ability:"",text:""});
-    placeMonster(t,opp,slot,0,false);}
+    placeMonster(t,opp,slot,0,false);summoned.push(t);}
+  return summoned;
 }
 function placeMonster(m,opp,slot,playedBefore,fromEdge){
   const s=side(opp);
@@ -922,16 +956,32 @@ function onSummon(m,opp){
       if(opp){const t=cpuBounceIndex(true,m.id);if(t!==null)bounce(true,t);}
       else beginPending("bounce",m,G.lastPaidCost);
       break;
-    case "corpse":summonTokens(opp,Math.min(3,s.deaths));break;
-    case "lion":if(m.enhanced)summonTokens(opp,2);break;
-    case "undeadLord":if(m.enhanced)summonTokens(opp,2);break;
+    case "corpse":summonTokens(opp,s.deathsThisTurn);break;
+    case "undeadLord":{
+      if(m.enhanced)summonTokens(opp,2); // 出した1/1にも付与するため先に召喚
+      for(const x of s.field)if(x)x.deathToken=true;
+      G.message=(opp?enemyName()+"の":"")+"不死の軍団長！味方全体に「死亡時、1/1召喚」を付与";
+      break;}
     case "handGiant":if(m.enhanced)buffHand(opp,1,1,0);break;
     case "march":buffAll(opp,1,1);break;
     case "queenOrder":
-      if(m.enhanced){summonTokens(opp,3);buffAll(opp,1,1);
-        for(const x of s.field)if(x){s.sick.delete(x.id);s.rushOnly.delete(x.id);}}
+      if(m.enhanced){
+        const before=new Set(s.field.filter(x=>x).map(x=>x.id));
+        const tokens=summonTokens(opp,3);
+        for(const t of tokens){t.attack+=1;t.hp+=1;t.maxHP+=1;
+          s.sick.delete(t.id);s.rushOnly.delete(t.id);} // 出した1/1に+1/+1と疾走
+        for(const x of s.field)if(x&&before.has(x.id)){x.attack+=1;x.hp+=1;x.maxHP+=1;}
+      }
       else summonTokens(opp,1);
       break;
+    case "sweepKnight":{
+      const foes=side(!opp).field;
+      let hit=0;
+      foes.forEach((x,i)=>{if(x){hit++;applyDamage(!opp,i,1);
+        addFloat((!opp?"e":"p")+i,"-1");}});
+      if(hit){SFX.hit();handleDeaths();}
+      G.message=(opp?enemyName()+"の":"")+"掃討の騎士！敵全体に1ダメージ";
+      break;}
     case "shieldPriest":
       if(opp){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&!x.shield&&x.attack>ba){ba=x.attack;best=i;}});
         if(best!==null)s.field[best].shield=true;else m.shield=true;}
@@ -1028,7 +1078,7 @@ function onTurnEndAbilities(opp){
 /* ================= 戦闘開始 ================= */
 function buildOpponentTemplates(){
   if(G.opponentDeckChoice>=0){G.oppDeckLabel=DECK_NAMES[G.opponentDeckChoice]+"(指定)";
-    return baseDeckTemplates(G.opponentDeckChoice);}
+    return enemyBaseDeckTemplates(G.opponentDeckChoice);}
   if(tier()===5){ // ボス(第5・10・15戦): 完成形デッキ。幕ごとに強くなる
     const c=1+Math.floor(Math.random()*4),act=actNum();
     const deck=baseDeckTemplates(c);
@@ -1046,7 +1096,8 @@ function buildOpponentTemplates(){
     G.oppDeckLabel="ボス完成形:"+DECK_NAMES[c]+(isTrial()?"(7枚抜粋)":"")
       +(act===3?"・強化/体力25":"");
     return deck;}
-  const deck=G.myDeck.map(cloneTmpl);
+  // 敵の初期デッキ(試行)は石ゴーレム/聖騎士を守護ゴーレム/掃討の騎士に入れ替えた形が土台
+  const deck=isTrial()?enemySwapTemplates(G.myDeck):G.myDeck.map(cloneTmpl);
   const n=Math.min(deck.length,(TIER_REPLACE[tier()]||0)+(tier()<=2?actNum()-1:0));
   const idx=shuffle(deck.map((_,i)=>i)).slice(0,n);
   const arch=Math.floor(Math.random()*4);
@@ -1149,6 +1200,7 @@ function sanitizeTmpl(t){
   if(!t||typeof t.name!=="string")return null;
   if(REMOVED_CARDS.includes(t.name))return null; // 連携連撃は削除済み
   if(poolIndexByName(t.name)>=0)return poolByName(t.name); // 新コスト/エンハンスに更新
+  if(ENEMY_SWAP_TEMPLATES[t.name])return cloneTmpl(ENEMY_SWAP_TEMPLATES[t.name]);
   const st=STARTER.find(r=>r[0]===t.name);
   if(st)return tmplFromRow(st);
   const c=cloneTmpl(t);c.cost=Math.min(5,c.cost||0); // バニラ等は5コスト以下に
@@ -1351,7 +1403,7 @@ function cancelPending(){
   const f=findOnField(pend.sourceId,false);
   if(f){G.p.field[f.index]=null;const m=f.m;
     if(m.enhanced){m.attack-=m.enhanceAtk;m.maxHP-=m.enhanceHp;m.enhanced=false;m.appliedOnce=false;}
-    m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);
+    m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;
     G.p.sick.delete(m.id);G.p.rushOnly.delete(m.id);delete G.p.attacksUsed[m.id];
     G.p.hand.push(m);}
   G.p.pp+=pend.paidCost;
@@ -1394,6 +1446,9 @@ function enqueueAttack(attackerId,target){
     G.message=target.type==="leader"&&G.p.rushOnly.has(attackerId)?
       f.m.name+"は突進なのでリーダーにはまだ攻撃できないよ":f.m.name+"は攻撃できないよ";
     render();return;}
+  if(!isLegalAttackTarget(false,target)){
+    G.message="守護がいる間は守護モンスターしか攻撃できないよ";
+    render();return;}
   G.queue.push({attackerId,target});
   G.selected=null;SFX.queue();
   processQueue();render();
@@ -1414,6 +1469,8 @@ async function processQueue(){
       if(f)G.message=f.m.name+"の攻撃はスキップされた";render();continue;}
     if(q.target.type==="monster"&&!findOnField(q.target.id,true)){
       G.message="対象がもういないので攻撃をスキップ";render();continue;}
+    if(!isLegalAttackTarget(false,q.target)){
+      G.message="守護が出たので攻撃をスキップ";render();continue;}
     await performAttack(false,q.attackerId,q.target);
   }
   G.processingQueue=false;render();
@@ -1543,6 +1600,7 @@ async function endTurn(){
   await cpuTurn();
 }
 async function cpuTurn(){
+  G.p.deathsThisTurn=0;G.e.deathsThisTurn=0;
   const e=G.e;
   e.maxPP=Math.min(10,e.maxPP+1);
   e.pp=Math.max(0,e.maxPP-e.overload);e.overload=0;
@@ -1662,8 +1720,10 @@ function cpuTarget(attacker){
   let total=0;
   for(const m of e.field)if(m&&!e.sick.has(m.id)&&!cantAttack(m)&&!m.frozen&&effAtk(m,true)>0&&!e.rushOnly.has(m.id))
     total+=effAtk(m,true)*Math.max(0,maxAttacks(m,true)-(e.attacksUsed[m.id]||0));
-  if(total>=G.p.leaderHP&&!e.rushOnly.has(attacker.id))return{type:"leader"};
-  const alive=G.p.field.map((m,i)=>m?i:-1).filter(i=>i>=0);
+  if(total>=G.p.leaderHP&&!e.rushOnly.has(attacker.id)&&!hasGuard(false))return{type:"leader"};
+  let alive=G.p.field.map((m,i)=>m?i:-1).filter(i=>i>=0);
+  const guards=alive.filter(i=>G.p.field[i].guard);
+  if(guards.length)alive=guards; // 守護がいる間は守護しか攻撃できない
   if(!alive.length)return e.rushOnly.has(attacker.id)?{type:"monster",id:-1}:{type:"leader"};
   const t=tier();
   if(t===1){ // 雑魚:有利トレードがあれば必ず取る。無ければリーダー
@@ -1675,7 +1735,7 @@ function cpuTarget(attacker){
       const favourable=!d.shield&&atkEff>=d.hp&&(survives||d.cost>attacker.cost);
       if(favourable&&d.hp<bh){bh=d.hp;best=i;}}
     if(best!==null)return{type:"monster",id:G.p.field[best].id};
-    return e.rushOnly.has(attacker.id)?
+    return (e.rushOnly.has(attacker.id)||guards.length)?
       {type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
   }
   if(t===2||t===3){ // 倒せる一番弱い相手、なければリーダー
@@ -1683,14 +1743,14 @@ function cpuTarget(attacker){
     for(const i of alive){const d=G.p.field[i];
       if(!d.shield&&atkEff>=d.hp&&d.hp<bh){bh=d.hp;best=i;}}
     if(best!==null)return{type:"monster",id:G.p.field[best].id};
-    return e.rushOnly.has(attacker.id)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
+    return (e.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
   }
   if(t===4){ // 倒せる中で一番強い相手、なければリーダー
     let best=null,ba=-1;
     for(const i of alive){const d=G.p.field[i],de=effAtk(d,false);
       if(!d.shield&&atkEff>=d.hp&&de>ba){ba=de;best=i;}}
     if(best!==null)return{type:"monster",id:G.p.field[best].id};
-    return e.rushOnly.has(attacker.id)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
+    return (e.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
   }
   // ボス:有利交換は攻撃力の高い相手優先、攻撃力3以上の脅威は相打ちでも消す
   let best=null,ba=-1;
@@ -1702,9 +1762,10 @@ function cpuTarget(attacker){
   for(const i of alive){const d=G.p.field[i],de=effAtk(d,false);
     if(!d.shield&&atkEff>=d.hp&&de>=3&&de>ba){ba=de;best=i;}}
   if(best!==null)return{type:"monster",id:G.p.field[best].id};
-  return e.rushOnly.has(attacker.id)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
+  return (e.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
 }
 function startPlayerTurn(){
+  G.p.deathsThisTurn=0;G.e.deathsThisTurn=0;
   onTurnEndAbilities(true);
   const p=G.p;
   p.skillUsed=false;p.attacksUsed={};p.played=0;
@@ -1870,6 +1931,7 @@ function cardHtml(m,opts){
       (m.isSpell?G.p.field.some(x=>x):firstEmpty(false)>=0);
     cls+=playable?" playable":" unplayable";
   }
+  if(m.guard)cls+=" guard";
   if(opts.targetable)cls+=" targetable";
   let badges="";
   if(m.shield)badges+="🛡️";
@@ -1879,13 +1941,15 @@ function cardHtml(m,opts){
   else if(!inHand&&!preview&&(s.attacksUsed[m.id]||0)>=maxAttacks(m,opp))stateBadge='<div class="stateBadge doneBadge">✓<span class="sbText"> 攻撃済み</span></div>';
   if(!inHand&&!preview&&s.rushOnly.has(m.id)&&canAttackNow(m,opp,false))badges+="🏃";
   if(m.ability==="bell"&&!inHand&&!preview)badges+="⏳"+m.counter;
+  const guardBadge=m.guard?'<div class="guardBadge">🧱<span class="sbText"> 守護</span></div>':"";
+  const deathBadge=(!inHand&&!preview&&m.deathToken)?'<div class="deathBadge">💀死亡時1/1</div>':"";
   const qn=queuedCount(m.id);
   if(qn>0)badges+="⏩"+qn;
   const onclick=opts.onclick?' onclick="'+opts.onclick+'"':"";
   const fieldAttr=opts.fieldPos?' data-field="'+opts.fieldPos+'"':"";
   return '<div class="'+cls+'" data-mid="'+m.id+'"'+fieldAttr+onclick+">"
     +'<div class="cost">'+cost+"</div>"
-    +(badges?'<div class="badges">'+badges+"</div>":"")+stateBadge
+    +(badges?'<div class="badges">'+badges+"</div>":"")+stateBadge+guardBadge+deathBadge
     +'<div class="emoji">'+m.emoji+"</div>"
     +'<div class="name">'+esc(m.name)+"</div>"
     +(m.text?'<div class="text">'+esc(m.text)+"</div>":"")
@@ -1935,11 +1999,12 @@ function fieldHtml(opp){
   // 攻撃候補として光らせるのは、選択中の攻撃者が実際に攻撃できるときだけ
   const selF=G.selected!==null?findOnField(G.selected,false):null;
   const selCanHit=!!(selF&&!G.pending&&!G.skillTargeting&&canAttackNow(selF.m,false,false));
+  const guardBlock=opp&&hasGuard(true); // 守護がいる間は守護だけが攻撃候補
   s.field.forEach((m,i)=>{
     if(!m)return; // 空きスロットは描かず、残りが中央に寄る
     h+='<div class="slot">';
     h+=cardHtml(m,{opp:opp,floatKey:(opp?"e":"p")+i,
-      targetable:isPendingTarget(i,opp)||(opp&&selCanHit)||(G.skillTargeting&&((G.playerSkill===2&&opp)||(G.playerSkill===1&&!opp&&G.p.sick.has(m.id)))),
+      targetable:isPendingTarget(i,opp)||(opp&&selCanHit&&(!guardBlock||m.guard))||(G.skillTargeting&&((G.playerSkill===2&&opp)||(G.playerSkill===1&&!opp&&G.p.sick.has(m.id)))),
       fieldPos:(opp?"e":"p")+i,
       onclick:opp?"clickEnemyMonster("+i+")":"clickOwnMonster("+i+")"});
     h+="</div>";
@@ -1981,7 +2046,7 @@ function battleHtml(){
   // 突進(rushOnly)中はリーダーを攻撃できないので候補として光らせない
   const selF=G.selected!==null?findOnField(G.selected,false):null;
   const leaderTargetable=(G.skillTargeting&&G.playerSkill===2)||
-    !!(selF&&!G.pending&&!G.skillTargeting&&canAttackNow(selF.m,false,true));
+    !!(selF&&!G.pending&&!G.skillTargeting&&canAttackNow(selF.m,false,true)&&!hasGuard(true));
   let h='<div id="topbar"><span class="title">🃏 CardLab PC版</span>'
     +'<span id="battleInfo">第'+actNum()+"幕・第"+G.battle+"戦/15　敵："+enemyName()
     +"　"+enemySkillHtml()+"</span>"
@@ -2016,7 +2081,7 @@ function battleHtml(){
   h+="</div>";
   h+='<details class="hint"><summary>操作のしかた</summary>手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。'
     +"攻撃アニメーション中も次の攻撃・召喚を先行入力できます(キュー表示・対象が死んだら自動スキップ)。"
-    +"🛡️聖なる盾 ❄️凍結 💤召喚酔い ✓攻撃済み 🏃突進(モンスターのみ即攻撃可)</details>";
+    +"🛡️聖なる盾 🧱守護(いる間は守護しか攻撃できない) ❄️凍結 💤召喚酔い ✓攻撃済み 🏃突進(モンスターのみ即攻撃可)</details>";
   return h;
 }
 function deckChoiceRow(isOpponent){
@@ -2423,12 +2488,16 @@ function refreshAttackArrow(){
   // 候補全体の発光を付け直す(renderでDOMが作り直されても消えない)。
   // ドラッグ中は従来のdragTargetも併せて付ける。
   const dragging=!!(dragAtk&&dragAtk.active);
+  const guardBlock=hasGuard(true);
   document.querySelectorAll('[data-field^="e"]').forEach(t=>{
-    t.classList.add("targetable");
-    t.classList.toggle("dragTarget",dragging);
+    const idx=parseInt(t.getAttribute("data-field").slice(1),10);
+    const tm=G.e.field[idx];
+    const ok=!guardBlock||(tm&&tm.guard);
+    t.classList.toggle("targetable",!!ok);
+    t.classList.toggle("dragTarget",dragging&&!!ok);
   });
   const leader=document.getElementById("enemyLeader");
-  const leaderOk=canAttackNow(atk.m,false,true); // 突進中はリーダーは候補外
+  const leaderOk=canAttackNow(atk.m,false,true)&&!guardBlock; // 突進中・守護ありはリーダーは候補外
   if(leader){
     leader.classList.toggle("targetable",leaderOk);
     leader.classList.toggle("dragTarget",leaderOk&&dragging);
@@ -2449,7 +2518,7 @@ function refreshAttackArrow(){
     const under=document.elementFromPoint(x2,y2);
     const cand=under&&under.closest
       ?under.closest('[data-field^="e"],#enemyLeader'):null;
-    if(cand&&(cand.id!=="enemyLeader"||leaderOk))aimedEl=cand;
+    if(cand&&cand.classList.contains("targetable"))aimedEl=cand;
   }
   document.querySelectorAll(".aimedTarget").forEach(el=>{
     if(el!==aimedEl)el.classList.remove("aimedTarget");
