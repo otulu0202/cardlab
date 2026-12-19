@@ -94,7 +94,11 @@
   #hand .card.dragSource{opacity:.35}
   .field.dropHighlight{border-color:#66bb6a;background:rgba(102,187,106,.18);box-shadow:0 0 24px rgba(102,187,106,.75) inset,0 0 18px rgba(102,187,106,.6)}
   .field.dropHover{border-color:#ffee58;background:rgba(255,238,88,.22);box-shadow:0 0 28px rgba(255,238,88,.85) inset,0 0 22px rgba(255,238,88,.7)}
+  /* 出せないカード(PP不足・場が満員等)は成功色にせず赤で示す */
+  .field.dropInvalid{border-color:#e53935;background:rgba(229,57,53,.14);box-shadow:0 0 24px rgba(229,57,53,.55) inset,0 0 14px rgba(229,57,53,.45)}
+  .field.dropInvalid.dropHover{border-color:#ff1744;background:rgba(255,23,68,.22);box-shadow:0 0 28px rgba(255,23,68,.8) inset,0 0 20px rgba(255,23,68,.6)}
   .dragGhost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg) scale(1.06);box-shadow:0 18px 40px rgba(0,0,0,.65);opacity:.96}
+  .dragGhost.dragGhostInvalid{filter:grayscale(.65) brightness(.78);outline:3px solid rgba(229,57,53,.85);outline-offset:-3px}
   #controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   #skillBtn{background:#6a1b9a;font-size:16px;padding:12px 20px}
   #skillBtn .cd{display:block;font-size:12px;font-weight:normal}
@@ -550,7 +554,7 @@ function cleanupDragGhosts(){
   document.querySelectorAll("#hand .card.dragSource")
     .forEach(el=>el.classList.remove("dragSource"));
   const f=document.getElementById("playerField");
-  if(f)f.classList.remove("dropHighlight","dropHover");
+  if(f)f.classList.remove("dropHighlight","dropHover","dropInvalid");
 }
 function cleanupTransientFx(){
   cleanupDragGhosts();
@@ -2363,6 +2367,9 @@ function render(){
   // 再描画のたびに矢印と対象発光を付け直す(クリック選択直後・アニメーション中の
   // 先行入力選択・キュー予約後の再選択でも、マウスを動かさなくても矢印が出る)
   refreshAttackArrow();
+  // 手札ドラッグ中の再描画でも元カードの半透明と場のハイライトを保つ
+  // (差分描画のclass同期で消えたままだとゴーストと二重に見える)
+  if(typeof refreshHandDragVisuals==="function")refreshHandDragVisuals();
 }
 function setSkill(i){G.playerSkill=i;SFX.button();render();}
 function setDeckChoice(isOpponent,i){
@@ -2403,8 +2410,14 @@ function refreshAttackArrow(){
   const atkEl=atk?document.querySelector('.field .card[data-mid="'+atk.m.id+'"]'):null;
   if(!atk||!atkEl){
     svg.style.display="none";
-    document.querySelectorAll(".aimedTarget")
-      .forEach(el=>el.classList.remove("aimedTarget"));
+    document.querySelectorAll(".aimedTarget,.dragTarget")
+      .forEach(el=>el.classList.remove("aimedTarget","dragTarget"));
+    // 手札ドラッグ中は攻撃候補の発光も消す(矢印だけ消えて敵が光り続けると
+    // 何を狙っているのか分からなくなる)。pending/スキル対象の発光は残す。
+    if(dragHand&&dragHand.active&&!G.pending&&!G.skillTargeting){
+      document.querySelectorAll('[data-field^="e"],#enemyLeader')
+        .forEach(el=>el.classList.remove("targetable"));
+    }
     return;
   }
   // 候補全体の発光を付け直す(renderでDOMが作り直されても消えない)。
@@ -2412,7 +2425,7 @@ function refreshAttackArrow(){
   const dragging=!!(dragAtk&&dragAtk.active);
   document.querySelectorAll('[data-field^="e"]').forEach(t=>{
     t.classList.add("targetable");
-    if(dragging)t.classList.add("dragTarget");
+    t.classList.toggle("dragTarget",dragging);
   });
   const leader=document.getElementById("enemyLeader");
   const leaderOk=canAttackNow(atk.m,false,true); // 突進中はリーダーは候補外
@@ -2547,12 +2560,52 @@ document.addEventListener("pointercancel",ev=>endDrag(ev,true));
    アニメーション中は先行入力キューに予約。タップ/クリック操作はそのまま残る。 */
 function clearDropHighlight(){
   const f=document.getElementById("playerField");
-  if(f)f.classList.remove("dropHighlight","dropHover");
+  if(f)f.classList.remove("dropHighlight","dropHover","dropInvalid");
 }
 function overPlayerField(x,y){
   const f=document.getElementById("playerField");if(!f)return false;
   const r=f.getBoundingClientRect();
   return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+}
+// 今ドロップしたら実際に出せるか(clickHand/enqueueSummon/playHandNowの判定に合わせる)。
+// 出せないのに場が成功色(緑/黄)に光ると、離して初めてPP不足等に気付く違和感になる。
+function handDragDroppable(card){
+  if(!card||!G.p)return false;
+  if(G.queue.some(q=>q.type==="summon"&&q.cardId===card.id))return false;
+  const queuedSummons=G.queue.filter(q=>q.type==="summon")
+    .filter(q=>{const c=G.p.hand.find(x=>x.id===q.cardId);return c&&!c.isSpell;}).length;
+  if(card.isSpell){
+    if(!G.p.field.some(m=>m)&&!queuedSummons)return false;
+  }else if(G.p.field.filter(m=>m).length+queuedSummons>=5)return false;
+  // エンハンス選択が出る場合はその時点でドロップ成功扱い
+  if(card.enhanceCost&&!card.isSpell&&effCost(card,false,true)<=G.p.pp)return true;
+  const reservedPP=(G.animating||G.processingQueue||G.queue.length)
+    ?G.queue.filter(q=>q.type==="summon")
+      .reduce((sum,q)=>{const c=G.p.hand.find(x=>x.id===q.cardId);
+        return sum+(c?effCost(c,false,q.enhanced):0);},0)
+    :0;
+  return effCost(card,false,false)<=G.p.pp-reservedPP;
+}
+// ドラッグ中の見た目(元カードの半透明・場のハイライト・ゴーストの可否色)を付け直す。
+// render()の差分描画はclass属性を新しいHTMLに同期するため、手で付けた
+// dragSource/dropHighlight等は再描画のたびに消える。演出中の再描画で
+// 元カードが通常表示に戻りゴーストと二重に見えたため、render後と
+// pointermoveの両方でここを通して復活させる。
+function refreshHandDragVisuals(){
+  if(typeof dragHand==="undefined"||!dragHand||!dragHand.active)return;
+  const d=dragHand;
+  const src=document.querySelector('#hand .card[data-mid="'+d.cardId+'"]');
+  if(src)src.classList.add("dragSource");
+  const card=G.p?G.p.hand.find(c=>c.id===d.cardId):null;
+  const ok=handDragDroppable(card);
+  const f=document.getElementById("playerField");
+  if(f){
+    f.classList.toggle("dropHighlight",ok);
+    f.classList.toggle("dropInvalid",!ok);
+    f.classList.toggle("dropHover",
+      typeof d.lastX==="number"&&overPlayerField(d.lastX,d.lastY));
+  }
+  if(d.ghost)d.ghost.classList.toggle("dragGhostInvalid",!ok);
 }
 document.addEventListener("pointerdown",ev=>{
   if(ev.button!==undefined&&ev.button!==0)return;
@@ -2563,8 +2616,8 @@ document.addEventListener("pointerdown",ev=>{
   const id=parseInt(el.getAttribute("data-mid"),10);
   const card=G.p.hand.find(c=>c.id===id);
   if(!card)return;
-  dragHand={cardId:id,startX:ev.clientX,startY:ev.clientY,active:false,
-    pointerId:ev.pointerId,srcEl:el,ghost:null};
+  dragHand={cardId:id,startX:ev.clientX,startY:ev.clientY,lastX:ev.clientX,lastY:ev.clientY,
+    active:false,pointerId:ev.pointerId,srcEl:el,ghost:null};
 });
 document.addEventListener("pointermove",ev=>{
   if(!dragHand||ev.pointerId!==dragHand.pointerId)return;
@@ -2585,18 +2638,13 @@ document.addEventListener("pointermove",ev=>{
       document.body.appendChild(ghost);
       d.ghost=ghost;
     }
-    const f=document.getElementById("playerField");
-    if(f)f.classList.add("dropHighlight");
     SFX.select();
-    refreshAttackArrow(); // 手札ドラッグ中は攻撃矢印を隠す
+    refreshAttackArrow(); // 手札ドラッグ中は攻撃矢印と攻撃候補の発光を隠す
   }
   ev.preventDefault();
+  d.lastX=ev.clientX;d.lastY=ev.clientY;
   if(d.ghost){d.ghost.style.left=ev.clientX+"px";d.ghost.style.top=ev.clientY+"px";}
-  const f=document.getElementById("playerField");
-  if(f){ // 再描画で消えたハイライトを付け直す
-    f.classList.add("dropHighlight");
-    f.classList.toggle("dropHover",overPlayerField(ev.clientX,ev.clientY));
-  }
+  refreshHandDragVisuals(); // 再描画で消えた半透明/ハイライトを付け直す
 },{passive:false});
 function endHandDrag(ev,cancelled){
   if(!dragHand||ev.pointerId!==dragHand.pointerId)return;
@@ -2615,7 +2663,18 @@ function endHandDrag(ev,cancelled){
   }
 }
 document.addEventListener("pointerup",ev=>endHandDrag(ev,false));
-window.addEventListener("blur",()=>{cleanupDragGhosts();if(G.screen!=="battle")cleanupTransientFx();});
+// ウィンドウが非アクティブになったらドラッグはキャンセル扱いにする。
+// ゴーストだけ消して選択/矢印/赤発光が残ると、戻ってきたときに
+// 狙い続けたままに見える。ドラッグ前の選択状態に戻して描き直す。
+window.addEventListener("blur",()=>{
+  const wasDragging=(dragAtk&&dragAtk.active)||(dragHand&&dragHand.active);
+  if(dragAtk&&dragAtk.active)G.selected=dragAtk.prevSelected;
+  if(wasDragging)suppressClickUntil=Date.now()+350;
+  cleanupDragGhosts();
+  clearDragHighlights();
+  if(G.screen!=="battle")cleanupTransientFx();
+  else if(wasDragging)render();
+});
 document.addEventListener("pointercancel",ev=>endHandDrag(ev,true));
 document.addEventListener("click",ev=>{
   if(Date.now()<suppressClickUntil){ev.stopPropagation();ev.preventDefault();}
