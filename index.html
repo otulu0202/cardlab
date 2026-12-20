@@ -1659,6 +1659,26 @@ button.unlockReadyBtn .unlockSpark.s2{right:-13px;top:-13px}
   .shopPanel .shopSlot .card.pickCard{max-height:102px}
 }
 </style>
+<style id="retry-fix">
+/* リトライ制(2026-12-21): 敗北→選択画面。長文なし・ドット統一・点滅なし。
+   スマホ390pxでスクロール不要を優先し、カードは固定寸法(5:7)で
+   ポップアップ表示でもレイアウトがずれない。 */
+.retryPanel{max-width:560px}
+.retryCardWrap{display:flex;justify-content:center;margin:6px 0 2px}
+.retryCardWrap .card.pickCard{width:124px;height:174px;min-height:0;max-height:174px;align-self:flex-start}
+.retryCardWrap .card .emoji{min-height:0}
+.retryBtns{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:12px}
+.retryBtns button{width:min(340px,100%);font-size:18px;padding:14px 20px}
+.retryBtns button.retryGo{background-color:#265c31!important}
+.retryBtns button.retryShopBtn{background-color:#6e4c0e!important}
+.retryCardWrap .card .emoji .pxArt{width:92px;height:92px}
+.retryClearBanner{font-size:20px;font-weight:bold;color:#ffd76a;margin:8px 0}
+@media (max-width:640px){
+  .retryCardWrap .card.pickCard{width:112px;height:157px;max-height:157px}
+  .retryBtns button{font-size:16px;padding:12px 16px}
+  .retryCardWrap .card .emoji .pxArt{width:84px;height:84px}
+}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -1791,6 +1811,10 @@ const CARD_ART={"集う兵士":{p:{a:"#2a1c2e",b:"#adb3c2",c:"#8a93a8",d:"#9fb4d
 "兵士":{p:{a:"#2a1c2e",b:"#76a062",c:"#5a7a4a",d:"#9fb4d8",e:"#d8c8a0",f:"#ffffff",g:"#f2c79b",h:"#4e6a40",i:"#3e5433",j:"#241a2e",k:"#7a5230",l:"#8a4a3a",m:"#edb072",n:"#6a8a5a",o:"#5e7b50",p:"#7b9e6a",q:"#83a473",r:"#4b6240",s:"#4a3220",t:"#556e48",u:"#5c6650",v:"#6c775d",w:"#282d23",x:"#4a5240",y:"#6e4a22",z:"rgba(26,14,38,.38)"},r:".....abbbbbbbba...../....acccccccccca.a../....accccccccccaada./....aeeeeeeeeeeaafa./....accgghhggiiaada./....accgfggfgiiaddda/....accgjggjgiiaaka./....accggllggiiaaka./....accmmmmmmiiaaka./...anneeeeeeeeooaka./...annpnnqqnnrooaka./...annpnnqqnnrooaka./....anpnnqqnnroaaka./....anssseesssoaaka./....agtttqqtttgaaka./....agguvwauvggaaka./.....aauxwauxwa.aka./......auxwauxwa.aka./.....ayyyyayyyyaaka./....zassssassssa.a.."},
 "フェアリー":{p:{a:"#2a1c2e",b:"#ffd76a",c:"#ffe9ac",d:"#e84a5f",e:"#ffc528",f:"#fff3b0",g:"#ffd8f0",h:"#f2c79b",i:"#ffc937",j:"#fff0f9",k:"#ff96d6",l:"#ffffff",m:"#241a2e",n:"#f6d9bb",o:"#f2a0a0",p:"#8a4a3a",q:"#eaa660",r:"#ffa5dc",s:"#edb072",t:"#c9a45c",u:"#ffe7f6",v:"#f28ab8",w:"#f7b8d4",x:"#fff3d6",y:"#eb4e94",z:"#ef73aa",A:"#ff63c2",B:"#ff77ca",C:"rgba(26,14,38,.38)",D:"#4a3220"},r:".....abacdbeaaba..../..a.abbbbbbbbbba..../.afaabbbbbbbbbbbaaa./afffgbbhhhhhhiigggga/ajfggbbhhhhhhiiggggk/jjgggbbhlhhlhiigggfk/jjgggbbhmhhmhiiggfbf/ggggggnohpphoqggggfk/ggrrggssssssssgggrtk/urrrvvwxxxxxxyzzurtr/rrrrvvwvvvvvyyzzrtrr/rrrrvvwvvvvvvyzztrrr/rrrrAvvvvvvvvzzrtrrr/aaBBavvvvvvvvzzytfBa/..aawhhvvvvvvhhtfffa/...awhhvvvvvvhhyyfa./..awvvvvvvvvvvvyya../..awvvvvvvvvvvvvyya./...aaaaahhahhaaaaa../....CCaDDDaDDDaC...."},
 "守護の騎士":{p:{a:"#2a1c2e",b:"#b4c7dc",c:"#8aa8c8",d:"#9fb4d8",e:"#ffd76a",f:"#ffffff",g:"#f2c79b",h:"#799bc0",i:"#6089b4",j:"#241a2e",k:"#7a5230",l:"#8a4a3a",m:"#edb072",n:"#3a6ab0",o:"#2b4e82",p:"#4b77ae",q:"#5a84b8",r:"#3e6391",s:"#4a3220",t:"#456d9f",u:"#475b7d",v:"#526990",w:"#3a4a66",x:"#222b3c",y:"#6e4a22"},r:".....abbbbbbbba...../....acccccccccca.a../....accccccccccaada./....aeeeeeeeeeeaafa./....accgghhggiiaada./....accgfggfgiiaddda/....accgjggjgiiaaka./..aaaccggllggiiaaka./.aeeeeeeeeemmiiaaka./.aennnnoooeeeeppaka./.aennneoooeqqrppaka./.aeeeeeeeeeqqrppaka./.aennneoooeqqrpaaka./.aennneoooessspaaka./.aennneoooetttgaaka./.aennneoooeuvggaaka./.aennneoooeuwxa.aka./..aennnooeauwxa.aka./...aennoeyayyyyaaka./....aassssassssa.a.."},
+"迷子のお荷物":{p:{"a":"#2a1c2e","b":"#a89a80","B":"#877a62","c":"#7a7f8a","d":"#4a4e5a","e":"#c9b891","g":"#c9a45c","h":"#5a4632","k":"#241a2e","m":"#8a4a3a","s":"#f2c79b","w":"#7fd4ff","z":"rgba(26,14,38,.38)"},r:"..................../........a.........../.......aaaahhhha..../aaaaaaaaa.assssa.w../aBBbbbbba.assssa.ww./aBBbbbbba.aksska..../aBBbbbbba.assssa..../aBBbbbbba.amaama..../aBBbbbbbaaaaaaaa..../aBBbbeeeaaccccca..../aBBbbeaesaccccca..../aBBbbeeesaccccca..../aBBbbbbbaaccccca..../aaaaaaaaaaggggga..../.........aaaaaaa..../..........dd.dd...../..........dd.dd...../..........dd.dd...../.........aaa.aaa..../..zzzzzzzzzzzzzzzz.."},
+"盾のお荷物":{p:{"a":"#2a1c2e","b":"#8a9ab0","B":"#6a7a90","c":"#3a5bd9","d":"#2a3a6e","e":"#c9b891","g":"#ffd76a","h":"#4a3220","k":"#241a2e","m":"#8a4a3a","q":"#3a7bd9","Q":"#7fd4ff","s":"#f2c79b","z":"rgba(26,14,38,.38)"},r:"..................../........a.........../.......aaaahhhha..../aaaaaaaaa.assssa..../aBBbbbbba.assssa..../aBBbbbbba.aksska..../aBBbbbbba.asmmsa..../aBBbbbbba.aaaaaaaaaa/aBBbbbbbaaaaaaQggQQa/aBBbbeeeaacccaQggQQa/aBBbbeaesacccaggggga/aBBbbeeesacccaggggga/aBBbbbbbaacccaQggQQa/aaaaaaaaaagggaQggQQa/.........aaaaaQggQQa/..........dd..aaaaa./..........dd.dd...../..........dd.dd...../.........aaa.aaa..../..zzzzzzzzzzzzzzzz.."},
+"火薬のお荷物":{p:{"a":"#2a1c2e","b":"#b07a5a","B":"#8a5a40","c":"#a03a2e","d":"#4a2e2a","e":"#e8c8a0","f":"#ffffff","g":"#c9a45c","h":"#2e1c14","k":"#241a2e","m":"#8a4a3a","n":"#2a3048","o":"#ff8a3a","r":"#e84a5f","s":"#f2c79b","y":"#ffd76a","z":"rgba(26,14,38,.38)"},r:"..................../........a........yoy/.......aaaahhhha..ao/aaaaaaaaa.asssaaaaaa/aBBbbbbba.asssafnnna/aBBbbbbba.akssannnna/aBBbbbbba.asmmarrrra/aBBbbbbba.aaaaannnna/aBBbbbbbaaaaaaaaaaaa/aBBbbeeeaacccsca..../aBBbbeaesacccsca..../aBBbbeeesaccccca..../aBBbbbbbaaccccca..../aaaaaaaaaaggggga..../.........aaaaaaa..../..........dd.dd...../..........dd.dd...../..........dd.dd...../.........aaa.aaa..../..zzzzzzzzzzzzzzzz.."},
+"疾風のお荷物":{p:{"a":"#2a1c2e","b":"#7ab06a","B":"#5a8a4c","c":"#2e7d5a","d":"#274a3a","e":"#e8e0b0","f":"#ffffff","g":"#c9a45c","h":"#3a2e1c","k":"#241a2e","m":"#8a4a3a","r":"#e84a5f","R":"#ff8fa0","s":"#f2c79b","w":"#bdefff","z":"rgba(26,14,38,.38)"},r:"..................../........a.........../.......aaaahhhha..../aaaaaaaaa.assssa..../aBBbbbbba.assssa..../wwwbbbbba.aksska..../aBBbbbbba.asmmsa..../arrrrrrrrrrrrrrr..../arrrrrrrrraaaaaa..../RrBbbeeeaaccccca..../aBBbbeaesaccccca..../aBBbbeeesaccccca..../wwwbbbbbaaccccca..../aaaaaaaaaaggggga..../.........aaaaaaa..../www.......dd.dd...../..........dd.dd...../.......ff.dd.dd.ff../.........aaa.aaa..../..zzzzzzzzzzzzzzzz.."},
 "バニラ":{p:{a:"#2a1c2e",b:"#e8d8b8",c:"#f2a0b8",d:"#f8f4ea",e:"#d8bc86",f:"#ffffff",g:"#241a2e",h:"#fff6e0",i:"#c98a6a",j:"#f2b8a0",k:"#fffbf0",l:"#8a4a3a",m:"#ffe39e",n:"#e8a0a8",o:"#ddc595",p:"#ffe9b2",q:"#dcc391",r:"#d4b67a"},r:".....a.........a..../....aba.......aba.../....aba.......aba.../....acba.....abca.../....abbbaaaaabbba.../...abaaabbbbaaaaba../....aadbbbbbbea.a.../....addbbbbbbeea..../...adddbbbbbbeeea.../...addfbbbbbfeeea.../...addgbbbbbgeeea.../..abbbbbhiihbeeeea../..abbjbkhllhmejeea../...abbkkhhhhmmeea.../...abbhhhhhhmmeea.../...abbhhnhhnmmeea.../....aohhhnnhmmoa..../.....aoppnnppoa...../....aqqqpppprrra..../....aqqqaaaarrra...."}};
 const cardArtCache={};
 function cardArt(name){
@@ -1905,6 +1929,25 @@ function enemySwapTemplates(deck){
     if(i>=0)out[i]=ENEMY_SWAP_TEMPLATES[to]?cloneTmpl(ENEMY_SWAP_TEMPLATES[to]):poolByName(to);
   }
   return out;
+}
+/* ================= リトライカード(2026-12-21) =================
+   負けてリトライするたびにランダムな1枚がデッキに加わる(コスト)。
+   約8割は効果なし、約2割で守護/1ダメージ/疾走のいずれかが付く。
+   全て2コスト1/2。出現プール(報酬・ショップ・変化・敵置換・チャレンジ
+   相手生成)には入らない。デッキコードには末尾追加で対応する。 */
+const RETRY_CARDS=[
+  {name:"迷子のお荷物",emoji:"",cost:2,attack:1,hp:2,ability:"",text:"効果なし",isSpell:false},
+  {name:"盾のお荷物",emoji:"",cost:2,attack:1,hp:2,ability:"guard",text:"守護",isSpell:false},
+  {name:"火薬のお荷物",emoji:"",cost:2,attack:1,hp:2,ability:"pingAny1",
+   text:"登場時、敵のリーダーかモンスター1体に1ダメージ",isSpell:false},
+  {name:"疾風のお荷物",emoji:"",cost:2,attack:1,hp:2,ability:"storm",text:"疾走",isSpell:false}
+];
+const RETRY_EFFECT_RATE=0.2; // 効果付きが出る確率(残り約8割は効果なし)
+function retryCardByName(n){return RETRY_CARDS.find(t=>t.name===n)||null;}
+function rollRetryCard(){
+  // 80%: 効果なし / 20%: 守護・1ダメージ・疾走を等確率(各約6.7%)
+  if(Math.random()>=RETRY_EFFECT_RATE)return cloneTmpl(RETRY_CARDS[0]);
+  return cloneTmpl(RETRY_CARDS[1+Math.floor(Math.random()*3)]);
 }
 // リーダースキルは自分も敵も「号令」に固定
 const SKILLS=[{name:"号令",cost:2,desc:"2PP：味方全体+1攻撃(そのターン)"}];
@@ -2029,7 +2072,7 @@ const ITEMS=[
   detail:"報酬・ショップ・変化で、味方を強化するカードが出やすくなる（出現の重み2倍）。"}
 ];
 const BIAS_WEIGHT=2; // 偏重アイテム1個あたりの出現重み
-const DAMAGE_ABILITIES=["pingMonster","pingAny","aoe2","aoe3","destroyMonster",
+const DAMAGE_ABILITIES=["pingMonster","pingAny","pingAny1","aoe2","aoe3","destroyMonster",
   "sniperCard","finalDragon","weaken","premonition","sweepKnight"];
 const SUMMON_ABILITIES=["token1","lastToken","token2","corpse","undeadLord",
   "queenOrder","fairyTamer","splitSlime","familyTokens","fillTokens","generalAssault"];
@@ -2603,6 +2646,7 @@ const G={
   rewardChoices:[],won:false,turnCount:1,savedRun:null,
   gold:0,items:[],shop:null,lastGoldGain:0,itemFirstSummonUsed:false,
   rewardTickets:0,shopTickets:0, // チャレンジ最高記録の持ち込み特典(リロール券)
+  retryCount:0,retryCard:null, // リトライ回数と、次に加わるカード(選択前に提示)
   deckViewerOpen:false
 };
 function newSide(){return{leaderHP:20,field:[null,null,null,null,null],hand:[],deck:[],discard:[],
@@ -2846,7 +2890,8 @@ function checkFinished(){
       if(G.mode==="challenge"||G.mode==="manual"){G.screen="over";}
       else if(G.won&&G.battle>=9){clearSave();G.screen="over";}
       else if(G.won){G.rewardChoices=makeRewardChoices();G.screen="reward";startRewardFx(false);}
-      else G.screen="over";
+      else{ // 本編の敗北: ゲームオーバーなし。加わるカードを見せてリトライ選択へ
+        G.retryCard=rollRetryCard();G.screen="retry";saveGame();}
       cleanupTransientFx();
       render();
       // チャレンジは結果画面で止まる。次の戦闘へはボタン操作でのみ進む
@@ -2961,13 +3006,14 @@ function pendingPrompt(kind){
     doubleBuff:"攻撃力を2倍にする味方を選んでください",weaken:"体力を1にする相手を選んでください",
     pingMonster:"2ダメージを与える相手のモンスターを選んでください",
     pingAny:"2ダメージを与える敵のリーダーかモンスターを選んでください",
+    pingAny1:"1ダメージを与える敵のリーダーかモンスターを選んでください",
     destroyMonster:"破壊する相手のモンスターを選んでください",
     druid:"効果を選んでください"}[kind]||"対象を選んでください";
 }
 function beginPending(kind,monster,paidCost){
   let has=false;
   if(kind==="druid")has=true;
-  else if(kind==="pingAny")has=true; // リーダーは常に対象にできる
+  else if(kind==="pingAny"||kind==="pingAny1")has=true; // リーダーは常に対象にできる
   else if(["freezeWitch","weaken","pingMonster","destroyMonster"].includes(kind))
     has=G.e.field.some(m=>m);
   else has=G.p.field.some(m=>m&&!(kind==="bounce"&&m.id===monster.id));
@@ -3053,6 +3099,13 @@ function onSummon(m,opp){
           G.message=sideName(opp)+"の"+m.name+"！リーダーに2ダメージ";}
         else if(t!==null)dealPingDamage(opp,t,2,m.name);}
       else beginPending("pingAny",m,G.lastPaidCost);
+      break;
+    case "pingAny1": // リトライカード「火薬のお荷物」
+      if(opp||G.mode==="challenge"){const t=aiPingIndex(opp,1,true);
+        if(t===-1){damageLeader(!opp,1);
+          G.message=sideName(opp)+"の"+m.name+"！リーダーに1ダメージ";}
+        else if(t!==null)dealPingDamage(opp,t,1,m.name);}
+      else beginPending("pingAny1",m,G.lastPaidCost);
       break;
     case "destroyMonster":
       if(opp||G.mode==="challenge"){const t=aiDestroyIndex(opp);
@@ -3231,7 +3284,7 @@ function buildOpponentTemplates(){
   }
   // 雑魚/エリート: 自分のデッキの写し(影の狼/石ゴーレム/聖騎士は敵初期入れ替え)に
   // 展開号令カードを規定枚数だけ置換。セットが進むほど置換が増える。
-  const deck=enemySwapTemplates(G.myDeck);
+  const deck=enemySwapTemplates(G.myDeck.filter(t=>!retryCardByName(t.name))); // リトライカードは敵に写らない
   const n=Math.min(deck.length,BATTLE_REPLACE[G.battle]||0);
   const idx=shuffle(deck.map((_,i)=>i)).slice(0,n);
   // 敵置換はロックを無視して全カードから出る
@@ -3323,6 +3376,8 @@ function saveGame(){
   storageSet(SAVE_KEY,JSON.stringify({
     battle:G.battle,myDeck:G.myDeck,gold:G.gold,items:G.items,poolV:3,
     rewardTickets:G.rewardTickets||0,shopTickets:G.shopTickets||0,
+    retryCount:G.retryCount||0,retryCard:G.retryCard||null,
+    atRetry:G.screen==="retry",
     atShop:!!(G.screen==="shop"&&G.shop),
     shop:(G.screen==="shop"||G.screen==="freeshop")?G.shop:null,
     atFreeShop:G.screen==="freeshop",
@@ -3336,6 +3391,7 @@ function sanitizeTmpl(t){
   if(REMOVED_CARDS.includes(t.name))return null; // 連携連撃は削除済み
   if(poolIndexByName(t.name)>=0)return poolByName(t.name); // 現行の値に更新
   if(ENEMY_SWAP_TEMPLATES[t.name])return cloneTmpl(ENEMY_SWAP_TEMPLATES[t.name]);
+  const rc=retryCardByName(t.name);if(rc)return cloneTmpl(rc);
   const st=STARTER.find(r=>r[0]===t.name);
   if(st)return tmplFromRow(st);
   const c=cloneTmpl(t);c.cost=Math.min(5,c.cost||0); // バニラ等は5コスト以下に
@@ -3377,9 +3433,19 @@ function loadSave(){
     sv.shopTickets=(typeof sv.shopTickets==="number"&&sv.shopTickets>=0)
       ?Math.min(99,Math.floor(sv.shopTickets)):0;
     sv.items=Array.isArray(sv.items)?sv.items.filter(id=>itemById(id)):[];
+    sv.retryCount=(typeof sv.retryCount==="number"&&sv.retryCount>=0)
+      ?Math.min(999,Math.floor(sv.retryCount)):0;
+    sv.retryCard=(sv.retryCard&&retryCardByName(sv.retryCard.name))
+      ?cloneTmpl(retryCardByName(sv.retryCard.name)):null;
     sv.atDeckPick=!!sv.atDeckPick&&sv.battle===1&&!sv.atShop;
-    sv.atFreeShop=!!sv.atFreeShop&&sv.battle===1&&!sv.atShop&&!sv.atDeckPick;
-    if(sv.atFreeShop&&sv.shop&&Array.isArray(sv.shop.cards))sv.shop.free=true;
+    sv.atRetry=!!sv.atRetry&&!!sv.retryCard&&!sv.atShop&&!sv.atDeckPick;
+    // 無料ショップは開始時(第1戦前)とリトライ時(どの戦闘でも)
+    sv.atFreeShop=!!sv.atFreeShop&&!sv.atShop&&!sv.atDeckPick&&!sv.atRetry&&
+      (sv.battle===1||!!(sv.shop&&sv.shop.retryFree));
+    if(sv.atFreeShop&&sv.shop&&Array.isArray(sv.shop.cards)){
+      sv.shop.free=true;
+      if(sv.battle>1)sv.shop.retryFree=true;
+    }
     else if(!sv.atFreeShop)sv.shop=(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))?sv.shop:null;
     if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards)))sv.atShop=false;
     return sv;
@@ -3396,8 +3462,18 @@ function resumeRun(){
   G.battle=sv.battle;
   G.gold=sv.gold||0;G.items=(sv.items||[]).slice();
   G.rewardTickets=sv.rewardTickets||0;G.shopTickets=sv.shopTickets||0;
+  G.retryCount=sv.retryCount||0;G.retryCard=sv.retryCard||null;
   if(sv.atDeckPick){openDeckPick();return;}
-  if(sv.atFreeShop){openFreeShop(sv.shop);return;}
+  if(sv.atRetry){ // 提示中カードはそのまま(引き直し不可)
+    cleanupTransientFx();
+    G.screen="retry";G.phase="retry";G.p=null;G.e=null;G.shop=null;
+    render();return;
+  }
+  if(sv.atFreeShop){
+    if(sv.shop&&sv.shop.retryFree)openRetryShop(sv.shop);
+    else openFreeShop(sv.shop);
+    return;
+  }
   if(sv.atShop&&sv.shop){
     cleanupTransientFx();
     G.shop=sv.shop;G.screen="shop";G.phase="shop";G.p=null;G.e=null;
@@ -3613,6 +3689,7 @@ function startRun(){
   G.mode="run";G.playerSkill=0;G.enemySkill=0;
   G.myDeck=starterDeckTemplates();
   G.items=[];G.shop=null;G.lastGoldGain=0;
+  G.retryCount=0;G.retryCard=null;
   // チャレンジ特典(デッキごとの初回挑戦の最大記録)を持ち込む
   const perks=challengePerks(challengePerkBest());
   G.gold=perks.startGold;
@@ -3679,6 +3756,7 @@ function finishFreeShop(){
 }
 function pickFreeItem(id){
   if(G.screen!=="freeshop")return;
+  if(G.shop&&G.shop.retryFree&&G.shop.itemId!==id)return; // 提示された1個だけ
   const it=itemById(id);if(!it||hasItem(id))return;
   G.items.push(id);
   SFX.win();
@@ -3855,7 +3933,7 @@ function isPendingTarget(index,opp){
   if(!G.pending||G.pending.kind==="druid")return false;
   const m=side(opp).field[index];if(!m)return false;
   const k=G.pending.kind;
-  if(["freezeWitch","weaken","pingMonster","pingAny","destroyMonster"].includes(k))return opp;
+  if(["freezeWitch","weaken","pingMonster","pingAny","pingAny1","destroyMonster"].includes(k))return opp;
   if(opp)return false;
   if(k==="bounce"&&m.id===G.pending.sourceId)return false;
   return true;
@@ -3868,8 +3946,8 @@ function applyPending(index,opp){
   else if(k==="freezeWitch"){m.frozen=true;G.message=m.name+"を凍結！";SFX.freeze();}
   else if(k==="doubleBuff"){m.attack*=2;G.message=m.name+"の攻撃力が2倍になった！";SFX.buff();}
   else if(k==="weaken"){m.hp=1;G.message=m.name+"の体力が1になった";SFX.skill();}
-  else if(k==="pingMonster"||k==="pingAny"){
-    dealPingDamage(false,index,2,pend.card.name);}
+  else if(k==="pingMonster"||k==="pingAny"||k==="pingAny1"){
+    dealPingDamage(false,index,k==="pingAny1"?1:2,pend.card.name);}
   else if(k==="destroyMonster"){destroyMonsterAt(false,index,pend.card.name);}
   else if(k==="premonition"){
     const spell=pend.card,cost=effCost(spell,false);
@@ -3929,10 +4007,11 @@ function clickEnemyMonster(index){
 function clickEnemyLeader(){
   if(busyBlock())return;
   if(G.pending){
-    if(G.pending.kind==="pingAny"){
+    if(G.pending.kind==="pingAny"||G.pending.kind==="pingAny1"){
       const pend=G.pending;G.pending=null;
-      damageLeader(true,2);
-      G.message=pend.card.name+"！相手リーダーに2ダメージ";
+      const amt=pend.kind==="pingAny1"?1:2;
+      damageLeader(true,amt);
+      G.message=pend.card.name+"！相手リーダーに"+amt+"ダメージ";
       SFX.hit();render();processQueue();
     }
     return;
@@ -4158,6 +4237,7 @@ function aiSummonScore(c,opp){
   else if(c.ability==="destroyMonster")
     sc+=side(!opp).field.some(m=>m&&m.cost>=4)?24:-20;
   else if(c.ability==="pingMonster"||c.ability==="pingAny")sc+=10;
+  else if(c.ability==="pingAny1")sc+=5;
   else if(c.ability==="generalAssault")sc-=8;
   return sc;
 }
@@ -4240,6 +4320,10 @@ function aiCardValue(c,opp,phase){
       const t=aiPingIndex(opp,2,true);
       v+=t===-1?(foe.leaderHP<=2?30:2.0):2.2;
       break;}
+    case "pingAny1":{
+      const t=aiPingIndex(opp,1,true);
+      v+=t===-1?(foe.leaderHP<=1?30:1.1):1.2;
+      break;}
     case "destroyMonster":{
       const t=aiDestroyIndex(opp);
       if(t===null)v-=4.5;
@@ -4278,7 +4362,7 @@ function aiCardValue(c,opp,phase){
 }
 function aiPlayOrder(c){
   const order={sergeant:0,fairyTamer:1,sweepKnight:2,aoe2:2,aoe3:2,
-    pingMonster:2,pingAny:2,destroyMonster:2,token1:3,token2:3,
+    pingMonster:2,pingAny:2,pingAny1:2,destroyMonster:2,token1:3,token2:3,
     familyTokens:3,fillTokens:3,corpse:4,totem:5,searchBig:5,
     handBuffAll:6,generalAssault:6,queenOrder:7,doubleStorm:7,
     undeadLord:8,banner:9,march:10,bounce:11};
@@ -4710,6 +4794,52 @@ function leaveShop(){
   startBattle();
 }
 
+/* ================= リトライ制(2026-12-21) =================
+   本編で負けてもゲームオーバーにならず、同じ戦闘に再戦できる。
+   代わりにランダムなカード1枚(大半は効果なしのお荷物)がデッキに
+   加わる。加わるカードは選択前に見せる。再戦の形は2つ:
+   そのまま再戦 / 通常ショップの品揃えを1回だけ無料で使って再戦
+   (カード・アイテム・変化・削除のどれか1つ無料。削除で太った
+   デッキを削れる)。リトライ回数は記録され、クリア評価に反映する。
+   チャレンジの節目報酬・初回記録は従来通りで、リトライでは稼げない。 */
+function applyRetryCard(){
+  if(!G.retryCard)G.retryCard=rollRetryCard();
+  G.myDeck.push(cloneTmpl(G.retryCard));
+  G.retryCard=null;
+  G.retryCount=(G.retryCount||0)+1;
+}
+function retryNow(){
+  if(G.screen!=="retry")return;
+  applyRetryCard();
+  SFX.button();closeCardDetail();
+  startBattle(); // 同じ戦闘に再戦(敵デッキは再生成)
+}
+function retryWithShop(){
+  if(G.screen!=="retry")return;
+  applyRetryCard();
+  closeCardDetail();
+  openRetryShop();
+}
+function openRetryShop(savedShop){
+  cleanupTransientFx();
+  G.screen="freeshop";G.phase="shop";G.p=null;G.e=null;
+  if(savedShop&&Array.isArray(savedShop.cards)){
+    G.shop=savedShop;G.shop.free=true;G.shop.retryFree=true;
+  }else{
+    const act=setNum();
+    const cardCount=hasItem("flag")?7:6; // 軍旗: 提示カード+1枚(通常ショップと同じ)
+    const unowned=ITEMS.filter(x=>!hasItem(x.id));
+    const item=unowned.length?unowned[Math.floor(Math.random()*unowned.length)]:null;
+    G.shop={act:act,free:true,retryFree:true,
+      cards:makeShopCards(cardCount,true),
+      itemId:item?item.id:null,
+      itemPrice:randInt([85,175,230][act-1],[95,195,250][act-1]),
+      itemSold:false,transformUsed:false,deleteUsed:false,mode:null,
+      msg:"どれか1つだけ無料！カード・アイテム・変化・削除の中から選んでね"};
+  }
+  SFX.reward();saveGame();render();
+}
+
 /* ================= チャレンジモード =================
    ラスボス撃破で解放。保存デッキを一番賢いAI(level6)が操作し、毎戦ランダム生成の
    相手デッキと連続対戦する。ライフ3、3回負けるまで何勝できるかを競う。
@@ -5008,10 +5138,12 @@ const DECK_CODE_CARDS=(()=>{
   for(const r of POOL)add(r[0]);
   for(const r of STARTER)add(r[0]);
   for(const n of Object.keys(ENEMY_SWAP_TEMPLATES))add(n);
+  for(const t of RETRY_CARDS)add(t.name); // 末尾追加で既存コード互換
   return names;
 })();
 function deckCodeTmplByName(name){
   if(ENEMY_SWAP_TEMPLATES[name])return cloneTmpl(ENEMY_SWAP_TEMPLATES[name]);
+  const rc=retryCardByName(name);if(rc)return cloneTmpl(rc);
   const pr=POOL.find(r=>r[0]===name);if(pr)return tmplFromRow(pr);
   const sr=STARTER.find(r=>r[0]===name);if(sr)return tmplFromRow(sr);
   return null;
@@ -5813,7 +5945,7 @@ function battleHtml(){
   }else{
     h+='<span id="battleInfo">第'+setNum()+"セット・第"+G.battle+"戦/9　敵："+enemyName()
       +"　"+enemySkillHtml()+"</span>"
-      +'<span style="font-size:12.5px;color:#aab">自分'+G.myDeck.length+"枚／相手:"
+      +'<span style="font-size:12.5px;color:#aab">自分'+G.myDeck.length+"枚"+((G.retryCount||0)>0?'・'+px("repeat")+'リトライ'+G.retryCount+'回':"")+"／相手:"
       +esc(G.oppDeckLabel)+"</span>"+goldHtml()+itemsHtml();
   }
   h+=deckButtonHtml()
@@ -5874,7 +6006,7 @@ function startHtml(){
   const cd=G.challengeData;
   let h='<div class="overlay"><div class="panel titlePanel"><h1>'+px("deck","pxMid")+' デッキデザインバトル</h1>'
     +(G.savedRun
-      ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">'+px("play")+' つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・'+px("gold")+(G.savedRun.gold||0)+'G)</button></div>'
+      ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">'+px("play")+' つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":G.savedRun.atRetry?"リトライ選択":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・'+px("gold")+(G.savedRun.gold||0)+'G'+((G.savedRun.retryCount||0)>0?'・'+px("repeat")+'リトライ'+G.savedRun.retryCount+'回':"")+')</button></div>'
        +'<div style="margin-top:8px"><button class="sub" onclick="clearSaveBtn()">セーブを消す</button></div>'
       :"")
     +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
@@ -6180,9 +6312,11 @@ function deckPickHtml(){
 }
 function freeShopHtml(){
   const sh=G.shop;
+  const isRetry=!!(sh&&sh.retryFree);
   let h='<div class="overlay"><div class="panel shopPanel" style="max-width:980px">'
-    +"<h1>"+px("gift","pxMid")+" 無料ショップ</h1>"
+    +"<h1>"+(isRetry?px("repeat","pxMid")+" リトライショップ":px("gift","pxMid")+" 無料ショップ")+"</h1>"
     +'<div class="statChips"><span class="chip">'+px("gift")+' 1つだけ無料</span>'
+    +(isRetry?'<span class="chip">'+px("repeat")+' リトライ'+(G.retryCount||0)+'回</span>':"")
     +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span>'
     +(G.gold>0?'<span class="chip">'+goldHtml()+'</span>':"")
     +"</div>"
@@ -6201,24 +6335,44 @@ function freeShopHtml(){
       +"<s>"+c.price+"G</s> → 無料</button>"
       +"</div>";
   });
-  h+="</div><h2>"+px("gift")+" アイテム</h2>"
-    +'<div class="shopCards">';
-  ITEMS.forEach((it,idx)=>{
-    // 羅針盤・軍旗の次に説明文、その後に偏重アイテム6種
-    if(idx===2)h+='<div class="itemNote">カードの出現傾向が変わるよ</div>';
-    const itToken=registerItemDetail(it,{priceLabel:"無料",owned:hasItem(it.id),
-      actionLabel:hasItem(it.id)?"所持済み":"無料で選ぶ",
-      action:()=>pickFreeItem(it.id),actionDisabled:hasItem(it.id)});
-    h+='<div class="shopSlot itemTap" onclick="showCardDetail(\''+itToken+'\')">'
-      +'<div>'+px(it.icon,"pxBig")+"</div>"
-      +'<div class="itemName">'+esc(it.name)+"</div>"
-      +'<p class="itemDesc">'+esc(it.desc)+"</p>"
-      +(hasItem(it.id)
-        ?'<button class="sub" disabled>所持済み</button>'
-        :'<button class="priceBtn" onclick="event.stopPropagation();pickFreeItem(\''+it.id+'\')">無料</button>')
-      +"</div>";
-  });
-  h+='</div><h2>'+px("shuffle")+' デッキ調整</h2>'
+  h+="</div><h2>"+px("gift")+" アイテム</h2>";
+  if(isRetry){
+    // 通常ショップと同じ品揃え: アイテムは提示された1個だけ(無料)
+    if(sh.itemId){
+      const it=itemById(sh.itemId);
+      const itToken=registerItemDetail(it,{priceLabel:"無料",owned:hasItem(it.id),
+        actionLabel:hasItem(it.id)?"所持済み":"無料で選ぶ",
+        action:()=>pickFreeItem(it.id),actionDisabled:hasItem(it.id)});
+      h+='<div class="shopItem itemTap" onclick="showCardDetail(\''+itToken+'\')">'
+        +'<div class="itemName">'+px(it.icon,"pxMid")+" "+esc(it.name)
+        +'</div><p class="itemDesc">'+esc(it.desc)+"</p>"
+        +(it.bias?'<p class="itemNote">カードの出現傾向が変わるよ</p>':"")
+        +(hasItem(it.id)
+          ?'<button class="sub" disabled>所持済み</button>'
+          :'<button class="priceBtn" onclick="event.stopPropagation();pickFreeItem(\''+it.id+'\')">'
+            +"<s>"+sh.itemPrice+"G</s> → 無料</button>")
+        +"</div>";
+    }else h+='<div class="statChips"><span class="chip">'+px("party")+' 全所持</span></div>';
+  }else{
+    h+='<div class="shopCards">';
+    ITEMS.forEach((it,idx)=>{
+      // 羅針盤・軍旗の次に説明文、その後に偏重アイテム6種
+      if(idx===2)h+='<div class="itemNote">カードの出現傾向が変わるよ</div>';
+      const itToken=registerItemDetail(it,{priceLabel:"無料",owned:hasItem(it.id),
+        actionLabel:hasItem(it.id)?"所持済み":"無料で選ぶ",
+        action:()=>pickFreeItem(it.id),actionDisabled:hasItem(it.id)});
+      h+='<div class="shopSlot itemTap" onclick="showCardDetail(\''+itToken+'\')">'
+        +'<div>'+px(it.icon,"pxBig")+"</div>"
+        +'<div class="itemName">'+esc(it.name)+"</div>"
+        +'<p class="itemDesc">'+esc(it.desc)+"</p>"
+        +(hasItem(it.id)
+          ?'<button class="sub" disabled>所持済み</button>'
+          :'<button class="priceBtn" onclick="event.stopPropagation();pickFreeItem(\''+it.id+'\')">無料</button>')
+        +"</div>";
+    });
+    h+="</div>";
+  }
+  h+='<h2>'+px("shuffle")+' デッキ調整</h2>'
     +'<div class="shopServices">'
     +'<button class="'+(sh&&sh.mode==="transform"?"sel":"")+'" onclick="setShopMode(\'transform\')">'
     +px("shuffle")+" 変化 <s>"+SHOP_TRANSFORM_PRICE+"G</s> → 無料</button>"
@@ -6240,7 +6394,7 @@ function freeShopHtml(){
     h+="</div>";
   }
   h+='<div style="margin-top:16px">'
-    +'<button class="sub" onclick="skipFreeShop()">スキップ '+px("play")+' 第1戦</button>'
+    +'<button class="sub" onclick="skipFreeShop()">スキップ '+px("play")+' 第'+G.battle+'戦へ</button>'
     +"</div></div></div>";
   return h;
 }
@@ -6319,6 +6473,28 @@ function shopHtml(){
   h+='<div style="margin-top:16px"><button style="font-size:19px;padding:14px 40px;background:#2e7d32" onclick="leaveShop()">'+px("play")+' 第'
     +G.battle+"戦へ "+px("play")+"</button></div></div></div>";
   return h;
+}
+function retryHtml(){
+  const t=G.retryCard||RETRY_CARDS[0];
+  const m=makeCard(cloneTmpl(t));m.id=-900;
+  return '<div class="overlay"><div class="panel retryPanel"><h1>'
+    +px("skull","pxMid")+" 第"+G.battle+"戦 敗北…</h1>"
+    +'<div class="statChips"><span class="chip">'+px("repeat")
+    +" リトライ"+((G.retryCount||0)+1)+'回目</span>'
+    +'<span class="chip">'+px("deck")+" "+G.myDeck.length+"→"
+    +(G.myDeck.length+1)+'枚</span></div>'
+    +'<div class="statChips"><span class="chip">'+px("deck")+' デッキに +1枚</span></div>'
+    +'<div class="retryCardWrap">'+cardHtml(m,{preview:true})+"</div>"
+    +'<div class="statChips"><span class="chip">'+keywordHtml(esc(t.text))+"</span></div>"
+    +'<div class="retryBtns">'
+    +'<button class="retryGo" onclick="retryNow()">'
+    +px("repeat")+' そのまま再戦</button>'
+    +'<button class="retryShopBtn" onclick="retryWithShop()">'
+    +px("cart")+' ショップ無料 → 再戦</button>'
+    +"</div>"
+    +'<div class="choiceRow" style="margin-top:14px">'+deckButtonHtml()
+    +'<button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button>'
+    +"</div></div></div>";
 }
 function overHtml(){
   if(G.mode==="manual"&&G.ch){
@@ -6414,7 +6590,12 @@ function overHtml(){
   let h='<div class="overlay"><div class="panel"><h1>'
     +(clear?px("trophy","pxMid")+" 全9戦クリア！":G.won?px("party","pxMid")+" 勝利！":px("skull","pxMid")+" 敗北…")+"</h1>"
     +(clear?'<div class="statChips"><span class="chip">'+px("gold")+" "+G.gold+'G</span>'
-      +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span></div>':"");
+      +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span>'
+      +'<span class="chip">'+px("repeat")+" リトライ"+(G.retryCount||0)+'回</span></div>'
+      +((G.retryCount||0)===0
+        ?'<div class="retryClearBanner">'+px("trophy")+" ノーリトライクリア！ "
+          +px("star")+"</div>"
+        :""):"");
   if(clear){
     h+="<h2>"+px("save")+" デッキ保存</h2>"
       +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
@@ -6604,6 +6785,7 @@ function render(){
   if(G.screen==="versus"){morphApp(versusScreenHtml());refreshAttackArrow();return;}
   if(G.screen==="ticketshop"){morphApp(ticketShopHtml());refreshAttackArrow();return;}
   if(G.screen==="freeshop"){morphApp(freeShopHtml());refreshAttackArrow();return;}
+  if(G.screen==="retry"){morphApp(retryHtml());refreshAttackArrow();return;}
   if(G.screen==="deckpick"){morphApp(deckPickHtml());refreshAttackArrow();return;}
   if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
   let h=battleHtml();
