@@ -795,7 +795,7 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{}},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{}},
   challengeViewDeck:null,challengeMsg:"",
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
@@ -806,6 +806,7 @@ const G={
   queue:[],processingQueue:false,anim:null,floats:[],summonedId:null,
   rewardChoices:[],won:false,turnCount:1,savedRun:null,
   gold:0,items:[],shop:null,lastGoldGain:0,itemFirstSummonUsed:false,
+  rewardTickets:0,shopTickets:0, // チャレンジ最高記録の持ち込み特典(リロール券)
   deckViewerOpen:false
 };
 function newSide(){return{leaderHP:20,field:[null,null,null,null,null],hand:[],deck:[],discard:[],
@@ -969,9 +970,17 @@ function checkFinished(){
     }else if(G.mode==="challenge"&&G.ch){
       G.lastGoldGain=0;
       if(G.won){G.ch.wins++;
-        if(G.ch.wins>G.challengeData.best){
-          G.challengeData.best=G.ch.wins;saveChallengeData();}
+        // 通算の最高記録(表示用)。特典の対象ではない
+        if(G.ch.wins>G.challengeData.best)G.challengeData.best=G.ch.wins;
       }else G.ch.lives=Math.max(0,G.ch.lives-1);
+      // 初回挑戦の勝数をその都度記録(途中で閉じても残る)。
+      // 2回目以降の挑戦は特典判定に反映しない。
+      if(G.ch.firstAttempt&&G.ch.deckKey){
+        const rec=(G.challengeData.firstRecords||{})[G.ch.deckKey];
+        if(rec){rec.wins=G.ch.wins;rec.updated=Date.now();
+          if(G.ch.lives<=0)rec.finished=true;}
+      }
+      saveChallengeData();
     }else if(G.won){
       const range=GOLD_BY_BATTLE[G.battle]||[30,50];
       G.lastGoldGain=randInt(range[0],range[1]);
@@ -1467,9 +1476,11 @@ function saveGame(){
   if(!G.myDeck||G.myDeck.length<5)return;
   storageSet(SAVE_KEY,JSON.stringify({
     battle:G.battle,myDeck:G.myDeck,gold:G.gold,items:G.items,poolV:3,
+    rewardTickets:G.rewardTickets||0,shopTickets:G.shopTickets||0,
     atShop:!!(G.screen==="shop"&&G.shop),
     shop:(G.screen==="shop"||G.screen==="freeshop")?G.shop:null,
-    atFreeShop:G.screen==="freeshop"}));
+    atFreeShop:G.screen==="freeshop",
+    atDeckPick:G.screen==="deckpick"}));
   G.savedRun=loadSave();
 }
 const REMOVED_CARDS=["先陣の剣士","連携の斥候","二の太刀","怒れる獣","交戦の記録係",
@@ -1514,8 +1525,14 @@ function loadSave(){
       if(!(sv.shop.act>=1&&sv.shop.act<=3))sv.shop.act=1;
     }
     sv.gold=(typeof sv.gold==="number"&&sv.gold>=0)?Math.floor(sv.gold):0;
+    // リロール券(旧セーブには無いので0扱い)
+    sv.rewardTickets=(typeof sv.rewardTickets==="number"&&sv.rewardTickets>=0)
+      ?Math.min(99,Math.floor(sv.rewardTickets)):0;
+    sv.shopTickets=(typeof sv.shopTickets==="number"&&sv.shopTickets>=0)
+      ?Math.min(99,Math.floor(sv.shopTickets)):0;
     sv.items=Array.isArray(sv.items)?sv.items.filter(id=>itemById(id)):[];
-    sv.atFreeShop=!!sv.atFreeShop&&sv.battle===1&&!sv.atShop;
+    sv.atDeckPick=!!sv.atDeckPick&&sv.battle===1&&!sv.atShop;
+    sv.atFreeShop=!!sv.atFreeShop&&sv.battle===1&&!sv.atShop&&!sv.atDeckPick;
     if(sv.atFreeShop&&sv.shop&&Array.isArray(sv.shop.cards))sv.shop.free=true;
     else if(!sv.atFreeShop)sv.shop=(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))?sv.shop:null;
     if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards)))sv.atShop=false;
@@ -1532,6 +1549,8 @@ function resumeRun(){
   G.myDeck=sv.myDeck.map(cloneTmpl);
   G.battle=sv.battle;
   G.gold=sv.gold||0;G.items=(sv.items||[]).slice();
+  G.rewardTickets=sv.rewardTickets||0;G.shopTickets=sv.shopTickets||0;
+  if(sv.atDeckPick){openDeckPick();return;}
   if(sv.atFreeShop){openFreeShop(sv.shop);return;}
   if(sv.atShop&&sv.shop){
     cleanupTransientFx();
@@ -1550,13 +1569,159 @@ function loadSettings(){
     if(st&&typeof st.muted==="boolean")muted=st.muted;
   }catch(e){}
 }
+/* ================= チャレンジ報酬の持ち込み特典 =================
+   特典の対象になるのは「そのデッキで最初に挑んだ時」の勝数だけ。
+   デッキごとに初回挑戦の勝数を記録し、その最大値で特典を決める。
+   同じデッキ(同じカード構成。名前を変えても同じデッキ扱い)で
+   2回目以降挑戦しても、勝数は特典判定に反映しない。
+   通算の最高記録(best)は表示用で、特典の対象ではない。
+   新規ラン開始時に特典が自動で持ち込まれる。5勝ごとに1つ解放、50勝で打ち止め。
+   5:報酬リロール券 / 10:ショップリロール券 / 15:開始100G /
+   20:ショップリロール券 / 25:報酬リロール券 / 30:ショップリロール券 /
+   35:+100G / 40:報酬リロール券 / 45:+100G /
+   50:初期デッキに好きなカード1枚追加 */
+const CHALLENGE_PERKS=[
+  {wins:5,kind:"reward",label:"🎫 カード報酬リロール券+1"},
+  {wins:10,kind:"shop",label:"🎟️ ショップリロール券+1"},
+  {wins:15,kind:"gold",label:"💰 開始時に100G"},
+  {wins:20,kind:"shop",label:"🎟️ ショップリロール券+1"},
+  {wins:25,kind:"reward",label:"🎫 カード報酬リロール券+1"},
+  {wins:30,kind:"shop",label:"🎟️ ショップリロール券+1"},
+  {wins:35,kind:"gold",label:"💰 開始時に+100G"},
+  {wins:40,kind:"reward",label:"🎫 カード報酬リロール券+1"},
+  {wins:45,kind:"gold",label:"💰 開始時に+100G"},
+  {wins:50,kind:"deck",label:"🃏 初期デッキに好きなカード1枚追加"}
+];
+function challengePerks(best){
+  const b=Math.max(0,Math.floor(best||0));
+  const p={rewardTickets:0,shopTickets:0,startGold:0,deckPick:false,
+    unlocked:[],next:null};
+  for(const perk of CHALLENGE_PERKS){
+    if(b>=perk.wins){
+      p.unlocked.push(perk);
+      if(perk.kind==="reward")p.rewardTickets++;
+      else if(perk.kind==="shop")p.shopTickets++;
+      else if(perk.kind==="gold")p.startGold+=100;
+      else if(perk.kind==="deck")p.deckPick=true;
+    }else if(!p.next){
+      p.next={wins:perk.wins,label:perk.label,remain:perk.wins-b};
+    }
+  }
+  return p;
+}
+function challengeDeckKey(deck){
+  // デッキの同一性はカード構成で判定(名前変更・別名保存でも同じデッキ)
+  return deck.map(t=>t.name).slice().sort().join("|");
+}
+function challengePerkBest(){
+  // 特典対象の最大記録 = デッキごとの初回挑戦の勝数の最大値
+  const recs=Object.values(G.challengeData.firstRecords||{});
+  return recs.reduce((m,r)=>Math.max(m,r.wins||0),0);
+}
+function firstRecordOf(deck){
+  return (G.challengeData.firstRecords||{})[challengeDeckKey(deck)]||null;
+}
+function finalizeFirstRecord(){
+  // 初回挑戦を途中でやめたら、その時点の勝数で確定する
+  const ch=G.ch;
+  if(!ch||ch.kind!=="challenge"||!ch.firstAttempt||!ch.deckKey)return;
+  const rec=(G.challengeData.firstRecords||{})[ch.deckKey];
+  if(rec&&!rec.finished){
+    rec.wins=ch.wins;rec.finished=true;rec.updated=Date.now();
+    saveChallengeData();
+  }
+}
+function challengePerkSummary(perks){
+  const parts=[];
+  if(perks.rewardTickets)parts.push("🎫報酬リロール券×"+perks.rewardTickets);
+  if(perks.shopTickets)parts.push("🎟️ショップリロール券×"+perks.shopTickets);
+  if(perks.startGold)parts.push("💰開始"+perks.startGold+"G");
+  if(perks.deckPick)parts.push("🃏好きなカード1枚追加");
+  return parts.join("・");
+}
+function challengePerkLineHtml(){
+  // タイトル等に出す1行: 解放済み特典と次の特典までの勝数
+  const cd=G.challengeData;
+  if(!cd.unlocked)return "";
+  const pb=challengePerkBest(),perks=challengePerks(pb);
+  let s="🏆 チャレンジ特典(特典対象の最大記録"+pb+"勝・初回挑戦のみ)：";
+  s+=perks.unlocked.length?challengePerkSummary(perks):"まだなし";
+  s+=perks.next
+    ?"　次の特典は最高"+perks.next.wins+"勝で「"+perks.next.label
+      +"」(あと"+perks.next.remain+"勝)"
+    :"　全特典解放済み！";
+  return '<p style="color:#ffd76a">'+esc(s)+"</p>";
+}
+function challengePerksHtml(){
+  // チャレンジ画面の特典表(全10段階・解放済み/未解放)
+  const cd=G.challengeData,pb=challengePerkBest(),perks=challengePerks(pb);
+  let h="<h2>🎁 チャレンジ報酬の持ち込み特典</h2>"
+    +"<p>特典の対象は<b>そのデッキで最初に挑んだ時の勝数だけ</b>。"
+    +"同じデッキで2回目以降挑戦しても、勝数は特典判定に反映しないよ。<br>"
+    +"デッキごとに初回挑戦の勝数を記録し、その最大値で特典を決める"
+    +"(同じカード構成は名前が違っても同じデッキ扱い。"
+    +"初回挑戦を途中でやめたら、その時点の勝数で確定)。<br>"
+    +"特典対象の最大記録：<b>"+pb+"勝</b>"
+    +"　通算の最高記録："+cd.best+"勝(表示用・特典の対象外)"
+    +(perks.unlocked.length
+      ?"<br>新規ランへの持ち込み：<b>"+esc(challengePerkSummary(perks))+"</b>":"")
+    +(perks.next
+      ?"<br>次の特典は初回記録"+perks.next.wins+"勝で「"+esc(perks.next.label)
+        +"」(あと"+perks.next.remain+"勝)"
+      :"<br>全特典解放済み！")+"</p>"
+    +'<div style="text-align:left;max-width:520px;margin:0 auto">';
+  for(const perk of CHALLENGE_PERKS){
+    const got=pb>=perk.wins;
+    h+='<div style="padding:3px 8px;color:'+(got?"#a5d6a7":"#889")+'">'
+      +(got?"✅":"🔒")+" 初回記録"+perk.wins+"勝："+esc(perk.label)+"</div>";
+  }
+  h+="</div>";
+  const recs=Object.values(cd.firstRecords||{})
+    .sort((a,b)=>(b.updated||0)-(a.updated||0));
+  if(recs.length){
+    h+="<h2>📝 デッキごとの初回挑戦記録</h2>"
+      +'<div style="text-align:left;max-width:520px;margin:0 auto">';
+    for(const r of recs){
+      h+='<div style="padding:3px 8px">🃏 '+esc(r.name)+"：初回 <b>"+r.wins+"勝</b>"
+        +(r.finished?"(確定済み)":"(挑戦中)")+"</div>";
+    }
+    h+="</div>";
+  }
+  return h;
+}
 function startRun(){
   SFX.button();
   stopChallenge();
   G.mode="run";G.playerSkill=0;G.enemySkill=0;
   G.myDeck=starterDeckTemplates();
-  G.gold=0;G.items=[];G.shop=null;G.lastGoldGain=0;
-  G.battle=1;openFreeShop(); // 一番最初に全て無料のショップへ
+  G.items=[];G.shop=null;G.lastGoldGain=0;
+  // チャレンジ特典(デッキごとの初回挑戦の最大記録)を持ち込む
+  const perks=challengePerks(challengePerkBest());
+  G.gold=perks.startGold;
+  G.rewardTickets=perks.rewardTickets;
+  G.shopTickets=perks.shopTickets;
+  G.battle=1;
+  if(perks.deckPick)openDeckPick(); // 50勝特典: 好きなカード1枚追加
+  else openFreeShop(); // 一番最初に全て無料のショップへ
+}
+/* 50勝特典: 初期デッキに好きなカードを1枚追加(全プールから選択・選ばないのも可)。
+   選んだら無料ショップへ進む。 */
+function openDeckPick(){
+  cleanupTransientFx();
+  G.screen="deckpick";G.phase="shop";G.p=null;G.e=null;G.shop=null;
+  SFX.reward();saveGame();render();
+}
+function pickStarterCard(name){
+  if(G.screen!=="deckpick")return;
+  if(poolIndexByName(name)<0)return;
+  G.myDeck.push(poolByName(name));
+  SFX.win();
+  openFreeShop();
+}
+function skipDeckPick(){
+  if(G.screen!=="deckpick")return;
+  SFX.button();
+  openFreeShop();
 }
 /* ================= 開始時の無料ショップ =================
    新規ゲーム開始時(第1戦の前)に通常ショップと同じ品揃え
@@ -1643,6 +1808,15 @@ function loadChallengeData(){
             oppName:String(v.oppName||"相手のデッキ").slice(0,24),
             wins:Math.max(0,Math.floor(v.wins)),
             losses:Math.max(0,Math.floor(v.losses)),
+            updated:typeof v.updated==="number"?v.updated:0}]))
+        :{},
+      // デッキごとの初回挑戦の勝数(特典判定の対象はこれだけ)
+      firstRecords:(d.firstRecords&&typeof d.firstRecords==="object"&&!Array.isArray(d.firstRecords))
+        ?Object.fromEntries(Object.entries(d.firstRecords)
+          .filter(([,v])=>v&&typeof v==="object"&&typeof v.wins==="number")
+          .map(([k,v])=>[k,{name:String(v.name||"デッキ").slice(0,24),
+            wins:Math.max(0,Math.floor(v.wins)),
+            finished:!!v.finished,
             updated:typeof v.updated==="number"?v.updated:0}]))
         :{}
     };
@@ -2424,6 +2598,13 @@ function pickReward(i){
   proceedToNextBattle();
 }
 function skipReward(){SFX.button();proceedToNextBattle();}
+function rerollReward(){
+  // カード報酬リロール券: 提示カードを全部引き直す
+  if(G.screen!=="reward"||G.rewardTickets<=0)return;
+  G.rewardTickets--;
+  G.rewardChoices=makeRewardChoices();
+  SFX.shuffle();render();
+}
 // ショップはエリート戦の勝利後(報酬の後)に毎回: 第2・5・8戦の後、
 // つまり次がボス戦(第3・6・9戦)のとき。全3回。
 function shopBeforeBattle(b){return [3,6,9].includes(b);}
@@ -2518,6 +2699,18 @@ function shopDeckCardClick(i){
     saveGame();render();
   }
 }
+function rerollShop(){
+  // ショップリロール券: カード提示を引き直す(アイテム・変化・削除の状態はそのまま)。
+  // 無料ショップでも使える(使ってもショップは終わらず、1つ選ぶ権利は残る)。
+  const sh=G.shop;
+  if(!sh||G.shopTickets<=0)return;
+  if(G.screen!=="shop"&&G.screen!=="freeshop")return;
+  G.shopTickets--;
+  sh.cards=makeShopCards(sh.cards.length,!sh.free);
+  sh.mode=null;
+  sh.msg="🎟️ ショップリロール券で品揃えを引き直した！(券の残り"+G.shopTickets+"枚)";
+  SFX.shuffle();saveGame();render();
+}
 function leaveShop(){
   SFX.button();
   startBattle();
@@ -2585,8 +2778,19 @@ function openChallenge(){
 function startChallenge(deckName,deck){
   SFX.button();
   G.mode="challenge";
+  // 特典対象はそのデッキの初回挑戦だけ。開始した時点で初回記録を作るので、
+  // 途中でやめても・閉じても、その時点の勝数が初回記録として残る。
+  const deckKey=challengeDeckKey(deck);
+  if(!G.challengeData.firstRecords)G.challengeData.firstRecords={};
+  const firstAttempt=!G.challengeData.firstRecords[deckKey];
+  if(firstAttempt){
+    G.challengeData.firstRecords[deckKey]=
+      {name:deckName,wins:0,finished:false,updated:Date.now()};
+    saveChallengeData();
+  }
   G.ch={kind:"challenge",wins:0,lives:3,battles:0,deckName:deckName,
     deck:deck.map(cloneTmpl),speed:"normal",skip:false,paused:false,
+    deckKey:deckKey,firstAttempt:firstAttempt,
     runId:(G.ch?G.ch.runId+1:1),autoNextTimer:null};
   G.myDeck=deck.map(cloneTmpl);
   G.items=[];G.gold=0;G.shop=null;
@@ -2602,6 +2806,7 @@ function startChallengeWithLastClear(){
 }
 function stopChallenge(){
   if(G.ch){
+    finalizeFirstRecord(); // 初回挑戦を途中でやめたらその時点の勝数で確定
     G.ch.runId++;
     if(G.ch.autoNextTimer)clearTimeout(G.ch.autoNextTimer);
     G.ch.autoNextTimer=null;
@@ -2692,7 +2897,8 @@ function startChallengeBattle(){
   // 自分の初期手札はAIが自動マリガン
   const returned=aiMulligan(false,aiLevelFor(false));
   G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
-  G.message="🏆チャレンジ第"+ch.battles+"戦(「"+ch.deckName+"」"+ch.deck.length+"枚)。"
+  G.message="🏆チャレンジ第"+ch.battles+"戦(「"+ch.deckName+"」"+ch.deck.length+"枚"
+    +(ch.firstAttempt?"・初回挑戦＝特典対象":"・2回目以降＝特典対象外")+")。"
     +"相手の体力は♥"+G.e.leaderHP+"(1戦ごとに+1)。"
     +"あなたのAIが先行で戦うよ"+(returned.length?"(自動マリガン"+returned.length+"枚)":"");
   SFX.turn();render();
@@ -3383,7 +3589,8 @@ function battleHtml(){
       +G.ch.oppDeck.length+"枚</span>";
   }else if(isCh){
     h+='<span id="battleInfo">🏆チャレンジ第'+G.ch.battles+"戦　"+G.ch.wins
-      +"勝・ライフ♥×"+G.ch.lives+"(最高"+G.challengeData.best+"勝)　相手体力♥"
+      +"勝・ライフ♥×"+G.ch.lives+"(通算最高"+G.challengeData.best+"勝・"
+      +(G.ch.firstAttempt?"初回挑戦＝特典対象":"特典対象外")+")　相手体力♥"
       +(19+G.ch.battles)+"　"
       +enemySkillHtml()+"</span>"
       +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
@@ -3462,6 +3669,7 @@ function startHtml(){
     +'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px" onclick="startRun()">'+(G.savedRun?"最初から始める":"▶ ゲーム開始")+'</button></div>'
     +(cd.unlocked
       ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジモード(最高'+cd.best+'勝)</button></div>'
+       +challengePerkLineHtml()
       :'<div style="margin-top:14px"><button class="sub" disabled>🔒 チャレンジモード(ラスボス撃破で解放)</button></div>')
     // デッキコード対戦だけは最初から開いている(友達がURLを開いてすぐ対戦できる入口)
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">⚔️ デッキコード対戦(友達と勝負)</button></div>'
@@ -3476,8 +3684,10 @@ function challengeHtml(){
     +"<p>保存デッキを一番賢いAIが操作するオートバトル。相手は毎戦ランダム生成"
     +"(保存デッキと同枚数・マナカーブ 1:15% 2:25% 3:25% 4:20% 5:10% 6:5%)。<br>"
     +"相手の体力は第1戦♥20から1戦ごとに+1されていく(自分は♥20固定)。<br>"
-    +"ライフ3、3回負けるまで何勝できるかを競う。最高記録：<b>"+cd.best+"勝</b></p>"
+    +"ライフ3、3回負けるまで何勝できるかを競う。通算の最高記録：<b>"+cd.best+"勝</b>"
+    +"(特典の対象はデッキごとの初回挑戦だけ)</p>"
     +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
+    +challengePerksHtml()
     +"<h2>保存デッキを選んで開始</h2>";
   const codeRow=(name,deck)=>{
     const code=encodeDeckCode(name,deck);
@@ -3486,20 +3696,27 @@ function challengeHtml(){
        +'<button class="sub" onclick="copyDeckCode(\''+code+'\')">📋 コードをコピー</button>'
       :'<span class="cdMeta">このデッキはコード化できないカードを含むため、コードを発行できないよ</span>';
   };
+  const firstLabel=deck=>{
+    const r=firstRecordOf(deck);
+    return r
+      ?"初回記録 "+r.wins+"勝"+(r.finished?"(確定済み・再挑戦は特典対象外)":"(挑戦中)")
+      :"未挑戦(次の挑戦が特典対象の初回記録になる)";
+  };
   if(cd.decks.length){
     for(const d of cd.decks){
       h+='<div class="challengeDeckRow"><span class="cdName">🃏 '+esc(d.name)+"</span>"
         +'<button style="background:#2e7d32" onclick="startChallengeWithSaved(\''+d.id+'\')">▶ このデッキで開始</button>'
         +'<button class="sub" onclick="viewSavedDeck(\''+d.id+'\')">デッキ確認</button>'
         +'<button class="warn" onclick="deleteSavedDeck(\''+d.id+'\')">削除</button>'
-        +'<span class="cdMeta">'+d.deck.length+"枚・"+esc(curveLabel(d.deck))+"</span>"
+        +'<span class="cdMeta">'+d.deck.length+"枚・"+esc(curveLabel(d.deck))
+        +"・"+esc(firstLabel(d.deck))+"</span>"
         +codeRow(d.name,d.deck)+"</div>";
     }
   }else if(cd.lastClearDeck){
     h+='<div class="challengeDeckRow"><span class="cdName">🃏 直近のクリアデッキ(未命名)</span>'
       +'<button style="background:#2e7d32" onclick="startChallengeWithLastClear()">▶ このデッキで開始</button>'
       +'<span class="cdMeta">'+cd.lastClearDeck.length+"枚・"
-      +esc(curveLabel(cd.lastClearDeck))+"</span>"
+      +esc(curveLabel(cd.lastClearDeck))+"・"+esc(firstLabel(cd.lastClearDeck))+"</span>"
       +codeRow("直近のクリアデッキ",cd.lastClearDeck)+"</div>";
   }else{
     h+="<p>保存デッキがまだないよ。ラスボスを倒してデッキを保存しよう。</p>";
@@ -3662,8 +3879,37 @@ function rewardHtml(){
       +cardHtml(m,{preview:true,onclick:"pickReward("+i+")"})+rarityHtml(t)+"</div>";
   });
   h+='</div><div class="choiceRow">'+deckButtonHtml()
+    +'<button class="sub" onclick="rerollReward()"'
+    +(G.rewardTickets>0?"":" disabled")+">🎫 報酬リロール券で引き直す(残り"
+    +G.rewardTickets+"枚)</button>"
     +'<button class="sub" onclick="skipReward()">スキップして'
     +(shopBeforeBattle(next)?"ショップへ":"次の戦闘へ")+"</button></div></div></div>";
+  return h;
+}
+function deckPickHtml(){
+  // 50勝特典: 全プールから好きなカードを1枚選んで初期デッキに追加
+  let h='<div class="overlay"><div class="panel" style="max-width:980px">'
+    +"<h1>🃏 チャレンジ50勝特典</h1>"
+    +"<p>初期デッキ(現在"+G.myDeck.length+"枚)に、好きなカードを1枚追加できるよ。<br>"
+    +"選んだら無料ショップへ進む。選ばずに進むこともできる。</p>"
+    +'<div class="choiceRow"><button class="sub" onclick="skipDeckPick()">'
+    +"選ばずに無料ショップへ ▶</button>"+deckButtonHtml()+"</div>";
+  for(let arch=0;arch<ARCH_NAMES.length;arch++){
+    const rows=POOL.filter(r=>archetypeOfName(r[0])===arch)
+      .slice().sort((a,b)=>a[2]-b[2]||poolIndexByName(a[0])-poolIndexByName(b[0]));
+    if(!rows.length)continue;
+    h+="<h2>"+ARCH_NAMES[arch]+"型</h2>"+'<div class="shopCards">';
+    rows.forEach((r,i)=>{
+      const t=tmplFromRow(r);
+      const m=makeCard(cloneTmpl(t));m.id=-(500+arch*100+i);
+      h+='<div class="shopSlot">'
+        +cardHtml(m,{preview:true,onclick:"pickStarterCard('"+t.name+"')"})
+        +rarityHtml(t)+"</div>";
+    });
+    h+="</div>";
+  }
+  h+='<div style="margin-top:16px"><button class="sub" onclick="skipDeckPick()">'
+    +"選ばずに無料ショップへ ▶</button></div></div></div>";
   return h;
 }
 function freeShopHtml(){
@@ -3671,8 +3917,12 @@ function freeShopHtml(){
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
     +"<h1>🎁 無料ショップ</h1>"
     +"<p>冒険の始まりに、通常ショップと同じ品揃えの中から<b>どれか1つだけ無料</b>で選べるよ。<br>"
-    +"選んだらショップは終わって第1戦へ。デッキ "+G.myDeck.length+"枚</p>"
-    +'<div style="margin:8px 0">'+deckButtonHtml()+"</div>"
+    +"選んだらショップは終わって第1戦へ。デッキ "+G.myDeck.length+"枚"
+    +(G.gold>0?"　"+goldHtml():"")+"</p>"
+    +'<div style="margin:8px 0">'+deckButtonHtml()
+    +' <button class="sub" onclick="rerollShop()"'
+    +(G.shopTickets>0?"":" disabled")+">🎟️ ショップリロール券でカードを引き直す(残り"
+    +G.shopTickets+"枚)</button></div>"
     +(sh&&sh.msg?'<p style="color:#ffd76a;font-weight:bold">'+esc(sh.msg)+"</p>":"")
     +"<h2>カード(6枚・展開号令)</h2>"
     +'<div class="shopCards">';
@@ -3726,7 +3976,10 @@ function shopHtml(){
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
     +"<h1>🛒 ショップ(第"+sh.act+"セット・第"+G.battle+"戦の前)</h1>"
     +"<p>"+goldHtml()+"　デッキ "+G.myDeck.length+"枚</p>"
-    +'<div style="margin:8px 0">'+deckButtonHtml()+"</div>"
+    +'<div style="margin:8px 0">'+deckButtonHtml()
+    +' <button class="sub" onclick="rerollShop()"'
+    +(G.shopTickets>0?"":" disabled")+">🎟️ ショップリロール券でカードを引き直す(残り"
+    +G.shopTickets+"枚)</button></div>"
     +(G.items.length?"<p>"+itemsHtml()+"</p>":"")
     +'<p style="color:#ffd76a;font-weight:bold">'+esc(sh.msg)+"</p>"
     +"<h2>カード("+sh.cards.length+"枚・うち1枚は80%割引セール／展開号令)</h2>"
@@ -3835,7 +4088,16 @@ function overHtml(){
       +(dead?"🏁 チャレンジ終了":G.won?"🎉 第"+ch.battles+"戦 勝利！":"💀 第"+ch.battles+"戦 敗北…")
       +"</h1><p>「"+esc(ch.deckName)+"」　<b>"+ch.wins+"勝</b>・ライフ "
       +"♥".repeat(ch.lives)+"♡".repeat(Math.max(0,3-ch.lives))
-      +"<br>最高記録："+G.challengeData.best+"勝"
+      +"<br>通算の最高記録："+G.challengeData.best+"勝(表示用)"
+      +"<br>"+(ch.firstAttempt
+        ?"この挑戦は初回記録の対象だよ(現在の初回記録 "+ch.wins+"勝)"
+        :"このデッキは2回目以降の挑戦なので、特典判定には反映しないよ")
+      +"<br>特典対象の最大記録(初回挑戦のみ)："+challengePerkBest()+"勝"
+      +(challengePerks(challengePerkBest()).next
+        ?"<br>次の特典は初回記録"+challengePerks(challengePerkBest()).next.wins
+          +"勝で「"+esc(challengePerks(challengePerkBest()).next.label)
+          +"」(あと"+challengePerks(challengePerkBest()).next.remain+"勝)"
+        :"<br>持ち込み特典は全解放済み！")
       +(dead?"<br>3回負けたのでここまで。記録は"+ch.wins+"勝！":
         "<br>次の戦闘の相手は体力♥"+(20+ch.battles)
         +"(1戦ごとに+1・デッキは生成し直し)。準備ができたらボタンで進んでね")
@@ -4050,6 +4312,7 @@ function render(){
   if(G.screen==="challenge"){morphApp(challengeHtml());refreshAttackArrow();return;}
   if(G.screen==="versus"){morphApp(versusScreenHtml());refreshAttackArrow();return;}
   if(G.screen==="freeshop"){morphApp(freeShopHtml());refreshAttackArrow();return;}
+  if(G.screen==="deckpick"){morphApp(deckPickHtml());refreshAttackArrow();return;}
   if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
   let h=battleHtml();
   if(G.screen==="mulligan")h+=mulliganHtml();
