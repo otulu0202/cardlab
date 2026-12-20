@@ -1467,7 +1467,8 @@ function saveGame(){
   if(!G.myDeck||G.myDeck.length<5)return;
   storageSet(SAVE_KEY,JSON.stringify({
     battle:G.battle,myDeck:G.myDeck,gold:G.gold,items:G.items,poolV:3,
-    atShop:!!(G.screen==="shop"&&G.shop),shop:G.screen==="shop"?G.shop:null,
+    atShop:!!(G.screen==="shop"&&G.shop),
+    shop:(G.screen==="shop"||G.screen==="freeshop")?G.shop:null,
     atFreeShop:G.screen==="freeshop"}));
   G.savedRun=loadSave();
 }
@@ -1514,10 +1515,10 @@ function loadSave(){
     }
     sv.gold=(typeof sv.gold==="number"&&sv.gold>=0)?Math.floor(sv.gold):0;
     sv.items=Array.isArray(sv.items)?sv.items.filter(id=>itemById(id)):[];
-    if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))){
-      sv.atShop=false;sv.shop=null;
-    }
     sv.atFreeShop=!!sv.atFreeShop&&sv.battle===1&&!sv.atShop;
+    if(sv.atFreeShop&&sv.shop&&Array.isArray(sv.shop.cards))sv.shop.free=true;
+    else if(!sv.atFreeShop)sv.shop=(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))?sv.shop:null;
+    if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards)))sv.atShop=false;
     return sv;
   }catch(e){return null;}
 }
@@ -1531,7 +1532,7 @@ function resumeRun(){
   G.myDeck=sv.myDeck.map(cloneTmpl);
   G.battle=sv.battle;
   G.gold=sv.gold||0;G.items=(sv.items||[]).slice();
-  if(sv.atFreeShop){openFreeShop();return;}
+  if(sv.atFreeShop){openFreeShop(sv.shop);return;}
   if(sv.atShop&&sv.shop){
     cleanupTransientFx();
     G.shop=sv.shop;G.screen="shop";G.phase="shop";G.p=null;G.e=null;
@@ -1558,12 +1559,39 @@ function startRun(){
   G.battle=1;openFreeShop(); // 一番最初に全て無料のショップへ
 }
 /* ================= 開始時の無料ショップ =================
-   新規ゲーム開始時(第1戦の前)に全アイテムを提示し、1つだけ無料で選べる。
-   選んだら(または選ばずに進んだら)ショップは終わって第1戦へ。 */
-function openFreeShop(){
+   新規ゲーム開始時(第1戦の前)に通常ショップと同じ品揃え
+   (カード6枚・変化・削除・全アイテム8種)を並べ、その中から
+   どれか1つだけ無料で選べる。選んだらショップは終わって第1戦へ。
+   削除・変化は対象選択後に終了。選ばずに進むこともできる。 */
+function makeShopCards(count,withSale){
+  const cards=[],usedNames=[];
+  for(let i=0;i<count;i++){
+    const rarity=rollRarity([0.55,0.28,0.12,0.05]);
+    const tmpl=randomPoolCard(rarity,usedNames,playerArch());
+    usedNames.push(tmpl.name);
+    const range=RARITIES[rarity].price;
+    cards.push({tmpl:tmpl,rarity:rarity,price:randInt(range[0],range[1]),
+      sale:false,sold:false});
+  }
+  if(withSale)cards[Math.floor(Math.random()*count)].sale=true;
+  return cards;
+}
+function openFreeShop(savedShop){
   cleanupTransientFx();
-  G.screen="freeshop";G.phase="shop";G.shop=null;G.p=null;G.e=null;
+  G.screen="freeshop";G.phase="shop";G.p=null;G.e=null;
+  if(savedShop&&Array.isArray(savedShop.cards)){
+    G.shop=savedShop;G.shop.free=true;
+  }else{
+    G.shop={act:1,free:true,cards:makeShopCards(6,false),
+      itemId:null,itemPrice:0,itemSold:false,
+      transformUsed:false,deleteUsed:false,mode:null,
+      msg:"どれか1つだけ無料！カード・アイテム・変化・削除の中から選んでね"};
+  }
   SFX.reward();saveGame();render();
+}
+function finishFreeShop(){
+  if(G.screen!=="freeshop")return;
+  startBattle();
 }
 function pickFreeItem(id){
   if(G.screen!=="freeshop")return;
@@ -2414,18 +2442,8 @@ function proceedToNextBattle(){
 const SHOP_TRANSFORM_PRICE=30,SHOP_DELETE_PRICE=50,MIN_DECK_SIZE=5;
 function openShop(){
   const act=setNum(); // 次のボス戦が属するセット(1〜3)
-  const cards=[],usedNames=[];
   const cardCount=hasItem("flag")?7:6; // 軍旗: 提示カード+1枚
-  for(let i=0;i<cardCount;i++){
-    const rarity=rollRarity([0.55,0.28,0.12,0.05]);
-    const tmpl=randomPoolCard(rarity,usedNames,playerArch());
-    usedNames.push(tmpl.name);
-    const range=RARITIES[rarity].price;
-    cards.push({tmpl:tmpl,rarity:rarity,price:randInt(range[0],range[1]),
-      sale:false,sold:false});
-  }
-  const saleIdx=Math.floor(Math.random()*cardCount);
-  cards[saleIdx].sale=true;
+  const cards=makeShopCards(cardCount,true);
   const unowned=ITEMS.filter(x=>!hasItem(x.id));
   const item=unowned.length?unowned[Math.floor(Math.random()*unowned.length)]:null;
   G.shop={act:act,cards:cards,
@@ -2442,6 +2460,10 @@ function shopFail(msg){if(G.shop)G.shop.msg=msg;SFX.button();render();}
 function buyShopCard(i){
   const sh=G.shop;if(!sh)return;
   const c=sh.cards[i];if(!c||c.sold)return;
+  if(sh.free){ // 無料ショップ: 1つ選んだら終了して第1戦へ
+    G.myDeck.push(cloneTmpl(c.tmpl));
+    SFX.reward();finishFreeShop();return;
+  }
   const price=shopPrice(c);
   if(G.gold<price){shopFail("ゴールドが足りないよ("+price+"G必要／所持"+G.gold+"G)");return;}
   G.gold-=price;c.sold=true;
@@ -2468,26 +2490,32 @@ function shopDeckCardClick(i){
   const sh=G.shop;if(!sh||!sh.mode)return;
   if(sh.mode==="transform"){
     if(sh.transformUsed){shopFail("変化はこのショップで1回までだよ");return;}
-    if(G.gold<SHOP_TRANSFORM_PRICE){
+    if(!sh.free&&G.gold<SHOP_TRANSFORM_PRICE){
       shopFail("ゴールドが足りないよ("+SHOP_TRANSFORM_PRICE+"G必要／所持"+G.gold+"G)");return;}
     const old=G.myDeck[i];
     const rarity=rollRarity([0.50,0.30,0.15,0.05]);
     const nt=randomPoolCard(rarity,[old.name],playerArch());
-    G.gold-=SHOP_TRANSFORM_PRICE;sh.transformUsed=true;sh.mode=null;
+    if(!sh.free)G.gold-=SHOP_TRANSFORM_PRICE;
+    sh.transformUsed=true;sh.mode=null;
     G.myDeck[i]=nt;
     sh.msg="「"+old.name+"」が「"+nt.name+"」("+RARITIES[rarity].label+")に変化した！";
-    SFX.skill();saveGame();render();
+    SFX.skill();
+    if(sh.free){finishFreeShop();return;}
+    saveGame();render();
   }else if(sh.mode==="delete"){
     if(sh.deleteUsed){shopFail("カード削除はこのショップで1回までだよ");return;}
     if(G.myDeck.length<=MIN_DECK_SIZE){
       shopFail("デッキは"+MIN_DECK_SIZE+"枚未満にできないよ");return;}
-    if(G.gold<SHOP_DELETE_PRICE){
+    if(!sh.free&&G.gold<SHOP_DELETE_PRICE){
       shopFail("ゴールドが足りないよ("+SHOP_DELETE_PRICE+"G必要／所持"+G.gold+"G)");return;}
     const old=G.myDeck[i];
-    G.gold-=SHOP_DELETE_PRICE;sh.deleteUsed=true;sh.mode=null;
+    if(!sh.free)G.gold-=SHOP_DELETE_PRICE;
+    sh.deleteUsed=true;sh.mode=null;
     G.myDeck.splice(i,1);
     sh.msg="「"+old.name+"」をデッキから削除した(デッキ"+G.myDeck.length+"枚)";
-    SFX.death();saveGame();render();
+    SFX.death();
+    if(sh.free){finishFreeShop();return;}
+    saveGame();render();
   }
 }
 function leaveShop(){
@@ -3424,7 +3452,7 @@ function startHtml(){
     +"各セットは雑魚→エリート→ボス。リーダースキルは自分も敵も「号令」(2PP：味方全体+1攻撃)。<br>"
     +"デッキがなくなったら捨て札をシャッフルして戻す循環ルール。戦闘開始時にマリガンできる。<br>"
     +"勝つと展開号令の報酬カードがデッキに追加され、ゴールドももらえる。<br>"
-    +"最初に無料ショップでアイテムを1つ選べる。アイテムはデッキ構築に影響するものだけ。<br>"
+    +"最初に無料ショップで、カード・アイテム・変化・削除の中から1つだけ無料で選べる。<br>"
     +"ショップはエリート戦の勝利後(第2・5・8戦の後・全3回)に寄れて、カード購入・変化・削除・アイテムが買える。<br>"
     +"第9戦のラスボスを倒すとチャレンジモードが解放されるよ。</p>"
     +(G.savedRun
@@ -3639,21 +3667,56 @@ function rewardHtml(){
   return h;
 }
 function freeShopHtml(){
+  const sh=G.shop;
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
     +"<h1>🎁 無料ショップ</h1>"
-    +"<p>冒険の始まりに、アイテムを<b>1つだけ無料</b>で選べるよ。選んだらショップは終わって第1戦へ。<br>"
-    +"アイテムは試合そのものではなく、デッキ構築(報酬・ショップ・変化で出るカード)に影響する。</p>"
+    +"<p>冒険の始まりに、通常ショップと同じ品揃えの中から<b>どれか1つだけ無料</b>で選べるよ。<br>"
+    +"選んだらショップは終わって第1戦へ。デッキ "+G.myDeck.length+"枚</p>"
     +'<div style="margin:8px 0">'+deckButtonHtml()+"</div>"
+    +(sh&&sh.msg?'<p style="color:#ffd76a;font-weight:bold">'+esc(sh.msg)+"</p>":"")
+    +"<h2>カード(6枚・展開号令)</h2>"
+    +'<div class="shopCards">';
+  if(sh)sh.cards.forEach((c,i)=>{
+    const m=makeCard(cloneTmpl(c.tmpl));m.id=-(200+i);
+    h+='<div class="shopSlot">'
+      +cardHtml(m,{preview:true})
+      +rarityHtml(c.tmpl)
+      +'<button class="priceBtn" onclick="buyShopCard('+i+')">'
+      +"<s>"+c.price+"G</s> → 無料で選ぶ</button>"
+      +"</div>";
+  });
+  h+="</div><h2>アイテム(全"+ITEMS.length+"種)</h2>"
     +'<div class="shopCards">';
   for(const it of ITEMS){
     h+='<div class="shopSlot">'
       +'<div style="font-size:34px">'+it.emoji+"</div>"
       +'<div style="font-size:17px;font-weight:bold">'+esc(it.name)+"</div>"
       +"<p>"+esc(it.desc)+"</p>"
-      +'<button class="priceBtn" onclick="pickFreeItem(\''+it.id+'\')">無料で選ぶ</button>'
+      +(hasItem(it.id)
+        ?'<button class="sub" disabled>所持済み</button>'
+        :'<button class="priceBtn" onclick="pickFreeItem(\''+it.id+'\')">無料で選ぶ</button>')
       +"</div>";
   }
-  h+='</div><div style="margin-top:16px">'
+  h+='</div><h2>デッキ調整</h2>'
+    +'<div class="shopServices">'
+    +'<button class="'+(sh&&sh.mode==="transform"?"sel":"")+'" onclick="setShopMode(\'transform\')">'
+    +"🔀 カードをランダムに変化 <s>"+SHOP_TRANSFORM_PRICE+"G</s> → 無料</button>"
+    +'<button class="'+(sh&&sh.mode==="delete"?"sel":"")+'" onclick="setShopMode(\'delete\')"'
+    +(G.myDeck.length<=MIN_DECK_SIZE?" disabled":"")
+    +">🗑️ カードを削除 <s>"+SHOP_DELETE_PRICE+"G</s> → 無料</button>"
+    +"</div>";
+  if(sh&&sh.mode){
+    h+="<p>"+(sh.mode==="transform"
+      ?"変化させるデッキのカードをクリック(レアリティ抽選し直し)。選ぶと無料ショップは終わるよ"
+      :"削除するデッキのカードをクリック。選ぶと無料ショップは終わるよ")+"</p>"
+      +'<div class="deckList">';
+    G.myDeck.forEach((t,i)=>{
+      const m=makeCard(cloneTmpl(t));m.id=-(300+i);
+      h+=cardHtml(m,{preview:true,onclick:"shopDeckCardClick("+i+")"});
+    });
+    h+="</div>";
+  }
+  h+='<div style="margin-top:16px">'
     +'<button class="sub" onclick="skipFreeShop()">選ばずに第1戦へ ▶</button>'
     +"</div></div></div>";
   return h;
