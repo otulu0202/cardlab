@@ -1184,6 +1184,7 @@ body::after{content:none;display:none}
 .cardDetailText{margin-top:7px;padding:8px 10px;background:rgba(6,8,20,.75);color:#f7ecd2;
   border:1px solid rgba(201,164,92,.55);font-size:14px;line-height:1.55;text-align:left}
 .cardDetailText .kw{color:#ffd76a}
+.cardDetailNote{margin-top:7px;padding:5px 10px;background:rgba(255,90,78,.18);border:1px solid rgba(255,90,78,.65);color:#ffd9d4;font-size:13px;text-align:center}
 .cardDetailButtons{display:flex;gap:8px;margin-top:8px}
 .cardDetailButtons button{flex:1 1 0;font-size:14px;padding:8px 10px}
 .cardDetailAction{background:#265c31!important}
@@ -2631,7 +2632,7 @@ function confirmMulligan(redraw){
     SFX.button();
     G.message="そのまま開始！あなたのターン。PP"+G.p.pp+"で召喚しよう";
   }
-  cleanupTransientFx();
+  cleanupTransientFx();closeCardDetail();
   G.mulliganSel=[];G.screen="battle";
   if(G.mode==="manual"&&G.ch&&!G.ch.firstIsMe){
     // 手動対戦で後攻: 相手(一番賢いAI)の先行ターンから始まる
@@ -4730,7 +4731,8 @@ function registerCardDetail(m,opts){
     guard:!!m.guard,shield:!!m.shield,frozen:!!m.frozen,
     deathToken:!!m.deathToken,
     actionLabel:opts.actionLabel||"",action:opts.action||null,
-    actionDisabled:!!opts.actionDisabled,tap:opts.tap||null
+    actionDisabled:!!opts.actionDisabled,tap:opts.tap||null,
+    note:opts.note||"",noteFn:opts.noteFn||null
   });
   // 再描画のたびに登録されるので古いものから捨てる(表示中のものは新しい側)
   while(CARD_DETAIL_REGISTRY.size>600){
@@ -4801,6 +4803,7 @@ function showCardDetail(token){
         +status.map(x=>"<span>"+x+"</span>").join("")+"</div>":"")
       +"</div>":"")
     +'<div class="cardDetailText">'+(d.text?keywordHtml(d.text):"能力なし")+"</div>"
+    +((d.noteFn?d.noteFn():d.note)?'<div class="cardDetailNote">'+esc(d.noteFn?d.noteFn():d.note)+"</div>":"")
     +(d.action?'<div class="cardDetailButtons">'
       +'<button class="cardDetailAction" onclick="runCardDetailAction(\''+token+'\')"'
       +(d.actionDisabled?" disabled":"")+">"+esc(d.actionLabel||"選ぶ")
@@ -4875,7 +4878,8 @@ function cardHtml(m,opts){
   if(qn>0)badges+=px("ff")+qn;
   const token=registerCardDetail(m,{opp:opp,cost:cost,attack:atk,
     actionLabel:opts.actionLabel,action:opts.action,
-    actionDisabled:opts.actionDisabled,tap:opts.tap});
+    actionDisabled:opts.actionDisabled,tap:opts.tap,
+    note:opts.note,noteFn:opts.noteFn});
   const fieldAttr=opts.fieldPos?' data-field="'+opts.fieldPos+'"':"";
   return '<div class="'+cls+'" data-mid="'+m.id+'"'+fieldAttr
     +' onclick="showCardDetail(\''+token+'\')" title="'+esc(m.name)+'">'
@@ -5270,8 +5274,10 @@ function mulliganHtml(){
     +'<div class="mulliganCards">';
   for(const c of G.p.hand){
     const sel=G.mulliganSel.includes(c.id);
-    h+=cardHtml(c,{inHand:true,actionLabel:sel?"引き直しをやめる":"引き直す",
-      action:()=>toggleMulligan(c.id)})
+    // タップ1回で詳細ポップアップ表示と引き直し選択のトグルを同時に行う
+    // (もう一度タップでポップアップは出たまま選択解除。ポップアップ内ボタンは置かない)
+    h+=cardHtml(c,{inHand:true,tap:()=>toggleMulligan(c.id),
+      noteFn:()=>G.mulliganSel.includes(c.id)?"引き直し選択中":"引き直し対象外"})
       .replace('class="card','class="card'+(sel?" mulliganSel":""));
   }
   h+="</div>"
