@@ -487,9 +487,11 @@ function rollRarity(rates){
    7・8コストは1種ずつしかないので、その分4・6コストで3枚ずつ、計16枚。
    選定: 強くて面白いカード(全体ダメージ・破壊・サーチ・レジェンド等)を中心に、
    各コストの基本カード(集う兵士・旗手・トーテム・義勇兵・総進軍など)は残した。
-   ロック中カードは報酬・ショップ・変化・敵置換・ボス完成形・チャレンジ相手生成に
-   出ない。ラスボスの固定20枚デッキと、デッキコードで受け取った友達のデッキ、
-   既に自分のデッキに入っている分はそのまま使える(没収しない)。 */
+   ロック中カードはプレイヤー側の報酬・ショップ・変化・50勝カード選択に
+   出ない。敵はこっちのロックに関わらずロック中カードを使ってくる
+   (敵置換・ボス完成形・チャレンジ相手生成ではロックを無視して全カードが出る)。
+   デッキコードで受け取った友達のデッキと、既に自分のデッキに入っている分は
+   そのまま使える(没収しない)。 */
 const UNLOCK_TICKET_COST=5;
 const LOCKED_CARDS=[
   "妖精使い","妖精の案内人",          // 1コスト
@@ -590,14 +592,8 @@ function completedDeckTemplates(){
   add("集う兵士",2);add("御者の娘",2);add("旗手",2);add("妖精の案内人",2);add("妖精使い");
   add("戦場のトーテム");add("三人組の義勇兵",2);add("軍曹",2);add("総進軍",2);
   add("不死の軍団長");add("女王の号令");
-  // ロック中カードはボス完成形にも出さない(同コストのバニラに置換。
-  // アンロックすれば完成形にも入るようになる)
-  const stats={1:[1,2],2:[2,2],3:[2,3],4:[3,4],5:[4,4],6:[4,5],7:[5,5],8:[6,6]};
-  return d.map(t=>{
-    if(!isCardLocked(t.name))return t;
-    const st=stats[Math.min(8,Math.max(1,t.cost))];
-    return vanilla(t.cost,st[0],st[1]);
-  });
+  // 敵はロックに関わらずロック中カードも使ってくる
+  return d;
 }
 /* ================= デッキ =================
    初期デッキは7枚で確定。デッキがなくなったら捨て札をシャッフルして
@@ -1437,7 +1433,8 @@ function buildOpponentTemplates(){
   const deck=enemySwapTemplates(G.myDeck);
   const n=Math.min(deck.length,BATTLE_REPLACE[G.battle]||0);
   const idx=shuffle(deck.map((_,i)=>i)).slice(0,n);
-  const rows=POOL.filter(r=>archetypeOfName(r[0])===0&&!isCardLocked(r[0]));
+  // 敵置換はロックを無視して全カードから出る
+  const rows=POOL.filter(r=>archetypeOfName(r[0])===0);
   for(const i of idx)deck[i]=tmplFromRow(rows[Math.floor(Math.random()*rows.length)]);
   G.oppDeckLabel="自分のデッキ+展開号令"+n+"枚置換";
   return deck;
@@ -2884,12 +2881,12 @@ function leaveShop(){
    永続アイテムは持ち込まない(デッキのみ)。 */
 const CHALLENGE_CURVE=[0.13,0.23,0.23,0.18,0.10,0.06,0.04,0.03]; // 1〜8コストの割合
 function challengePoolTemplates(){
-  const arch=POOL.filter(r=>archetypeOfName(r[0])===0&&!isCardLocked(r[0]))
-    .map(tmplFromRow);
+  // チャレンジ相手生成も敵側なのでロックを無視して全カードが出る
+  const arch=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
   const seen=new Set(arch.map(t=>t.name));
   // 火花の射手は展開号令プールと敵初期デッキの両方にあるので重複を除く
   return arch.concat(enemyStarterDeckTemplates()
-    .filter(t=>!seen.has(t.name)&&!isCardLocked(t.name)));
+    .filter(t=>!seen.has(t.name)));
 }
 function curveCounts(n){
   const raw=CHALLENGE_CURVE.map(w=>w*n);
