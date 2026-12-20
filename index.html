@@ -345,6 +345,451 @@
     .floatNum{font-size:26px}
   }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
+<style id="hd2d-theme">
+/* ============================================================
+   HD-2D風テーマ(2026-12-20 デザイン刷新)
+   オクトパストラベラー/FF系: 深い紺の闇 + 温かい光 + 細い金枠 +
+   ドット書体(DotGothic16)と明朝(Shippori Mincho)の組み合わせ。
+   ロジック・DOM構造は不変。点滅(pulse系)は使わない。
+   ============================================================ */
+:root{
+  --ink:#060a17; --navy:rgba(10,16,36,.92); --navy2:rgba(16,24,50,.92);
+  --gold:#c9a45c; --gold-hi:#f0d48a; --gold-dim:rgba(201,164,92,.45);
+  --parch:#f3e5c3; --cream:#f7ecd2; --muted:#a9b4d0;
+  --dot:"DotGothic16","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  --mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+}
+html{background:var(--ink)}
+body{
+  font-family:var(--dot); color:#eef1ff; letter-spacing:.02em;
+  background:
+    radial-gradient(900px 480px at 50% -8%, rgba(255,190,90,.20), transparent 60%),
+    radial-gradient(700px 420px at 88% 18%, rgba(64,180,200,.13), transparent 62%),
+    radial-gradient(760px 520px at 8% 78%, rgba(120,80,200,.14), transparent 62%),
+    radial-gradient(1100px 700px at 50% 118%, rgba(255,150,70,.10), transparent 60%),
+    linear-gradient(180deg,#0b1229 0%,#070d20 42%,#05070f 100%);
+  background-attachment:fixed;
+}
+/* 星屑・粒子(静止) */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 18%, rgba(255,240,200,.85), transparent 60%),
+    radial-gradient(1.2px 1.2px at 28% 8%, rgba(200,225,255,.7), transparent 60%),
+    radial-gradient(1.8px 1.8px at 44% 22%, rgba(255,230,180,.6), transparent 60%),
+    radial-gradient(1.2px 1.2px at 63% 12%, rgba(255,255,255,.75), transparent 60%),
+    radial-gradient(1.6px 1.6px at 79% 26%, rgba(255,240,200,.65), transparent 60%),
+    radial-gradient(1.2px 1.2px at 91% 9%, rgba(200,225,255,.8), transparent 60%),
+    radial-gradient(1.4px 1.4px at 7% 46%, rgba(255,230,180,.5), transparent 60%),
+    radial-gradient(1.2px 1.2px at 95% 52%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(1.5px 1.5px at 18% 82%, rgba(255,240,200,.5), transparent 60%),
+    radial-gradient(1.2px 1.2px at 84% 86%, rgba(200,225,255,.55), transparent 60%),
+    radial-gradient(2.4px 2.4px at 70% 64%, rgba(255,205,120,.35), transparent 65%),
+    radial-gradient(2.8px 2.8px at 24% 60%, rgba(255,205,120,.28), transparent 65%),
+    radial-gradient(2.2px 2.2px at 52% 88%, rgba(150,220,255,.30), transparent 65%),
+    radial-gradient(46px 46px at 16% 30%, rgba(255,190,100,.10), transparent 70%),
+    radial-gradient(60px 60px at 86% 38%, rgba(120,200,255,.08), transparent 70%),
+    radial-gradient(52px 52px at 66% 78%, rgba(255,170,90,.08), transparent 70%);
+}
+/* ビネット */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:44;
+  background:radial-gradient(ellipse 92% 88% at 50% 46%, transparent 58%, rgba(0,0,0,.55) 100%);}
+#app{position:relative;z-index:1;max-width:1220px}
+
+/* ---------- ボタン: FF系メニュー(濃紺+細金枠+段差影) ---------- */
+button{
+  font-family:var(--dot); letter-spacing:.06em; color:var(--cream);
+  border:1px solid var(--gold-dim); border-radius:5px;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 46%,rgba(0,0,0,.28));
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,240,200,.25), 3px 3px 0 rgba(0,0,0,.45);
+  text-shadow:1px 1px 0 rgba(0,0,0,.55);
+  transition:transform .08s, filter .12s, box-shadow .12s;
+}
+button:hover:not(:disabled){filter:brightness(1.22);transform:translateY(-1px);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 0 14px rgba(240,212,138,.35),3px 4px 0 rgba(0,0,0,.45)}
+button:active:not(:disabled){transform:translate(1px,1px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),1px 1px 0 rgba(0,0,0,.45)}
+button:disabled{opacity:.38;filter:saturate(.4)}
+button.sub{background-color:#232c4a}
+button.warn{background-color:#7e2a22}
+.choiceRow button,.challengeBar button{background-color:#26315a}
+.choiceRow button.sel,.challengeBar button.sel,button.sel{
+  background-color:#8a4d16;outline:2px solid var(--gold-hi);outline-offset:1px;
+  box-shadow:0 0 16px rgba(240,212,138,.45),3px 3px 0 rgba(0,0,0,.45)}
+button.selDeck{outline:2px solid var(--gold-hi);background-color:#2c5c33}
+
+/* ---------- パネル/オーバーレイ ---------- */
+.overlay{background:radial-gradient(ellipse 90% 80% at 50% 42%,rgba(20,28,58,.55),rgba(2,4,12,.9) 78%);
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.panel,.deckPanel,.kwPanel{
+  position:relative;color:#eef1ff;border:1px solid var(--gold);border-radius:8px;
+  background:
+    radial-gradient(560px 240px at 50% -40px, rgba(255,195,100,.14), transparent 65%),
+    linear-gradient(180deg,rgba(24,33,66,.97),rgba(9,14,32,.98));
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.6), inset 0 0 42px rgba(0,0,0,.45),
+    0 0 0 4px rgba(6,10,23,.85), 0 0 34px rgba(201,164,92,.18), 0 24px 60px rgba(0,0,0,.7);
+}
+.panel::before,.deckPanel::before,.kwPanel::before{content:"";position:absolute;inset:6px;
+  border:1px solid rgba(201,164,92,.34);border-radius:5px;pointer-events:none}
+.panel h1,.deckPanelHead h1,.kwPanel .kwName{
+  font-family:var(--mincho);font-weight:800;letter-spacing:.1em;color:var(--cream);
+  text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 22px rgba(240,212,138,.28)}
+.panel h1{font-size:32px;padding-bottom:14px;margin-bottom:12px;
+  background:linear-gradient(90deg,transparent,var(--gold) 22%,var(--gold-hi) 50%,var(--gold) 78%,transparent)
+    bottom center/72% 1px no-repeat}
+.panel h2,.deckSectionTitle{font-family:var(--mincho);font-weight:800;letter-spacing:.14em;
+  color:var(--gold-hi);text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+.panel p{color:var(--muted)}
+/* タイトル画面: 縦メニュー */
+.titlePanel{max-width:580px;padding:40px 34px 34px}
+.titlePanel h1{font-size:40px}
+.titlePanel::after{content:"◆";position:absolute;left:50%;top:104px;transform:translateX(-50%);
+  color:var(--gold-hi);font-size:13px;text-shadow:0 0 12px rgba(240,212,138,.8)}
+.titlePanel button{width:min(430px,94%)}
+.titlePanel .deckViewBtn,.titlePanel button.sub{width:auto;min-width:150px}
+.titlePanel>div{margin-top:14px}
+
+/* チップ類 */
+.chip,.statBox,.sideCounts,.itemBox{
+  background:rgba(8,13,30,.82);border:1px solid rgba(201,164,92,.4);border-radius:5px;
+  color:#d7def5;box-shadow:inset 0 1px 0 rgba(255,240,200,.12),2px 2px 0 rgba(0,0,0,.4)}
+.chip b{color:var(--gold-hi)}
+.goldBox{background:linear-gradient(180deg,rgba(122,84,16,.9),rgba(74,50,8,.92));
+  border:1px solid var(--gold);border-radius:5px;color:#ffe9a8;
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.35),2px 2px 0 rgba(0,0,0,.45);text-shadow:1px 1px 0 #000}
+.nextReward,.tauntBox{background:linear-gradient(180deg,rgba(96,64,12,.5),rgba(40,26,4,.55));
+  border:1px solid var(--gold);border-radius:6px;color:var(--cream);
+  box-shadow:inset 0 0 24px rgba(255,190,80,.12),3px 3px 0 rgba(0,0,0,.45)}
+.nextReward .remain{color:var(--gold-hi)}
+.livesBox{background:rgba(70,12,16,.75);border:1px solid rgba(255,140,140,.5);border-radius:5px}
+
+/* ---------- 戦闘: トップバー/メッセージ ---------- */
+#topbar{background:linear-gradient(180deg,rgba(18,26,54,.94),rgba(8,12,28,.94));
+  border:1px solid rgba(201,164,92,.5);border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.14),3px 3px 0 rgba(0,0,0,.45);padding:7px 12px}
+#topbar .title{font-family:var(--mincho);font-weight:800;letter-spacing:.08em;color:var(--cream)}
+#battleInfo{color:var(--gold-hi)}
+#message{background:linear-gradient(180deg,rgba(14,20,44,.94),rgba(7,11,26,.94));
+  border:1px solid rgba(201,164,92,.55);border-radius:6px;color:#f2f4ff;
+  box-shadow:inset 3px 0 0 var(--gold),inset 0 0 26px rgba(0,0,0,.5),3px 3px 0 rgba(0,0,0,.45);
+  padding-left:18px;text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+#pendingBar{background:linear-gradient(180deg,rgba(110,58,8,.92),rgba(66,32,4,.94));
+  border:1px solid #ffb74d;border-radius:6px;box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+#queueBar{background:rgba(52,44,8,.88);border:1px solid var(--gold-dim);border-radius:6px}
+.qchip{background:linear-gradient(180deg,#ffe082,#e8b93e);border-radius:4px;color:#3a2a00;
+  box-shadow:2px 2px 0 rgba(0,0,0,.45)}
+
+/* ---------- 戦闘: 盤面(奥行きのある床) ---------- */
+.field{position:relative;border:1px solid rgba(201,164,92,.42);border-radius:8px;
+  box-shadow:inset 0 18px 34px rgba(0,0,0,.55),inset 0 -14px 26px rgba(0,0,0,.5),3px 3px 0 rgba(0,0,0,.4)}
+#enemyField{background:
+  radial-gradient(ellipse 70% 90% at 50% 108%, rgba(255,120,80,.16), transparent 62%),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.028) 0 1px, transparent 1px 72px),
+  repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 34px),
+  linear-gradient(180deg,#141033 0%,#1d1238 46%,#2a1730 78%,#180e22 100%)}
+#playerField{background:
+  radial-gradient(ellipse 72% 95% at 50% -8%, rgba(120,220,190,.13), transparent 62%),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 72px),
+  repeating-linear-gradient(0deg, rgba(255,255,255,.022) 0 1px, transparent 1px 34px),
+  linear-gradient(180deg,#0d2130 0%,#10283a 44%,#0c1c30 78%,#081222 100%)}
+.field.dropHighlight{border-color:#8fd694;background-color:rgba(70,160,90,.16);
+  box-shadow:inset 0 0 30px rgba(110,220,140,.4),0 0 16px rgba(110,220,140,.35)}
+.field.dropHover{border-color:var(--gold-hi);box-shadow:inset 0 0 34px rgba(240,212,138,.5),0 0 18px rgba(240,212,138,.4)}
+.slot{border:1px dashed rgba(201,164,92,.28);border-radius:8px;background:rgba(0,0,0,.18)}
+#hand{position:relative;background:radial-gradient(ellipse 76% 110% at 50% 118%,rgba(255,190,100,.12),transparent 64%);
+  border-radius:8px}
+.hint{color:#8b96b8}
+.hint summary{color:#a9b4d0;letter-spacing:.1em}
+
+/* ---------- リーダー(紋章チップ) ---------- */
+.leader{border:1px solid var(--gold);border-radius:999px;font-family:var(--mincho);font-weight:800;
+  letter-spacing:.06em;color:var(--cream);
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.3),inset 0 -8px 16px rgba(0,0,0,.45),3px 3px 0 rgba(0,0,0,.5)}
+#enemyLeader{background:linear-gradient(180deg,rgba(122,32,30,.92),rgba(58,12,16,.94));border-color:#d98a6a}
+#playerLeader{background:linear-gradient(180deg,rgba(38,92,62,.92),rgba(14,46,32,.94));border-color:#a8c686}
+.leader .hp{font-family:var(--dot);color:#ffd9d9;text-shadow:2px 2px 0 rgba(90,0,0,.8),0 0 14px rgba(255,110,110,.45)}
+#playerLeader .hp{color:#e6ffd9;text-shadow:2px 2px 0 rgba(0,60,20,.8),0 0 14px rgba(140,255,170,.4)}
+.leader .sub{color:var(--muted)}
+.leaderVs{color:var(--gold-hi);letter-spacing:4px;text-shadow:0 0 10px rgba(240,212,138,.7)}
+.leader.targetable{border-color:#ffb74d;box-shadow:0 0 18px rgba(255,167,38,.85),3px 3px 0 rgba(0,0,0,.5)}
+
+/* PP: 青い宝石 */
+.ppBox{background:linear-gradient(180deg,rgba(10,52,84,.94),rgba(5,26,48,.96));
+  border:1px solid #6fc3e8;border-radius:7px;
+  box-shadow:inset 0 1px 0 rgba(200,240,255,.4),inset 0 -10px 18px rgba(0,0,0,.5),3px 3px 0 rgba(0,0,0,.5)}
+.ppBox .ppNum{font-family:var(--dot);color:#bdefff;text-shadow:2px 2px 0 rgba(0,40,70,.9),0 0 16px rgba(90,200,255,.55)}
+.ppBox .ppDots{color:#7fd4ff;text-shadow:0 0 8px rgba(90,200,255,.8)}
+.ppBox .ppLabel{color:#9fd0ea;letter-spacing:.14em}
+#skillBtn{background-color:#4a2472}
+#endTurnBtn{background-color:#2c6e35}
+
+/* ---------- カード ---------- */
+.card{
+  color:#3a2c18;border:2px solid #8a6d3b;border-radius:9px;
+  background:
+    repeating-linear-gradient(45deg,rgba(138,109,59,.05) 0 2px,transparent 2px 7px),
+    linear-gradient(175deg,#f8eed2 0%,#efdcb2 55%,#e2c98f 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,250,230,.75),inset 0 -14px 22px rgba(146,104,44,.28),
+    4px 5px 0 rgba(0,0,0,.5);
+}
+.card::before{content:"";position:absolute;inset:3px;border:1px solid rgba(138,109,59,.5);
+  border-radius:6px;pointer-events:none;z-index:1}
+.card.enemy{border-color:#9a3b30;
+  background:repeating-linear-gradient(45deg,rgba(154,59,48,.06) 0 2px,transparent 2px 7px),
+    linear-gradient(175deg,#f6e3d3 0%,#ecc7b2 55%,#dda58d 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,244,230,.7),inset 0 -14px 22px rgba(140,50,36,.3),4px 5px 0 rgba(0,0,0,.5)}
+.card.enemy::before{border-color:rgba(154,59,48,.55)}
+.card.enemy .name{color:#7a241c}
+.card.spell{border-color:#6a4fa3;
+  background:repeating-linear-gradient(45deg,rgba(106,79,163,.07) 0 2px,transparent 2px 7px),
+    linear-gradient(175deg,#efe6ff 0%,#d9c8f5 55%,#bda4e6 100%)}
+.card.spell::before{border-color:rgba(106,79,163,.55)}
+.card.ownField{border-color:#6d8a4a}
+.card.sick{background:linear-gradient(175deg,#e3ebf2,#b9cbdd);filter:saturate(.6)}
+.card.enemy.sick{background:linear-gradient(175deg,#e8e0ee,#c2b4d4)}
+/* レアリティ縁取り */
+.card.r-rare{border-color:#4a86c8;box-shadow:inset 0 0 0 1px rgba(230,244,255,.8),inset 0 -14px 22px rgba(60,110,180,.25),0 0 12px rgba(90,160,255,.35),4px 5px 0 rgba(0,0,0,.5)}
+.card.r-epic{border-color:#9a5fc0;box-shadow:inset 0 0 0 1px rgba(248,236,255,.8),inset 0 -14px 22px rgba(130,70,180,.28),0 0 14px rgba(190,120,255,.4),4px 5px 0 rgba(0,0,0,.5)}
+.card.r-legend{border-color:#d8a92e;box-shadow:inset 0 0 0 1px rgba(255,248,220,.9),inset 0 -14px 22px rgba(200,150,30,.32),0 0 18px rgba(255,205,80,.55),4px 5px 0 rgba(0,0,0,.5)}
+.card.r-legend::before{border-color:rgba(216,169,46,.75)}
+/* 絵文字の窓: 夕景の空にドット絵風の影 */
+.card .emoji{position:relative;z-index:1;margin:1px 2px 3px;padding:5px 0 4px;border-radius:5px;
+  border:1px solid rgba(90,64,28,.55);
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 108%, rgba(255,190,100,.75), transparent 62%),
+    linear-gradient(180deg,#274b73 0%,#4a7ba6 42%,#c98d5a 82%,#8a5a34 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,244,210,.35),inset 0 -10px 16px rgba(40,20,0,.45);
+  text-shadow:3px 3px 0 rgba(20,16,40,.55);filter:saturate(1.12) contrast(1.05)}
+.card.enemy .emoji{background:
+  radial-gradient(ellipse 90% 70% at 50% 108%, rgba(255,130,80,.8), transparent 62%),
+  linear-gradient(180deg,#3a2a5e 0%,#7a4460 45%,#c96a4a 82%,#7a3a26 100%)}
+.card.spell .emoji{background:
+  radial-gradient(ellipse 90% 70% at 50% 108%, rgba(210,170,255,.75), transparent 62%),
+  linear-gradient(180deg,#2a2a6e 0%,#5a4a9e 48%,#9a7ac8 84%,#5a447e 100%)}
+.card .name{position:relative;z-index:1;font-family:var(--mincho);font-weight:800;
+  letter-spacing:.03em;color:#43331a}
+.card .text{position:relative;z-index:1;color:#5f4c2e;border-top:1px solid rgba(138,109,59,.4);
+  padding-top:3px}
+.kw{color:#8a3b12}
+.dText .kw,.hint .kw{color:#ffd9a0}
+/* 数字バッジ: 宝石 */
+.card .cost,.card .atk,.card .hpv,.deckRow .dCost,.presentCard .pCost{
+  font-family:var(--dot);border:2px solid var(--gold-hi);color:#fff;
+  text-shadow:1px 1px 0 rgba(0,0,0,.7);
+  box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -5px 7px rgba(0,0,0,.45),2px 2px 0 rgba(0,0,0,.5)}
+.card .cost,.deckRow .dCost,.presentCard .pCost{
+  background:radial-gradient(circle at 32% 28%,#9fd8ff,#2a7fd4 45%,#124a8a 100%)}
+.card .atk{background:radial-gradient(circle at 32% 28%,#ffcf8a,#f07a1e 48%,#9a4405 100%)}
+.card .hpv{background:radial-gradient(circle at 32% 28%,#ffb3ab,#d93a30 48%,#7e140e 100%)}
+.card .hpv.hurt{background:radial-gradient(circle at 32% 28%,#8a2a22,#5c0f0a 55%,#380604 100%);
+  color:#ffd54f;box-shadow:inset 0 0 0 2px rgba(255,213,79,.8),2px 2px 0 rgba(0,0,0,.5)}
+.card .badges{text-shadow:2px 2px 0 rgba(0,0,0,.65)}
+.card .stateBadge{border:1px solid rgba(255,244,210,.6);border-radius:4px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.45);letter-spacing:.05em}
+.card .stateBadge.sickBadge{background:#35597e}
+.card .stateBadge.doneBadge{background:#4c4c55}
+.card.guard{box-shadow:inset 0 0 0 3px rgba(190,150,40,.85),4px 5px 0 rgba(0,0,0,.5)}
+.card .guardBadge{background:linear-gradient(180deg,#a8842a,#6e5410);border:1px solid var(--gold-hi);
+  border-radius:4px;box-shadow:2px 2px 0 rgba(0,0,0,.5)}
+.card .deathBadge{background:rgba(58,16,92,.92);border:1px solid rgba(206,147,216,.6);border-radius:4px}
+.card.canAttack{border-color:#7fc97f;box-shadow:0 0 14px rgba(127,201,127,.75),4px 5px 0 rgba(0,0,0,.5)}
+.card.playable{border-color:#7fc97f;box-shadow:0 0 14px rgba(127,201,127,.7),4px 5px 0 rgba(0,0,0,.5)}
+.card.selected{border-color:var(--gold-hi);box-shadow:0 0 22px rgba(240,212,138,.9),4px 5px 0 rgba(0,0,0,.5)}
+.card.targetable{border-color:#ffb74d;box-shadow:0 0 16px rgba(255,167,38,.9),4px 5px 0 rgba(0,0,0,.5)}
+.card.frozen{outline:3px solid #7fd4e8}
+.card.queued{outline:3px dashed var(--gold-hi)}
+.rewardCards .card:hover{box-shadow:0 0 24px rgba(240,212,138,.75),4px 5px 0 rgba(0,0,0,.5)}
+.mulliganCards .card.mulliganSel{outline:3px solid #ff5a4e;box-shadow:0 0 22px rgba(255,90,78,.8)}
+.dragGhost{box-shadow:0 18px 36px rgba(0,0,0,.7),0 0 24px rgba(240,212,138,.35)}
+
+/* 提示カード(present)・浮遊数字・演出の色調 */
+.presentCard{border:2px solid var(--gold);border-radius:10px;color:#3a2c18;
+  background:repeating-linear-gradient(45deg,rgba(138,109,59,.05) 0 2px,transparent 2px 7px),
+    linear-gradient(175deg,#fbf2da,#ecd9ab);
+  box-shadow:0 0 64px rgba(240,212,138,.65),0 24px 56px rgba(0,0,0,.7)}
+.presentCard.enemy{border-color:#d98a6a;
+  background:linear-gradient(175deg,#f8e8da,#e8c4ae);
+  box-shadow:0 0 64px rgba(255,150,100,.6),0 24px 56px rgba(0,0,0,.7)}
+.presentCard .pEmoji{text-shadow:3px 3px 0 rgba(20,16,40,.4)}
+.presentCard .pName{font-family:var(--mincho);font-weight:800}
+.presentCard .pText{color:#5f4c2e}
+.presentCard .pStats{font-family:var(--dot)}
+.floatNum,.fxDamage{font-family:var(--dot)}
+.fxPillar{background:linear-gradient(90deg,rgba(240,212,138,.12),#ffe9b0 35%,#fff 50%,#ffe9b0 65%,rgba(240,212,138,.12));
+  box-shadow:0 0 22px rgba(240,212,138,.9),0 0 46px rgba(255,190,90,.55)}
+
+/* ---------- ショップ/報酬/一覧 ---------- */
+.shopSlot,.challengeDeckRow,.vsRecordRow,.deckRow{
+  background:linear-gradient(180deg,rgba(30,40,76,.75),rgba(12,18,40,.85));
+  border:1px solid rgba(201,164,92,.42);border-radius:7px;
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.1),3px 3px 0 rgba(0,0,0,.42)}
+.shopSlot.sold{opacity:.42;filter:saturate(.4)}
+.shopItem{background:linear-gradient(180deg,rgba(96,64,12,.4),rgba(30,20,4,.5));
+  border:1px solid var(--gold);border-radius:7px;box-shadow:3px 3px 0 rgba(0,0,0,.42)}
+.rarity{background:rgba(6,10,24,.85);border:1px solid rgba(201,164,92,.4);border-radius:4px;
+  letter-spacing:.08em;padding:3px 10px}
+.rarity.normal{color:#cfd8dc}.rarity.rare{color:#8fc4ff}
+.rarity.epic{color:#dda8f0}.rarity.legend{color:var(--gold-hi);border-color:var(--gold)}
+.priceBtn{background-color:#8a6410}
+.saleTag{color:#ff9a8a}
+.deckCurve span{background:rgba(8,13,30,.82);border:1px solid rgba(201,164,92,.4);border-radius:4px}
+.deckTotal{background:rgba(74,50,8,.85);border:1px solid var(--gold);border-radius:5px;color:#ffe9a8}
+.deckNote{color:var(--muted)}
+.deckRow .dName{font-family:var(--mincho);font-weight:800;color:var(--cream)}
+.deckRow .dCount{color:var(--gold-hi)}
+.deckRow .dStats{color:#ffcf8a;font-family:var(--dot)}
+.deckRow .dText{color:#c3cbE6}
+.deckCloseBtn{background-color:#2c6e35}
+.challengeDeckRow .cdName{font-family:var(--mincho);font-weight:800;color:var(--cream)}
+.challengeDeckRow .cdMeta{color:var(--muted)}
+.vsScore{font-family:var(--mincho);font-weight:800;letter-spacing:.06em;color:var(--cream);
+  text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 20px rgba(240,212,138,.3)}
+.vsRecordRow .vrScore{color:var(--gold-hi)}
+.deckCode{font-family:ui-monospace,Menlo,Consolas,monospace;color:#a8dcff;
+  background:rgba(4,8,20,.9);border:1px dashed rgba(201,164,92,.55);border-radius:5px}
+.nameInput,.codeInput{font-family:var(--dot);background:rgba(5,9,22,.95);color:#eef1ff;
+  border:1px solid var(--gold-dim);border-radius:5px;
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.65)}
+.nameInput:focus,.codeInput:focus{outline:2px solid var(--gold-hi);outline-offset:1px}
+
+/* 能力詳細ポップアップ */
+#kwPopup{background:rgba(2,4,12,.78);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.kwPanel .kwHead{color:var(--muted);letter-spacing:.4em}
+.kwPanel .kwName{color:var(--gold-hi);font-size:30px}
+.kwPanel .kwDesc{color:#eef1ff;line-height:1.8}
+.kwPanel .kwCloseX{background:none;border:none;box-shadow:none;color:#c3cbe6}
+.kwPanel .kwCloseBtn{background-color:#2c4a8a;border-radius:5px;padding:12px 48px}
+#deckViewer{background:rgba(2,4,12,.9);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+
+/* ---------- スマホ幅 ---------- */
+@media (max-width:640px){
+  body{padding:6px}
+  .panel h1{font-size:25px}
+  .titlePanel{padding:30px 16px 24px}
+  .titlePanel h1{font-size:29px;letter-spacing:.06em}
+  .titlePanel::after{top:86px}
+  .titlePanel button{width:94%}
+  .titlePanel .deckViewBtn,.titlePanel button.sub{width:auto;min-width:132px}
+  .card{border-radius:7px}
+  .card::before{inset:2px;border-radius:5px}
+  .card .emoji{margin:0 1px 2px;padding:3px 0 2px}
+  .field{border-radius:7px}
+  #message{font-size:13.5px}
+  .leaderStack .leader{min-width:162px}
+}
+/* ---- 第2周: 原色ボタンを落とし、絵文字窓と盤面の奥行きを整える ---- */
+button{background-color:#1d2749!important}
+button.sub{background-color:#232c4a!important}
+button.warn{background-color:#6e2a22!important}
+button[onclick*="startRun"],button[onclick*="resumeRun"]{background-color:#274a8a!important}
+button[onclick*="openChallenge"]{background-color:#46236e!important}
+button[onclick*="openVersus"],button[onclick*="startVersus"]{background-color:#72262c!important}
+button[onclick*="openTicketShop"],button[onclick*="saveClearDeck"]{background-color:#6e4c0e!important}
+button[onclick*="leaveShop"],button[onclick*="challengeNextNow"],button[onclick*="manualRematch"],
+button[onclick*="confirmMulligan(false)"],button[onclick*="startChallenge"],
+button[onclick*="challengeRetry"]{background-color:#265c31!important}
+button.priceBtn{background-color:#6e4c0e!important}
+#skillBtn{background-color:#46236e!important}
+#endTurnBtn{background-color:#265c31!important}
+#endTurnBtn:disabled{background-color:#3a4050!important}
+.choiceRow button.sel,.challengeBar button.sel,button.sel{background-color:#7a4414!important}
+button.selDeck{background-color:#265c31!important}
+.titlePanel button{padding-top:15px;padding-bottom:15px}
+
+/* 暖かいボケ光をもう一段 */
+#app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(120px 120px at 14% 22%,rgba(255,190,100,.13),transparent 70%),
+    radial-gradient(150px 150px at 88% 30%,rgba(255,170,90,.10),transparent 70%),
+    radial-gradient(110px 110px at 72% 84%,rgba(120,200,255,.09),transparent 70%),
+    radial-gradient(90px 90px at 26% 76%,rgba(255,205,130,.09),transparent 70%)}
+
+/* 盤面: 地平の光と楕円の紋 */
+.field::before{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none;
+  background:
+    radial-gradient(ellipse 58% 74% at 50% 54%,transparent 62%,rgba(240,212,138,.10) 63.5%,transparent 66%),
+    linear-gradient(180deg,transparent 68%,rgba(240,212,138,.07) 69%,transparent 71%)}
+.slot{position:relative;z-index:1}
+
+/* カード下部の透かし紋と絵文字窓の高さ */
+.card::after{content:"◆";position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+  font-size:30px;color:rgba(150,110,50,.16);z-index:0;pointer-events:none;line-height:1}
+.card.enemy::after{color:rgba(154,59,48,.18)}
+.card.spell::after{color:rgba(106,79,163,.2)}
+.card .emoji{display:flex;align-items:center;justify-content:center;min-height:66px}
+#hand .card .emoji{min-height:62px}
+.shopSlot .card .emoji,.rewardCards .card .emoji,.mulliganCards .card .emoji{min-height:78px;font-size:54px}
+.deckList .card .emoji{min-height:40px}
+.card.playable{border-color:var(--gold-hi);box-shadow:0 0 15px rgba(240,212,138,.75),4px 5px 0 rgba(0,0,0,.5)}
+.panel h1{text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 22px rgba(240,212,138,.28)}
+
+@media (max-width:640px){
+  button{letter-spacing:.02em}
+  .titlePanel h1{font-size:23px;letter-spacing:.01em;white-space:nowrap}
+  .titlePanel::after{top:80px}
+  #topbar{gap:5px;padding:6px 8px;font-size:12px}
+  #topbar .title{font-size:14px}
+  #topbar button{padding:4px 7px;font-size:12px}
+  #battleInfo{font-size:11.5px}
+  .field .card .emoji{min-height:42px;font-size:30px}
+  #hand .card .emoji{min-height:46px;font-size:34px}
+  .shopSlot .card .emoji{min-height:62px;font-size:44px}
+  .rewardCards .card .emoji{min-height:60px;font-size:40px}
+  .mulliganCards .card .emoji{min-height:62px;font-size:44px}
+  .card::after{font-size:20px;bottom:10px}
+  .rarity{font-size:9.5px;padding:3px 4px;white-space:nowrap}
+  .card .guardBadge{font-size:10px;padding:1px 5px}
+  .nextReward{font-size:15px}
+  .sideCounts{font-size:9px}
+}
+
+/* ---- 第3周: 細部の違和感修正 ---- */
+#topbar{gap:6px;font-size:12.5px}
+#topbar .title{font-size:15px}
+#topbar button{padding:5px 9px;font-size:12.5px;letter-spacing:.01em}
+.field::before{background:
+  radial-gradient(ellipse 58% 74% at 50% 54%,transparent 62%,rgba(240,212,138,.05) 63.5%,transparent 66%),
+  linear-gradient(180deg,transparent 68%,rgba(240,212,138,.06) 69%,transparent 71%)}
+.card{padding-top:16px;padding-bottom:20px}
+.card .emoji{min-height:76px;font-size:54px}
+#hand .card .emoji{min-height:72px}
+.shopSlot .card .emoji,.rewardCards .card .emoji,.mulliganCards .card .emoji{min-height:88px;font-size:58px}
+.deckList .card .emoji{min-height:44px;font-size:30px}
+.panel:has(.rewardCards),.panel:has(.mulliganCards){max-width:700px}
+/* FF式メニューカーソル */
+.titlePanel button{position:relative}
+.titlePanel button::before{content:"◆";position:absolute;left:16px;top:50%;
+  transform:translateY(-50%);color:var(--gold-hi);font-size:13px;opacity:0;
+  text-shadow:0 0 10px rgba(240,212,138,.9);transition:opacity .12s}
+.titlePanel button:hover:not(:disabled)::before,
+.titlePanel button:focus-visible::before{opacity:1}
+@media (max-width:640px){
+  .card{padding-top:14px;padding-bottom:17px}
+  .field .card .emoji{min-height:46px;font-size:32px}
+  #hand .card .emoji{min-height:50px;font-size:36px}
+  .shopSlot .card .emoji{min-height:72px;font-size:50px}
+  .rewardCards .card .emoji{min-height:68px;font-size:44px}
+  .mulliganCards .card .emoji{min-height:74px;font-size:50px}
+  .card .guardBadge .sbText{display:none}
+  .leaderStack .leader{min-width:150px}
+  .leader{font-size:13.5px}
+  .ppBox{padding:2px 7px}
+  .sideCounts{white-space:nowrap;font-size:8.5px;padding:4px 4px}
+}
+
+/* ---- 第4周: 召喚提示カードの統一 ---- */
+.presentCard::before{content:"";position:absolute;inset:4px;border:1px solid rgba(138,109,59,.55);
+  border-radius:7px;pointer-events:none}
+.presentCard .pEmoji{margin:2px 6px 6px;padding:10px 0 8px;border-radius:6px;
+  border:1px solid rgba(90,64,28,.55);
+  background:radial-gradient(ellipse 90% 70% at 50% 108%,rgba(255,190,100,.75),transparent 62%),
+    linear-gradient(180deg,#274b73 0%,#4a7ba6 42%,#c98d5a 82%,#8a5a34 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,244,210,.35),inset 0 -10px 16px rgba(40,20,0,.45)}
+.presentCard.enemy .pEmoji{background:radial-gradient(ellipse 90% 70% at 50% 108%,rgba(255,130,80,.8),transparent 62%),
+    linear-gradient(180deg,#3a2a5e 0%,#7a4460 45%,#c96a4a 82%,#7a3a26 100%)}
+
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ffee58" fill-opacity="0.8"/></marker><marker id="ahHot" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="15" stroke-linecap="round" opacity="0.2"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="round" marker-end="url(#ah)" opacity="0.62"/></svg>
@@ -3598,7 +4043,7 @@ function cardHtml(m,opts){
   // 下がった実効コストではなく基本コスト・基本スタッツを表示する
   const atk=(inHand||preview)?m.attack:effAtk(m,opp);
   const cost=preview?m.cost:(inHand?effCost(m,opp):m.cost);
-  let cls="card"+(opp?" enemy":"")+(m.isSpell?" spell":"");
+  let cls="card r-"+rarityOfName(m.name)+(opp?" enemy":"")+(m.isSpell?" spell":"");
   const s=side(opp);
   if(!inHand&&!preview){
     if(s.sick.has(m.id))cls+=" sick";
@@ -3786,8 +4231,8 @@ function battleHtml(){
   // 左右はPPと山札・捨て札・手札の枚数
   h+='<div class="centerBand">'
     +'<div class="centerSide">'+ppBoxHtml(true)
-    +'<div class="sideCounts">相手 山札'+G.e.deck.length+"・捨て札"+G.e.discard.length
-    +"・手札"+G.e.hand.length+"</div></div>"
+    +'<div class="sideCounts">👹 🃏'+G.e.deck.length+"・🗑"+G.e.discard.length
+    +"・✋"+G.e.hand.length+"</div></div>"
     +'<div class="leaderStack">'
     +'<div id="enemyLeader" class="leader'+(leaderTargetable?" targetable":"")
     +'" onclick="clickEnemyLeader()"><span>👹 '+enemyName()+'</span><span class="hp">♥'+Math.max(0,G.e.leaderHP)+"</span>"
@@ -3797,8 +4242,8 @@ function battleHtml(){
     +floatsHtml("pl")+"</div>"
     +"</div>"
     +'<div class="centerSide right">'+ppBoxHtml(false)
-    +'<div class="sideCounts">自分 山札'+G.p.deck.length+"・捨て札"+G.p.discard.length
-    +"・手札"+G.p.hand.length+"</div></div>"
+    +'<div class="sideCounts">🧑 🃏'+G.p.deck.length+"・🗑"+G.p.discard.length
+    +"・✋"+G.p.hand.length+"</div></div>"
     +"</div>";
   h+=fieldHtml(false);
   // 操作(号令・ターン終了 / チャレンジ観戦)
@@ -3822,7 +4267,7 @@ function battleHtml(){
 }
 function startHtml(){
   const cd=G.challengeData;
-  let h='<div class="overlay"><div class="panel"><h1>🃏 デッキデザインバトル</h1>'
+  let h='<div class="overlay"><div class="panel titlePanel"><h1>🃏 デッキデザインバトル</h1>'
     +(G.savedRun
       ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">▶ つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・💰'+(G.savedRun.gold||0)+'G)</button></div>'
        +'<div style="margin-top:8px"><button class="sub" onclick="clearSaveBtn()">セーブを消す</button></div>'
