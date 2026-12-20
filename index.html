@@ -750,6 +750,13 @@ function sleep(ms){
   return new Promise(r=>setTimeout(r,ms));
 }
 function tier(){return G.mode==="challenge"?5:TIERS[Math.min(8,Math.max(0,G.battle-1))];}
+// AIの賢さ: 1〜4=雑魚〜エリート・強、5=旧ボス級(本編ボス)、6=一番賢いAI(チャレンジ両者)。
+// G.aiLevelsはシミュレーションで旧AI(5)と新AI(6)を対戦させるための差し替え口。
+function aiLevelFor(opp){
+  if(G.aiLevels&&G.aiLevels[opp?"e":"p"])return G.aiLevels[opp?"e":"p"];
+  if(G.mode==="challenge")return 6;
+  return opp?tier():6;
+}
 function enemyName(){
   if(G.mode==="challenge")return "チャレンジ相手";
   return BATTLE_NAMES[Math.min(8,Math.max(0,G.battle-1))];
@@ -889,7 +896,8 @@ function checkFinished(){
       else G.screen="over";
       cleanupTransientFx();
       render();
-      if(G.mode==="challenge")scheduleChallengeNext();
+      // チャレンジは結果画面で止まる。次の戦闘へはボタン操作でのみ進む
+      // (高速/スキップでも勝手に次戦へ行かない)
     },delay);
   }
 }
@@ -1089,10 +1097,11 @@ function druidChoice(m,opp,drawIt){
   else{const f=findOnField(m.id,opp);if(f){f.m.attack+=2;f.m.hp+=2;f.m.maxHP+=2;}
     G.message="選択のドルイド：+2/+2";}
 }
-function cpuBounceIndex(opp,excludeId){
+function cpuBounceIndex(opp,excludeId,level){
   // 登場時効果をもう一度使いたいカード・傷ついたカードを戻す。
   // トークンを戻しても得がないので対象にしない。得がなければnull(効果不発)。
-  const s=side(opp);let best=null,bs=0;
+  const s=side(opp),foe=side(!opp);let best=null,bs=0;
+  const lv=level||aiLevelFor(opp);
   s.field.forEach((x,i)=>{if(!x||x.id===excludeId)return;let sc=0;
     if(x.name==="兵士"||x.name==="フェアリー")sc-=6;
     if(x.hp<x.maxHP)sc+=3;
@@ -1101,6 +1110,23 @@ function cpuBounceIndex(opp,excludeId){
       "sniperCard","march","gemTech","sweepKnight","queenOrder","corpse",
       "undeadLord","forgeLord","forgeGod","sanctuary"].includes(x.ability))sc+=4;
     sc-=x.cost*0.5;
+    if(lv>=6){
+      // 一番賢いAI: 状況で価値が変わる登場時効果は、今の盤面で得なときだけ戻す
+      const foeCount=foe.field.filter(m=>m).length;
+      const ownCount=s.field.filter(m=>m).length;
+      if(x.ability==="sweepKnight")sc+=foeCount>=2?3:(foeCount===1?0:-5);
+      if(x.ability==="corpse")sc+=s.deathsThisTurn>=1?3:-5;
+      if(x.ability==="march"||x.ability==="banner")sc+=ownCount>=3?2.5:-3;
+      if(x.ability==="undeadLord")sc+=ownCount>=3?2:-3;
+      // オーラ持ち(軍曹/トーテム)を戻すと盤面全体が弱くなる
+      if(x.ability==="sergeant"||x.ability==="totem")sc-=6;
+      // 守護を戻すと顔が無防備になる(相手の盤面が強いときは特に)
+      if(x.guard&&foeCount>=2)sc-=4;
+      // まだ攻撃していない攻撃可能な味方を戻すのは攻撃権の無駄
+      if(canAttackNow(x,opp,false)&&(s.attacksUsed[x.id]||0)===0)sc-=4;
+      // 傷が深い高コストは戻して出し直す価値が高い
+      if(x.hp<=2&&x.cost>=4&&x.hp<x.maxHP)sc+=2;
+    }
     if(sc>bs){bs=sc;best=i;}});
   return best;
 }
@@ -1665,6 +1691,9 @@ async function cpuTurn(){
   if(G.phase==="finished"){G.animating=false;render();return;}
   for(const m of e.field)if(m){e.sick.delete(m.id);e.rushOnly.delete(m.id);}
   onTurnStartAbilities(true);
+  // 本編の敵は従来AIのまま。一番賢いAI(level6)をボスに入れると
+  // シミュレーションでプレイヤー勝率が第3戦81%→24%・第9戦76%→26%まで
+  // 落ちて難易度が壊れるため、level6はチャレンジモード専用にする。
   await aiSkillAtTurnStart(true);render();
   await sleep(800);
   if(G.phase==="finished"){G.animating=false;render();return;}
@@ -1687,17 +1716,38 @@ async function aiSkillAtTurnStart(opp){
     G.message=sideName(opp)+"の号令！全体の攻撃+1";SFX.skill();
   }
 }
-// チャレンジ用: 攻撃できる味方の数・リーサル・余りPPを見て号令を使うか決める
-async function aiSkillSmart(opp){
-  const s=side(opp);
-  if(s.skillUsed||s.pp<2||G.phase==="finished")return;
+// 号令を使う価値があるか。stage="pre"は召喚前に2PP温存する価値があるか、
+// stage="post"は召喚後に余ったPPで使う価値があるか。
+// 旧AIは攻撃可能な味方が2体いれば常に温存・使用していたため、
+// 2PPで+2点のために4〜5コストの召喚を遅らせる場面が多かった。
+function aiSkillDecision(opp,stage,level){
+  const s=side(opp),foe=side(!opp);
+  if(s.skillUsed||s.pp<2)return false;
   const ready=s.field.filter(m=>m&&canAttackNow(m,opp,false));
-  if(!ready.length)return;
-  const foe=side(!opp);
+  if(!ready.length)return false;
+  if((level||aiLevelFor(opp))<6)return ready.length>=2;
   const readyAtk=ready.reduce((sum,m)=>sum+effAtk(m,opp),0);
   const lethal=!hasGuard(!opp)&&readyAtk+ready.length>=foe.leaderHP;
-  const noBetterPlay=!s.hand.some(c=>!c.isSpell&&effCost(c,opp,false)<=s.pp-2&&firstEmpty(opp)>=0);
-  if(!(ready.length>=2||lethal||noBetterPlay))return;
+  if(lethal)return true;
+  // 号令で初めて倒せる守護・脅威(攻撃3以上)がいるなら価値が高い
+  const enablesKill=ready.some(m=>{
+    const atk=effAtk(m,opp);
+    return foe.field.some(d=>d&&!d.shield&&atk<d.hp&&atk+1>=d.hp&&
+      (d.guard||effAtk(d,!opp)>=3)&&(m.hp>effAtk(d,!opp)||m.shield||d.guard));
+  });
+  if(enablesKill)return true;
+  if(ready.length>=3)return true;
+  if(stage==="pre")return false; // 2体以下なら温存せず召喚を優先
+  // 召喚後: PPが余っていて他に出せるカードがなければ使う。
+  // 相手体力が低いときは2体でも顔面+2点の価値が上がる
+  const betterPlay=s.hand.some(c=>effCost(c,opp,false)<=s.pp-2&&
+    (c.isSpell||firstEmpty(opp)>=0));
+  if(!betterPlay)return true;
+  return ready.length>=2&&foe.leaderHP<=12;
+}
+async function aiSkillSmart(opp,level){
+  const s=side(opp);
+  if(G.phase==="finished"||!aiSkillDecision(opp,"post",level))return;
   G.message=sideName(opp)+"が号令を使う！";render();await sleep(500);
   s.pp-=2;s.skillUsed=true;
   for(const m of s.field)if(m){m.attack+=1;s.buffed.add(m.id);}
@@ -1705,7 +1755,7 @@ async function aiSkillSmart(opp){
   render();await sleep(450);
 }
 function aiSummonScore(c,opp){
-  // チャレンジの賢いAI用: 軍曹・妖精使い・掃討を先に、全体バフ系を後に回す
+  // 旧ボス級AI用: 軍曹・妖精使い・掃討を先に、全体バフ系を後に回す
   let sc=effCost(c,opp,false)*10;
   const foeField=side(!opp).field.filter(m=>m).length;
   if(c.ability==="sergeant")sc+=28;
@@ -1720,12 +1770,174 @@ function aiSummonScore(c,opp){
   if(c.enhanceCost)sc+=4;
   return sc;
 }
-async function aiSummonStep(opp,smart,reservePP){
+/* ---- 一番賢いAIの盤面評価 ---- */
+// 場にいるモンスターの価値(自分の駒を失う痛み・相手の駒を消す得)
+function aiMonsterValue(m,opp){
+  let v=effAtk(m,opp)*1.15+m.hp*0.75;
+  if(m.ability==="totem")v+=3.2;        // 全体+1攻撃のオーラ+守護
+  else if(m.ability==="sergeant")v+=2.6; // 以後の召喚すべて+1/+1
+  else if(m.guard)v+=1.6;
+  if(m.ability==="undeadLord")v+=1.0;
+  if(m.shield)v+=1.6;
+  if(m.deathToken)v-=1.1;               // 死んでも1/1が残る
+  if(m.ability==="lastToken")v-=0.9;
+  if(m.frozen)v-=1.2;
+  return v;
+}
+// 相手モンスターの脅威(放置したときの被害)
+function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
+  let v=effAtk(m,opp)*1.3+m.hp*0.55;
+  if(m.ability==="totem")v+=3.6;
+  else if(m.ability==="sergeant")v+=3.2;
+  else if(m.guard)v+=1.8;
+  if(m.ability==="undeadLord")v+=1.2;
+  if(m.deathToken)v-=1.1;
+  if(m.ability==="lastToken")v-=0.9;
+  if(m.frozen)v-=effAtk(m,opp)*0.7;
+  return v;
+}
+// 手札のカードを今出す価値。phase="pre"は攻撃前、"post"は攻撃後。
+// 状況依存の効果(掃討・死体集め・全体バフ等)は盤面で価値が変わる。
+function aiCardValue(c,opp,enhanced,phase){
+  const s=side(opp),foe=side(!opp);
+  const ownCount=s.field.filter(m=>m).length;
+  const foeField=foe.field.filter(m=>m);
+  const space=s.field.filter(m=>!m).length;
+  let atk=c.attack+(enhanced?c.enhanceAtk:0);
+  let hp=c.hp+(enhanced?c.enhanceHp:0);
+  let v=atk*1.05+hp*0.8;
+  const tokens=n=>Math.min(n,Math.max(0,space-1))*1.9;
+  switch(c.ability){
+    case "token1":v+=tokens(1);break;
+    case "token2":v+=tokens(2);break;
+    case "lastToken":v+=1.7;break;
+    case "fairyTamer":v+=s.hand.length>=8?1.2:3.4;break;
+    case "banner":v+=ownCount*1.15-(ownCount===0?2.2:0);break;
+    case "totem":v+=1.15*ownCount+1.8;break;
+    case "sergeant":v+=2.4+0.7*s.hand.filter(x=>x.id!==c.id&&!x.isSpell).length;break;
+    case "march":v+=ownCount*1.7-(ownCount===0?1.6:0);break;
+    case "corpse":
+      v+=tokens(s.deathsThisTurn)*1.05-(s.deathsThisTurn===0?3.2:0);break;
+    case "sweepKnight":
+      if(!foeField.length)v-=3.6; // 空盤面に全体1点は温存
+      else for(const d of foeField)
+        v+=(!d.shield&&d.hp<=1)?aiThreatValue(d,!opp)*0.85:0.75;
+      break;
+    case "bounce":{
+      const t=cpuBounceIndex(opp,c.id,6);
+      v+=t!==null?2.4:-1.2;
+      break;}
+    case "undeadLord":
+      v+=1.25*ownCount+(enhanced?tokens(2)+2.2:0)-(ownCount===0&&!enhanced?1.8:0);
+      break;
+    case "queenOrder":
+      if(enhanced)v+=tokens(3)*1.5+ownCount*1.7+2.0; // 2/2疾走×3+全体+1/+1
+      else v+=tokens(1);
+      break;
+    case "guard":v+=1.6;break;
+    case "lion":v+=0.4;break;
+  }
+  if(c.guard&&c.ability!=="totem")v+=0.0; // guardは上で加算済み
+  // 温存価値: 状況依存カードを雑に出すより手札に残す方が得な分を引く
+  v-=effCost(c,opp,enhanced)*0.85;
+  return v;
+}
+function aiPlayOrder(c){
+  const order={sergeant:0,fairyTamer:1,sweepKnight:2,token1:3,token2:3,
+    corpse:4,totem:5,queenOrder:7,undeadLord:8,banner:9,march:10,bounce:11};
+  return order[c.ability]!==undefined?order[c.ability]:6;
+}
+// PP予算内で出すカードの組み合わせを全探索して最善を選ぶ。
+// 旧AIは「一番高いカードから」出すだけだったため、
+// 5コスト1枚より2+3コストの方が盤面が強い場面や、
+// エンハンスと通常+別カードの比較ができていなかった。
+function aiSummonPlan(opp,budget,phase){
   const s=side(opp);
+  const space=s.field.filter(m=>!m).length;
+  if(space<=0||budget<0)return[];
+  const cand=[];
+  s.hand.forEach((c,i)=>{
+    if(c.isSpell){
+      if(cpuBounceIndex(opp,c.id,6)!==null&&effCost(c,opp,false)<=budget)
+        cand.push({i,card:c,enhanced:false,cost:effCost(c,opp,false),
+          value:aiCardValue(c,opp,false,phase)+2.0,bodies:0});
+      return;
+    }
+    // 攻撃前は死体集め(まだ死んでいない)と案内人(攻撃前の味方を戻す)を温存し、
+    // 攻撃後の召喚フェーズで使う
+    if(phase==="pre"&&c.ability==="corpse"&&s.deathsThisTurn===0)return;
+    if(phase==="pre"&&c.ability==="bounce")return;
+    const variants=[false];
+    if(c.enhanceCost)variants.push(true);
+    for(const enh of variants){
+      const cost=effCost(c,opp,enh);
+      if(cost>budget)continue;
+      cand.push({i,card:c,enhanced:enh,cost,
+        value:aiCardValue(c,opp,enh,phase),bodies:1});
+    }
+  });
+  let best=[],bestScore=0;
+  const used=new Set();
+  function search(k,spent,bodies,score,chosen){
+    // PPを使い切るほどテンポが良い(余らせたPPは消える)
+    const total=score+spent*0.45;
+    if(total>bestScore){bestScore=total;best=chosen.slice();}
+    if(k>=cand.length)return;
+    search(k+1,spent,bodies,score,chosen);
+    const it=cand[k];
+    if(used.has(it.i)||spent+it.cost>budget||bodies+it.bodies>space)return;
+    used.add(it.i);chosen.push(it);
+    search(k+1,spent+it.cost,bodies+it.bodies,score+it.value,chosen);
+    chosen.pop();used.delete(it.i);
+  }
+  search(0,0,0,0,[]);
+  return best.sort((a,b)=>aiPlayOrder(a.card)-aiPlayOrder(b.card));
+}
+async function aiPlayCard(opp,card,enhanced){
+  const s=side(opp);
+  const idx=s.hand.findIndex(c=>c.id===card.id);
+  if(idx<0)return false;
+  if(card.isSpell){
+    s.hand.splice(idx,1);s.pp-=effCost(card,opp);onCardPlayed(opp);
+    G.message=sideName(opp)+"が"+card.name+"を使った！";SFX.summon();render();
+    await sleep(950);
+    const bi=cpuBounceIndex(opp,card.id);
+    if(bi!==null)resolvePremonition(opp,card,bi);
+    render();await sleep(800);
+    return true;
+  }
+  const slot=firstEmpty(opp);
+  if(slot<0)return false;
+  const fromEdge=(idx===0||idx===s.hand.length-1);
+  const playedBefore=s.played;
+  s.hand.splice(idx,1);s.pp-=effCost(card,opp,enhanced);onCardPlayed(opp);
+  if(enhanced&&card.enhanceCost){card.enhanced=true;
+    card.attack+=card.enhanceAtk;card.hp+=card.enhanceHp;card.maxHP+=card.enhanceHp;}
+  G.message=sideName(opp)+"が"+(enhanced?"エンハンスで":"")+card.name+"を召喚！";
+  SFX.summon();render();
+  await summonPresentation(card,opp);
+  placeMonster(card,opp,slot,playedBefore,fromEdge);
+  render();await sleep(850);
+  return true;
+}
+async function aiSummonStep(opp,smart,reservePP,phase,level){
+  const s=side(opp);
+  const lv=level||aiLevelFor(opp);
+  if(smart&&lv>=6){
+    const plan=aiSummonPlan(opp,s.pp-(reservePP||0),phase||"pre");
+    for(const it of plan){
+      if(!(G.phase==="enemy"||G.phase==="auto"))return;
+      if(effCost(it.card,opp,it.enhanced)>s.pp)continue;
+      await aiPlayCard(opp,it.card,it.enhanced);
+      if(G.phase==="finished")return;
+      if(G.mode==="challenge"&&!(await challengeGate()))return;
+    }
+    return;
+  }
   while(G.phase==="enemy"||G.phase==="auto"){
     let best=null,bestScore=-9999,bestEnhanced=false;
     s.hand.forEach((c,i)=>{
-      if(c.isSpell){if(cpuBounceIndex(opp,c.id)===null)return;}
+      if(c.isSpell){if(cpuBounceIndex(opp,c.id,lv)===null)return;}
       else if(firstEmpty(opp)<0)return;
       // エンハンス可能で、使ってもPPの余りが小さい(余り3以下)ならエンハンス優先
       const enhCost=c.enhanceCost?effCost(c,opp,true):Infinity;
@@ -1736,26 +1948,7 @@ async function aiSummonStep(opp,smart,reservePP){
       if(sc>bestScore){bestScore=sc;best=i;bestEnhanced=useEnh;}
     });
     if(best===null)break;
-    const card=s.hand[best];
-    if(card.isSpell){
-      s.hand.splice(best,1);s.pp-=effCost(card,opp);onCardPlayed(opp);
-      G.message=sideName(opp)+"が"+card.name+"を使った！";SFX.summon();render();
-      await sleep(950);
-      const bi=cpuBounceIndex(opp,card.id);
-      if(bi!==null)resolvePremonition(opp,card,bi);
-      render();await sleep(800);
-    }else{
-      const slot=firstEmpty(opp);
-      const fromEdge=(best===0||best===s.hand.length-1);
-      const playedBefore=s.played;
-      s.hand.splice(best,1);s.pp-=effCost(card,opp,bestEnhanced);onCardPlayed(opp);
-      if(bestEnhanced&&card.enhanceCost){card.enhanced=true;
-        card.attack+=card.enhanceAtk;card.hp+=card.enhanceHp;card.maxHP+=card.enhanceHp;}
-      G.message=sideName(opp)+"が"+(bestEnhanced?"エンハンスで":"")+card.name+"を召喚！";SFX.summon();render();
-      await summonPresentation(card,opp);
-      placeMonster(card,opp,slot,playedBefore,fromEdge);
-      render();await sleep(850);
-    }
+    await aiPlayCard(opp,s.hand[best],bestEnhanced);
     if(G.phase==="finished")return;
     if(G.mode==="challenge"&&!(await challengeGate()))return;
   }
@@ -1764,6 +1957,8 @@ async function aiAttackPhase(opp,level){
   const s=side(opp);
   let attackers=s.field.filter(m=>m&&canAttackNow(m,opp,false));
   if(level<=2)attackers.sort((a,b)=>effAtk(b,opp)-effAtk(a,opp));
+  else if(level>=6)attackers.sort((a,b)=>
+    effAtk(a,opp)-effAtk(b,opp)||aiMonsterValue(a,opp)-aiMonsterValue(b,opp));
   else attackers.sort((a,b)=>effAtk(a,opp)-effAtk(b,opp));
   const ids=attackers.map(m=>m.id);
   for(const id of ids){
@@ -1812,6 +2007,55 @@ function aiTarget(opp,attacker,level){
       if(!d.shield&&atkEff>=d.hp&&de>ba){ba=de;best=i;}}
     if(best!==null)return{type:"monster",id:foe.field[best].id};
     return (s.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:foe.field[alive[0]].id}:{type:"leader"};
+  }
+  if(level>=6){
+    // 一番賢いAI: 全対象を評価して最善を選ぶ。
+    // 旧ボス級は「生き残って倒せる一番強い相手」しか見ておらず、
+    // トーテム/軍曹の除去、守護への削り連携、聖盾剥がし、
+    // 自分がリーサル圏内のときの守り、死亡時トークン持ちへの
+    // 無駄なトレード、顔面レースの判断ができていなかった。
+    const ownValue=aiMonsterValue(attacker,opp);
+    const foeBoardAtk=foe.field.reduce((sum,m)=>
+      sum+(m&&!m.frozen?effAtk(m,!opp):0),0);
+    const foeSkillBonus=foe.field.filter(m=>m).length>=2?2:0;
+    const inLethalRange=foeBoardAtk+foeSkillBonus>=s.leaderHP;
+    const otherReadyAtk=s.field.reduce((sum,m)=>
+      sum+(m&&m.id!==attacker.id&&canAttackNow(m,opp,false)?effAtk(m,opp):0),0);
+    let best=null,bestScore=-Infinity;
+    // リーダー攻撃(守護なし・突進でないとき)
+    if(!guards.length&&!s.rushOnly.has(attacker.id)){
+      let faceW=1.0;
+      if(foe.leaderHP<=12)faceW=1.25;
+      if(foe.leaderHP<=7)faceW=1.6;
+      if(inLethalRange)faceW*=0.35; // 次ターン死ぬなら盤面処理が先
+      best={type:"leader"};bestScore=atkEff*faceW;
+    }
+    for(const i of alive){
+      const d=foe.field[i],de=effAtk(d,!opp);
+      const threat=aiThreatValue(d,!opp);
+      const survives=attacker.hp>de||attacker.shield;
+      let sc;
+      if(d.shield){
+        // 聖盾剥がし: 小さい攻撃者で剥がすほど得。反撃で死ぬなら割に合わない
+        sc=1.7+threat*0.25-(survives?0:ownValue*0.8);
+        if(atkEff===1)sc+=0.8;
+      }else if(atkEff>=d.hp){
+        // 撃破: 生き残れば大得、相打ちは価値の差で判断
+        sc=threat+1.6-(survives?Math.max(0,de-attacker.hp+1)*0.25:ownValue*0.85);
+        if(inLethalRange)sc+=de*2.2; // リーサル回避の除去は最優先
+        if(d.guard)sc+=1.2;
+      }else{
+        // 削り: 他の攻撃者で仕留められる連携なら価値が高い
+        const setup=otherReadyAtk>=d.hp-atkEff;
+        sc=atkEff*0.55+(setup?threat*0.55+(d.guard?1.6:0):0)
+          -(survives?0:ownValue*0.85);
+        if(inLethalRange&&setup)sc+=de*1.6;
+      }
+      if(sc>bestScore){bestScore=sc;best={type:"monster",id:d.id};}
+    }
+    // 守護に当たって無駄死にするだけなら攻撃を温存する
+    if(bestScore<-1.6)return{type:"monster",id:-1};
+    return best;
   }
   // ボス級:有利交換は攻撃力の高い相手優先、攻撃力3以上の脅威は相打ちでも消す
   let best=null,ba=-1;
@@ -1963,8 +2207,10 @@ function leaveShop(){
 }
 
 /* ================= チャレンジモード =================
-   ラスボス撃破で解放。保存デッキをボス級AIが操作し、毎戦ランダム生成の
+   ラスボス撃破で解放。保存デッキを一番賢いAI(level6)が操作し、毎戦ランダム生成の
    相手デッキと連続対戦する。ライフ3、3回負けるまで何勝できるかを競う。
+   相手の体力は第1戦20から1戦ごとに+1(自分は20固定)。
+   結果画面では止まり、「次の戦闘へ」ボタンを押すまで次戦に進まない。
    相手デッキ: 保存デッキと同枚数。展開号令カード13種+敵初期デッキ7種
    (守護ゴーレム・掃討の騎士含む)のプールから、マナカーブ
    1コスト15% / 2コスト25% / 3コスト25% / 4コスト20% / 5コスト10% / 6コスト5%
@@ -2068,6 +2314,41 @@ function quitChallenge(){
   G.mode="run";G.ch=null;
   backToStart();
 }
+// 自動マリガン。level6は序盤のカーブ(1〜3コスト)を揃えることを優先し、
+// 5コスト以上と、4コストが複数あるときの余分を戻す。
+function aiMulligan(opp,level){
+  const s=side(opp);
+  let returned;
+  if(level>=6){
+    returned=s.hand.filter(c=>c.cost>=5);
+    const fours=s.hand.filter(c=>c.cost===4&&!returned.includes(c));
+    if(fours.length>1)returned=returned.concat(fours.slice(1));
+    if(!s.hand.some(c=>c.cost<=2)){
+      const high=s.hand.filter(c=>!returned.includes(c))
+        .sort((a,b)=>b.cost-a.cost).slice(0,2);
+      returned=returned.concat(high);
+    }else if(!s.hand.some(c=>c.cost<=3)){
+      const high=s.hand.filter(c=>!returned.includes(c))
+        .sort((a,b)=>b.cost-a.cost).slice(0,1);
+      returned=returned.concat(high);
+    }
+  }else{
+    returned=s.hand.filter(c=>c.cost>=5);
+    if(!s.hand.some(c=>c.cost<=2)){
+      const high=s.hand.filter(c=>!returned.includes(c))
+        .sort((a,b)=>b.cost-a.cost).slice(0,2);
+      returned=returned.concat(high);
+    }
+  }
+  if(returned.length&&s.deck.length){
+    const pool=shuffle(s.deck.concat(returned));
+    const drawn=pool.splice(0,Math.min(returned.length,pool.length));
+    s.deck=shuffle(pool);
+    let di=0;
+    s.hand=s.hand.map(c=>returned.includes(c)&&di<drawn.length?drawn[di++]:c);
+  }
+  return returned;
+}
 function startChallengeBattle(){
   const ch=G.ch;
   if(!ch)return;
@@ -2080,6 +2361,8 @@ function startChallengeBattle(){
   G.itemFirstSummonUsed=false;
   G.myDeck=ch.deck.map(cloneTmpl);
   G.p=newSide();G.e=newSide();
+  // 相手の体力は1戦ごとに+1(第1戦20、第2戦21、第3戦22…)。自分は20固定
+  G.e.leaderHP=19+ch.battles;
   G.playerSkill=0;G.enemySkill=0;
   const mkDeck=tmpls=>tmpls.map(t=>{const c=makeCard(cloneTmpl(t));c.inDeck=true;return c;});
   G.p.deck=shuffle(mkDeck(ch.deck));
@@ -2088,24 +2371,45 @@ function startChallengeBattle(){
   G.e.deck=guaranteeOpeningHand(shuffle(mkDeck(oppTemplates)));
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
   // 自分の初期手札はAIが自動マリガン
-  let returned=G.p.hand.filter(c=>c.cost>=5);
-  if(!G.p.hand.some(c=>c.cost<=2)){
-    const high=G.p.hand.filter(c=>!returned.includes(c))
-      .sort((a,b)=>b.cost-a.cost).slice(0,2);
-    returned=returned.concat(high);
-  }
-  if(returned.length&&G.p.deck.length){
-    const pool=shuffle(G.p.deck.concat(returned));
-    const drawn=pool.splice(0,Math.min(returned.length,pool.length));
-    G.p.deck=shuffle(pool);
-    let di=0;
-    G.p.hand=G.p.hand.map(c=>returned.includes(c)&&di<drawn.length?drawn[di++]:c);
-  }
+  const returned=aiMulligan(false,aiLevelFor(false));
   G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
   G.message="🏆チャレンジ第"+ch.battles+"戦(「"+ch.deckName+"」"+ch.deck.length+"枚)。"
+    +"相手の体力は♥"+G.e.leaderHP+"(1戦ごとに+1)。"
     +"あなたのAIが先行で戦うよ"+(returned.length?"(自動マリガン"+returned.length+"枚)":"");
   SFX.turn();render();
   challengeBattleLoop(ch.runId);
+}
+// 賢いAIの1ターン分の行動。level5=旧ボス級、level6=一番賢いAI。
+// 旧AIは号令用に常時2PP温存し、死体集めを攻撃前(死亡0体)に出し、
+// 妖精の案内人で攻撃前の味方を戻すことがあった。
+async function aiSmartActions(opp,level){
+  const s=side(opp);
+  const gate=async()=>G.mode!=="challenge"||await challengeGate();
+  if(level>=6){
+    const reserve=aiSkillDecision(opp,"pre",level)?2:0;
+    await aiSummonStep(opp,true,reserve,"pre",level);
+    if(G.phase==="finished"||!(await gate()))return;
+    await aiSkillSmart(opp,level);
+    if(G.phase==="finished"||!(await gate()))return;
+    await aiAttackPhase(opp,level);
+    if(G.phase==="finished"||!(await gate()))return;
+    // 攻撃後: 死体集め(このターンの死亡数)・案内人(攻撃済みを戻す)・温存カード
+    await aiSummonStep(opp,true,0,"post",level);
+    if(G.phase==="finished"||!(await gate()))return;
+    // 女王エンハンスの疾走トークン等、後から出た攻撃可能モンスター用
+    await aiSkillSmart(opp,level);
+    if(G.phase==="finished"||!(await gate()))return;
+    await aiAttackPhase(opp,level);
+    return;
+  }
+  const ready=s.field.filter(m=>m&&canAttackNow(m,opp,false)).length;
+  await aiSummonStep(opp,true,ready>=2?2:0,"pre",level);
+  if(G.phase==="finished"||!(await gate()))return;
+  await aiSkillSmart(opp,level);
+  if(G.phase==="finished"||!(await gate()))return;
+  await aiAttackPhase(opp,level);
+  if(G.phase==="finished"||!(await gate()))return;
+  await aiSummonStep(opp,true,0,"post",level);
 }
 async function challengeAiTurn(opp,firstTurn){
   const s=side(opp);
@@ -2122,15 +2426,7 @@ async function challengeAiTurn(opp,firstTurn){
   G.message=sideName(opp)+"のターン(PP"+s.pp+")";
   render();await sleep(650);
   if(G.phase==="finished"||!(await challengeGate()))return;
-  // 召喚(号令用に2PP温存)→号令→攻撃→残りPPで追加召喚、の賢い順番
-  const ready=s.field.filter(m=>m&&canAttackNow(m,opp,false)).length;
-  await aiSummonStep(opp,true,ready>=2?2:0);
-  if(G.phase==="finished"||!(await challengeGate()))return;
-  await aiSkillSmart(opp);
-  if(G.phase==="finished"||!(await challengeGate()))return;
-  await aiAttackPhase(opp,5); // ボス級の判断
-  if(G.phase==="finished"||!(await challengeGate()))return;
-  await aiSummonStep(opp,true,0);
+  await aiSmartActions(opp,aiLevelFor(opp));
   if(G.phase==="finished")return;
   onTurnEndAbilities(opp);
   render();await sleep(500);
@@ -2148,16 +2444,8 @@ async function challengeBattleLoop(runId){
     if(!(await challengeGate()))break;
   }
 }
-function scheduleChallengeNext(){
-  const ch=G.ch;
-  if(!ch||G.mode!=="challenge"||ch.lives<=0)return;
-  const runId=ch.runId;
-  const delay=ch.skip?400:ch.speed==="fast"?1400:3600;
-  ch.autoNextTimer=setTimeout(()=>{
-    if(G.mode==="challenge"&&G.ch===ch&&ch.runId===runId&&G.screen==="over")
-      startChallengeBattle();
-  },delay);
-}
+// 以前は結果画面から自動で次戦へ進んでいたが、高速モードで結果を見逃すため廃止。
+// 次戦へは「次の戦闘へ」ボタンを押したときだけ進む。
 function challengeNextNow(){
   if(!G.ch||G.ch.lives<=0)return;
   SFX.button();startChallengeBattle();
@@ -2320,7 +2608,8 @@ function battleHtml(){
   let h='<div id="topbar"><span class="title">🃏 CardLab PC版</span>';
   if(isCh){
     h+='<span id="battleInfo">🏆チャレンジ第'+G.ch.battles+"戦　"+G.ch.wins
-      +"勝・ライフ♥×"+G.ch.lives+"(最高"+G.challengeData.best+"勝)　"
+      +"勝・ライフ♥×"+G.ch.lives+"(最高"+G.challengeData.best+"勝)　相手体力♥"
+      +(19+G.ch.battles)+"　"
       +enemySkillHtml()+"</span>"
       +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
       +G.myDeck.length+"枚／相手:"+esc(G.oppDeckLabel)+"</span>";
@@ -2372,7 +2661,7 @@ function battleHtml(){
   if(!G.p.hand.length)h+='<div style="color:#889;padding:40px">手札なし</div>';
   h+="</div>";
   h+='<details class="hint"><summary>操作のしかた</summary>'
-    +(isCh?"自分の操作もボス級AIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。"
+    +(isCh?"自分の操作も一番賢いAIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。"
       :"手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。相手リーダーは画面中央の👹を狙う。"
       +"攻撃アニメーション中も次の攻撃・召喚を先行入力できます(キュー表示・対象が死んだら自動スキップ)。")
     +"🛡️聖なる盾 🧱守護(いる間は守護しか攻撃できない) ❄️凍結 💤召喚酔い ✓攻撃済み</details>";
@@ -2403,8 +2692,9 @@ function startHtml(){
 function challengeHtml(){
   const cd=G.challengeData;
   let h='<div class="overlay"><div class="panel"><h1>🏆 チャレンジモード</h1>'
-    +"<p>保存デッキをボス級AIが操作するオートバトル。相手は毎戦ランダム生成"
+    +"<p>保存デッキを一番賢いAIが操作するオートバトル。相手は毎戦ランダム生成"
     +"(保存デッキと同枚数・マナカーブ 1:15% 2:25% 3:25% 4:20% 5:10% 6:5%)。<br>"
+    +"相手の体力は第1戦♥20から1戦ごとに+1されていく(自分は♥20固定)。<br>"
     +"ライフ3、3回負けるまで何勝できるかを競う。最高記録：<b>"+cd.best+"勝</b></p>"
     +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
     +"<h2>保存デッキを選んで開始</h2>";
@@ -2539,7 +2829,8 @@ function overHtml(){
       +"♥".repeat(ch.lives)+"♡".repeat(Math.max(0,3-ch.lives))
       +"<br>最高記録："+G.challengeData.best+"勝"
       +(dead?"<br>3回負けたのでここまで。記録は"+ch.wins+"勝！":
-        "<br>このあと自動で次の戦闘へ進むよ(相手デッキは生成し直し)")
+        "<br>次の戦闘の相手は体力♥"+(20+ch.battles)
+        +"(1戦ごとに+1・デッキは生成し直し)。準備ができたらボタンで進んでね")
       +'</p><div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
       +(dead
         ?'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="challengeRetry()">もう一度挑戦</button>'
