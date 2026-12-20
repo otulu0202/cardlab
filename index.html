@@ -388,7 +388,23 @@ const POOL=[
 ["復讐の疾走者","🏃",5,4,4,"revengeStorm","疾走。リーダー体力10以下で+3攻撃"],
 ["全体疾走の指揮官","📯",5,3,4,"stormCommander","疾走"],
 ["覚醒の古龍","🐲",5,4,4,"ancientDragon","疾走"],
-["終焉の疾走竜","☄️",5,5,4,"finalDragon","疾走。登場時、相手リーダーに2ダメージ"]
+["終焉の疾走竜","☄️",5,5,4,"finalDragon","疾走。登場時、相手リーダーに2ダメージ"],
+/* 2026-12-20追加15枚(展開号令プール。デッキコード互換のため末尾に追加) */
+["火花の射手","🏹",2,1,1,"pingMonster","登場時、相手のモンスター1体に2ダメージ"],
+["門番の兵士","🚪",2,2,2,"guard","守護"],
+["宝探しの案内人","🧭",2,1,1,"searchBig","登場時、デッキの5コスト以上のカードをランダムに1枚手札に加える"],
+["鉄壁の騎士","🏰",3,2,3,"guard","守護"],
+["炎弾の魔術師","🔥",3,2,2,"pingAny","登場時、敵のリーダーかモンスター1体に2ダメージ"],
+["分裂するスライム","🫠",3,1,1,"splitSlime","破壊されたとき、1/1を2体召喚"],
+["親子の義勇兵","👨‍👧",4,2,3,"familyTokens","登場時、1/2と1/1を1体ずつ召喚"],
+["猛進の騎兵","🐎",4,4,3,"charge","突進"],
+["鍛冶の見習い","🛠️",4,1,1,"handBuffAll","登場時、手札のモンスター全体+1/+1"],
+["炎の雨","🌧️",4,0,0,"aoe2","相手のモンスター全体に2ダメージ",1],
+["暗殺者","🥷",5,2,1,"destroyMonster","登場時、相手のモンスター1体を破壊"],
+["大火炎","🌋",6,0,0,"aoe3","相手のモンスター全体に3ダメージ",1],
+["増援の隊長","🎺",6,3,4,"fillTokens","登場時、1/2を場に出せるだけ召喚"],
+["総攻撃の将軍","⚔️",7,4,4,"generalAssault","登場時、1/1を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
+["双頭の疾走竜","🐉",8,3,3,"doubleStorm","疾走。2回攻撃できる"]
 ];
 const STARTER=[
 ["ちびモンスター","👾",1,1,2],["森の妖精","🧚",1,1,2],["小さな狼","🐺",1,1,2],
@@ -424,10 +440,10 @@ const BATTLE_REPLACE={1:0,2:2,4:1,5:3,7:2,8:4};
 // ボスのリーダー体力: 第3戦は完成形を少し弱めた形+20、第6戦は完成形+22、第9戦は固定20枚+24
 const BOSS_HP={3:20,6:22,9:24};
 /* ================= レアリティ・ゴールド・永続アイテム =================
-   プール50枚は4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
-   手札強化13=12+虫の知らせ / 疾走バースト12)。連携連撃型は削除済み。
-   系統内は ノーマル5・レア4・エピック2・レジェンド1。追加2枚はレア。
-   カードは原則5コスト以下(水晶の獅子のみ6コスト)。
+   プールは4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
+   手札強化13=12+虫の知らせ / 疾走バースト12)+2026-12-20追加15枚(展開号令)。
+   連携連撃型は削除済み。系統内は ノーマル5・レア4・エピック2・レジェンド1。
+   追加15枚のレアリティはNEW_CARDS_RARITYで個別指定(8コストまで)。
    出現プール(報酬・ショップ・変化・敵置換・ボス完成形)は展開号令のみ。
    他系統のカードデータは旧セーブのデッキ互換のために残してある。 */
 const ARCH_NAMES=["展開号令","聖盾騎士","手札強化","疾走バースト"];
@@ -439,11 +455,18 @@ const RARITIES={
   legend:{label:"レジェンド",shopRate:0.05,price:[170,230]}
 };
 function poolIndexByName(n){return POOL.findIndex(r=>r[0]===n);}
+const NEW_CARDS_RARITY={"火花の射手":"normal","門番の兵士":"normal",
+  "宝探しの案内人":"rare","鉄壁の騎士":"normal","炎弾の魔術師":"rare",
+  "分裂するスライム":"rare","親子の義勇兵":"epic","猛進の騎兵":"rare",
+  "鍛冶の見習い":"epic","炎の雨":"epic","暗殺者":"epic","大火炎":"epic",
+  "増援の隊長":"epic","総攻撃の将軍":"legend","双頭の疾走竜":"legend"};
 function archetypeOfName(n){
+  if(NEW_CARDS_RARITY[n])return 0; // 2026-12-20追加分は展開号令
   const i=poolIndexByName(n);if(i<0)return -1;
   if(i<13)return 0;if(i<25)return 1;if(i<38)return 2;return 3;
 }
 function rarityOfName(n){
+  if(NEW_CARDS_RARITY[n])return NEW_CARDS_RARITY[n];
   const i=poolIndexByName(n);if(i<0)return "normal";
   if(n==="妖精使い"||n==="虫の知らせ")return "rare";
   const starts=[0,13,25,38];
@@ -745,7 +768,7 @@ const G={
 };
 function newSide(){return{leaderHP:20,field:[null,null,null,null,null],hand:[],deck:[],discard:[],
   pp:0,maxPP:0,deaths:0,deathsThisTurn:0,played:0,overload:0,fatigue:0,
-  sick:new Set(),rushOnly:new Set(),attacksUsed:{},buffed:new Set(),
+  sick:new Set(),rushOnly:new Set(),attacksUsed:{},buffed:new Set(),tempAtk:{},
   skillUsed:false,skillCD:0};}
 function side(opp){return opp?G.e:G.p;}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -803,7 +826,7 @@ function effCost(c,opp){let v=c.cost;const s=side(opp);if(!s)return v;
   if(c.ability==="lion")v-=s.field.filter(x=>x).length;
   if(c.ability==="handGiant")v-=s.hand.length;
   return Math.max(0,v);}
-function maxAttacks(m,opp){return 1;}
+function maxAttacks(m,opp){return m.ability==="doubleStorm"?2:1;}
 function cantAttack(m){return m.ability==="totem"||m.ability==="bell";}
 function queuedCount(id){return G.queue.filter(q=>q.attackerId===id).length;}
 function canAttackNow(m,opp,targetLeader){
@@ -817,7 +840,7 @@ function canAttackNow(m,opp,targetLeader){
 }
 function hasStorm(m,opp,playedBefore){
   const a=m.ability;
-  if(["storm","ancientDragon","finalDragon","revengeStorm","stormCommander","queenOrder"].includes(a))return true;
+  if(["storm","ancientDragon","finalDragon","revengeStorm","stormCommander","queenOrder","doubleStorm"].includes(a))return true;
   if(a==="bloodPaladin"&&side(opp).leaderHP<=10)return true;
   if(a==="awakenWhelp"&&side(opp).maxPP>=7)return true;
   return false;
@@ -837,6 +860,8 @@ function applyDamage(opp,index,amount){
   t.hp-=amount;
 }
 function buffAll(opp,atk,hp){for(const a of side(opp).field)if(a){a.attack+=atk;a.hp+=hp;a.maxHP+=hp;}}
+function addTempAtk(opp,m,amt){const s=side(opp);m.attack+=amt;
+  s.tempAtk[m.id]=(s.tempAtk[m.id]||0)+amt;}
 function buffOthers(opp,excludeId,atk,hp){for(const a of side(opp).field)if(a&&a.id!==excludeId){a.attack+=atk;a.hp+=hp;a.maxHP+=hp;}}
 function buffHand(opp,atk,hp,costDelta){for(const c of side(opp).hand){c.attack+=atk;c.hp+=hp;c.maxHP+=hp;c.cost=Math.max(0,c.cost+costDelta);}}
 function buffRandomHand(opp,atk,hp){const h=side(opp).hand;if(!h.length)return;
@@ -869,6 +894,7 @@ function handleDeaths(){
 }
 function onDeath(m,opp){
   if(m.ability==="lastToken")summonTokens(opp,1);
+  if(m.ability==="splitSlime")summonTokens(opp,2);
   if(m.ability==="inherit")buffRandomHand(opp,2,2);
   if(m.ability==="saint"&&!m.revived){
     const slot=firstEmpty(opp);
@@ -973,6 +999,7 @@ function bounce(opp,index){
   if(el){const c=elCenter(el);spawnRings(c.x,c.y,"#69f0ae");spawnParticles(c.x,c.y,"#69f0ae",16);}
   SFX.bounce();
   s.field[index]=null;
+  if(s.tempAtk[m.id]){m.attack-=s.tempAtk[m.id];delete s.tempAtk[m.id];}
   m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;
   s.sick.delete(m.id);s.rushOnly.delete(m.id);delete s.attacksUsed[m.id];s.buffed.delete(m.id);
   addToHand(opp,m);
@@ -984,6 +1011,15 @@ function summonTokens(opp,count){
   for(let i=0;i<count;i++){const slot=firstEmpty(opp);if(slot<0)break;
     const t=makeCard({name:"兵士",emoji:"🪖",cost:0,
       attack:(!opp&&hasItem("horn"))?2:1,hp:1,ability:"",text:""});
+    placeMonster(t,opp,slot,0,false);summoned.push(t);}
+  return summoned;
+}
+function summonCustomTokens(opp,specs){
+  const summoned=[];
+  for(const sp of specs){const slot=firstEmpty(opp);if(slot<0)break;
+    const t=makeCard({name:sp[2]||"兵士",emoji:sp[3]||"🪖",cost:0,
+      attack:(!opp&&hasItem("horn")&&sp[0]===1&&sp[1]===1)?2:sp[0],
+      hp:sp[1],ability:"",text:""});
     placeMonster(t,opp,slot,0,false);summoned.push(t);}
   return summoned;
 }
@@ -1026,12 +1062,17 @@ function pendingPrompt(kind){
   return {bounce:"手札に戻す味方を選んでください",premonition:"手札に戻す自分のモンスターを選んでください",
     shieldPriest:"聖なる盾を与える味方を選んでください",freezeWitch:"凍結させる相手を選んでください",
     doubleBuff:"攻撃力を2倍にする味方を選んでください",weaken:"体力を1にする相手を選んでください",
+    pingMonster:"2ダメージを与える相手のモンスターを選んでください",
+    pingAny:"2ダメージを与える敵のリーダーかモンスターを選んでください",
+    destroyMonster:"破壊する相手のモンスターを選んでください",
     druid:"効果を選んでください"}[kind]||"対象を選んでください";
 }
 function beginPending(kind,monster,paidCost){
   let has=false;
   if(kind==="druid")has=true;
-  else if(kind==="freezeWitch"||kind==="weaken")has=G.e.field.some(m=>m);
+  else if(kind==="pingAny")has=true; // リーダーは常に対象にできる
+  else if(["freezeWitch","weaken","pingMonster","destroyMonster"].includes(kind))
+    has=G.e.field.some(m=>m);
   else has=G.p.field.some(m=>m&&!(kind==="bounce"&&m.id===monster.id));
   if(!has){G.message=monster.name+"の効果は対象がいなかった";return;}
   G.pending={kind,sourceId:monster.id,card:monster,paidCost:paidCost||0,isSpell:false};
@@ -1104,7 +1145,104 @@ function onSummon(m,opp){
       if(opp||G.mode==="challenge"){const t=aiWeakenIndex(opp);if(t!==null)side(!opp).field[t].hp=1;}
       else beginPending("weaken",m,G.lastPaidCost);
       break;
+    case "pingMonster":
+      if(opp||G.mode==="challenge"){const t=aiPingIndex(opp,2,false);
+        if(t!==null&&t>=0)dealPingDamage(opp,t,2,m.name);}
+      else beginPending("pingMonster",m,G.lastPaidCost);
+      break;
+    case "pingAny":
+      if(opp||G.mode==="challenge"){const t=aiPingIndex(opp,2,true);
+        if(t===-1){damageLeader(!opp,2);
+          G.message=sideName(opp)+"の"+m.name+"！リーダーに2ダメージ";}
+        else if(t!==null)dealPingDamage(opp,t,2,m.name);}
+      else beginPending("pingAny",m,G.lastPaidCost);
+      break;
+    case "destroyMonster":
+      if(opp||G.mode==="challenge"){const t=aiDestroyIndex(opp);
+        if(t!==null)destroyMonsterAt(opp,t,m.name);}
+      else beginPending("destroyMonster",m,G.lastPaidCost);
+      break;
+    case "searchBig":{
+      const big=s.deck.map((c,i)=>c.cost>=5?i:-1).filter(i=>i>=0);
+      if(big.length){
+        const i=big[Math.floor(Math.random()*big.length)];
+        const got=s.deck.splice(i,1)[0];
+        addToHand(opp,got);
+        G.message=sideName(opp)+"の"+m.name+"！"+(opp?"5コスト以上のカード":"「"+got.name+"」")+"を手札に加えた";
+      }else G.message=m.name+"：デッキに5コスト以上のカードがなかった";
+      break;}
+    case "familyTokens":
+      summonCustomTokens(opp,[[1,2],[1,1]]);
+      G.message=sideName(opp)+"の"+m.name+"！1/2と1/1を召喚";
+      break;
+    case "handBuffAll":{
+      let n=0;
+      for(const c of s.hand)if(!c.isSpell){c.attack+=1;c.hp+=1;c.maxHP+=1;n++;}
+      G.message=sideName(opp)+"の"+m.name+"！手札のモンスター"+n+"枚が+1/+1";
+      break;}
+    case "fillTokens":{
+      const space=s.field.filter(x=>!x).length;
+      summonCustomTokens(opp,Array.from({length:space},()=>[1,2]));
+      G.message=sideName(opp)+"の"+m.name+"！1/2を"+space+"体召喚";
+      break;}
+    case "generalAssault":{
+      summonTokens(opp,3);
+      for(const x of s.field)if(x)addTempAtk(opp,x,2);
+      G.message=sideName(opp)+"の"+m.name+"！1/1を3体召喚、味方全体の攻撃+2(このターン)";
+      SFX.skill();
+      break;}
   }
+}
+// 登場時ダメージ(対象モンスター)。聖盾は防ぐ
+function dealPingDamage(opp,index,amount,srcName){
+  const t=side(!opp).field[index];if(!t)return;
+  const hadShield=t.shield,name=t.name;
+  applyDamage(!opp,index,amount);
+  addFloat((!opp?"e":"p")+index,"-"+amount);
+  SFX.hit();handleDeaths();
+  G.message=srcName+"！"+name+(hadShield?"の聖なる盾が防いだ":"に"+amount+"ダメージ");
+}
+// 破壊(ダメージではないので聖盾も貫通。死亡時効果は発動する)
+function destroyMonsterAt(opp,index,srcName){
+  const t=side(!opp).field[index];if(!t)return;
+  t.hp=0;SFX.hit();handleDeaths();
+  G.message=srcName+"！"+t.name+"を破壊した";
+}
+// 全体ダメージパスペル(炎の雨/大火炎)
+function resolveAoeSpell(opp,spell,amount){
+  const foes=side(!opp).field;let hit=0;
+  foes.forEach((x,i)=>{if(x){hit++;applyDamage(!opp,i,amount);
+    addFloat((!opp?"e":"p")+i,"-"+amount);}});
+  if(hit)SFX.hit();
+  handleDeaths();
+  G.message=sideName(opp)+"の"+spell.name+"！相手全体に"+amount+"ダメージ";
+  toDiscard(opp,spell);
+}
+// AIの対象選択: 倒せる中で脅威が最大の相手。倒せなければ削り価値と
+// リーダーへの打点を比較する。-1=リーダー、null=対象なし
+function aiPingIndex(opp,amount,canLeader){
+  const foe=side(!opp);let best=null,bs=-Infinity;
+  foe.field.forEach((d,i)=>{if(!d)return;
+    let sc;
+    if(d.shield)sc=aiThreatValue(d,!opp)*0.3; // 盾剥がし
+    else if(amount>=d.hp)sc=aiThreatValue(d,!opp)+2; // 撃破
+    else sc=amount*0.5+(d.guard?1.2:0); // 削り
+    if(sc>bs){bs=sc;best=i;}});
+  if(canLeader){
+    let face=amount*(foe.leaderHP<=8?1.5:foe.leaderHP<=12?1.15:0.95);
+    if(foe.leaderHP<=amount)face=999; // リーサル
+    if(face>bs)return -1;
+  }
+  return best;
+}
+function aiDestroyIndex(opp){
+  const foe=side(!opp);let best=null,bs=-Infinity;
+  foe.field.forEach((d,i)=>{if(!d)return;
+    let sc=aiThreatValue(d,!opp)+(d.shield?1.8:0);
+    if(d.ability==="splitSlime"||d.ability==="lastToken")sc-=1.6; // 死んでも残る
+    if(d.deathToken)sc-=1.2;
+    if(sc>bs){bs=sc;best=i;}});
+  return best;
 }
 function druidChoice(m,opp,drawIt){
   if(drawIt){drawCard(opp);G.message="選択のドルイド：1枚ドロー";}
@@ -1122,7 +1260,9 @@ function cpuBounceIndex(opp,excludeId,level){
     if(s.sick.has(x.id))sc+=2;
     if(["token1","token2","banner","shieldPriest","freezeWitch","fairyTamer",
       "sniperCard","march","gemTech","sweepKnight","queenOrder","corpse",
-      "undeadLord","forgeLord","forgeGod","sanctuary"].includes(x.ability))sc+=4;
+      "undeadLord","forgeLord","forgeGod","sanctuary","pingMonster","pingAny",
+      "destroyMonster","searchBig","familyTokens","fillTokens",
+      "generalAssault","handBuffAll"].includes(x.ability))sc+=4;
     sc-=x.cost*0.5;
     if(lv>=6){
       // 一番賢いAI: 状況で価値が変わる登場時効果は、今の盤面で得なときだけ戻す
@@ -1178,6 +1318,9 @@ function onTurnEndAbilities(opp){
   // 号令バフを戻す
   for(const a of s.field)if(a&&s.buffed.has(a.id))a.attack-=1;
   s.buffed.clear();
+  // 一時攻撃バフ(総攻撃の将軍の+2等)を戻す
+  for(const a of s.field)if(a&&s.tempAtk[a.id])a.attack-=s.tempAtk[a.id];
+  s.tempAtk={};
 }
 /* ================= 戦闘開始 ================= */
 function buildOpponentTemplates(){
@@ -1475,7 +1618,7 @@ function enqueueSummon(id){
   const queuedSummons=G.queue.filter(q=>q.type==="summon")
     .filter(q=>{const c=G.p.hand.find(x=>x.id===q.cardId);return c&&!c.isSpell;}).length;
   if(card.isSpell){
-    if(!G.p.field.some(m=>m)&&!queuedSummons){
+    if(card.ability==="premonition"&&!G.p.field.some(m=>m)&&!queuedSummons){
       G.message="戻す自分のモンスターがいないよ";render();return;}
   }else if(G.p.field.filter(m=>m).length+queuedSummons>=5){
     G.message="場がいっぱいだよ";render();return;}
@@ -1489,6 +1632,12 @@ async function playHandNow(id){
   const card=G.p.hand[idx],cost=effCost(card,false);
   if(cost>G.p.pp){G.message="PPが足りないよ(コスト"+cost+"／PP"+G.p.pp+")";render();return;}
   if(card.isSpell){
+    if(card.ability==="aoe2"||card.ability==="aoe3"){
+      G.p.pp-=cost;G.p.hand.splice(idx,1);onCardPlayed(false);
+      G.message=card.name+"を使った！";SFX.summon();render();
+      resolveAoeSpell(false,card,card.ability==="aoe2"?2:3);
+      render();return;
+    }
     if(!G.p.field.some(m=>m)){G.message="戻す自分のモンスターがいないよ";render();return;}
     G.pending={kind:"premonition",sourceId:card.id,card:card,paidCost:0,isSpell:true};
     G.message=pendingPrompt("premonition");SFX.button();render();return;
@@ -1513,7 +1662,7 @@ function isPendingTarget(index,opp){
   if(!G.pending||G.pending.kind==="druid")return false;
   const m=side(opp).field[index];if(!m)return false;
   const k=G.pending.kind;
-  if(k==="freezeWitch"||k==="weaken")return opp;
+  if(["freezeWitch","weaken","pingMonster","pingAny","destroyMonster"].includes(k))return opp;
   if(opp)return false;
   if(k==="bounce"&&m.id===G.pending.sourceId)return false;
   return true;
@@ -1526,6 +1675,9 @@ function applyPending(index,opp){
   else if(k==="freezeWitch"){m.frozen=true;G.message=m.name+"を凍結！";SFX.freeze();}
   else if(k==="doubleBuff"){m.attack*=2;G.message=m.name+"の攻撃力が2倍になった！";SFX.buff();}
   else if(k==="weaken"){m.hp=1;G.message=m.name+"の体力が1になった";SFX.skill();}
+  else if(k==="pingMonster"||k==="pingAny"){
+    dealPingDamage(false,index,2,pend.card.name);}
+  else if(k==="destroyMonster"){destroyMonsterAt(false,index,pend.card.name);}
   else if(k==="premonition"){
     const spell=pend.card,cost=effCost(spell,false);
     G.p.pp-=cost;
@@ -1570,7 +1722,16 @@ function clickEnemyMonster(index){
   if(G.selected!==null)enqueueAttack(G.selected,{type:"monster",id:m.id});
 }
 function clickEnemyLeader(){
-  if(busyBlock()||G.pending)return;
+  if(busyBlock())return;
+  if(G.pending){
+    if(G.pending.kind==="pingAny"){
+      const pend=G.pending;G.pending=null;
+      damageLeader(true,2);
+      G.message=pend.card.name+"！相手リーダーに2ダメージ";
+      SFX.hit();render();processQueue();
+    }
+    return;
+  }
   if(G.selected!==null)enqueueAttack(G.selected,{type:"leader"});
 }
 function enqueueAttack(attackerId,target){
@@ -1785,6 +1946,12 @@ function aiSummonScore(c,opp){
   else if(c.ability==="march")sc-=22;
   else if(c.ability==="queenOrder")sc-=10;
   else if(c.ability==="undeadLord")sc-=6;
+  else if(c.ability==="aoe2"||c.ability==="aoe3")
+    sc+=side(!opp).field.filter(m=>m).length>=2?26:-30; // 2体以上に当たるとき優先
+  else if(c.ability==="destroyMonster")
+    sc+=side(!opp).field.some(m=>m&&m.cost>=4)?24:-20;
+  else if(c.ability==="pingMonster"||c.ability==="pingAny")sc+=10;
+  else if(c.ability==="generalAssault")sc-=8;
   return sc;
 }
 /* ---- 一番賢いAIの盤面評価 ---- */
@@ -1795,6 +1962,8 @@ function aiMonsterValue(m,opp){
   else if(m.ability==="sergeant")v+=2.6; // 以後の召喚すべて+1/+1
   else if(m.guard)v+=1.6;
   if(m.ability==="undeadLord")v+=1.0;
+  if(m.ability==="doubleStorm")v+=effAtk(m,opp)*0.9; // 2回攻撃分の打点
+  if(m.ability==="splitSlime")v-=1.4; // 死んでも1/1×2が残る
   if(m.shield)v+=1.6;
   if(m.deathToken)v-=1.1;               // 死んでも1/1が残る
   if(m.ability==="lastToken")v-=0.9;
@@ -1808,6 +1977,8 @@ function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
   else if(m.ability==="sergeant")v+=3.2;
   else if(m.guard)v+=1.8;
   if(m.ability==="undeadLord")v+=1.2;
+  if(m.ability==="doubleStorm")v+=effAtk(m,opp)*1.0;
+  if(m.ability==="splitSlime")v-=1.5;
   if(m.deathToken)v-=1.1;
   if(m.ability==="lastToken")v-=0.9;
   if(m.frozen)v-=effAtk(m,opp)*0.7;
@@ -1852,6 +2023,46 @@ function aiCardValue(c,opp,phase){
       break;
     case "guard":v+=1.6;break;
     case "lion":v+=0.4;break;
+    case "pingMonster":{
+      const t=aiPingIndex(opp,2,false);
+      if(t===null)v-=3.4; // 対象なしは温存
+      else{const d=foeField.find(x=>foe.field.indexOf(x)===t);
+        v+=d&&!d.shield&&d.hp<=2?aiThreatValue(d,!opp)*0.8:1.6;}
+      break;}
+    case "pingAny":{
+      const t=aiPingIndex(opp,2,true);
+      v+=t===-1?(foe.leaderHP<=2?30:2.0):2.2;
+      break;}
+    case "destroyMonster":{
+      const t=aiDestroyIndex(opp);
+      if(t===null)v-=4.5;
+      else{const d=foe.field[t];
+        v+=aiThreatValue(d,!opp)*0.85-(d.cost<=2?2.2:0);} // 小物への破壊は温存寄り
+      break;}
+    case "searchBig":
+      v+=s.deck.some(x=>x.cost>=5)?2.6:-0.8;break;
+    case "splitSlime":v+=tokens(2)*0.9;break;
+    case "familyTokens":v+=Math.min(2,Math.max(0,space-1))*2.2;break;
+    case "charge":v+=1.2;break;
+    case "handBuffAll":{
+      const n=s.hand.filter(x=>x.id!==c.id&&!x.isSpell).length;
+      v+=n*1.55-(n===0?3.0:0);break;}
+    case "aoe2":case "aoe3":{
+      const amt=c.ability==="aoe2"?2:3;
+      if(!foeField.length){v-=6;break;} // 空盤面では温存
+      let gain=0;
+      for(const d of foeField)
+        gain+=(!d.shield&&d.hp<=amt)?aiThreatValue(d,!opp)*0.9:amt*0.55;
+      v+=gain-(foeField.length===1?2.4:0); // 1体だけなら温存寄り
+      break;}
+    case "fillTokens":
+      v+=Math.max(0,space-1)*2.5;break;
+    case "generalAssault":{
+      const ready=s.field.filter(m=>m&&canAttackNow(m,opp,false)).length;
+      v+=tokens(3)+(ready+Math.min(3,Math.max(0,space-1)))*1.7
+        -(phase==="post"?1.6:0); // 攻撃前に出すほど+2が効く
+      break;}
+    case "doubleStorm":v+=c.attack*1.5+2.2;break; // 疾走+2回攻撃の即時打点
   }
   if(c.guard&&c.ability!=="totem")v+=0.0; // guardは上で加算済み
   // 温存価値: 状況依存カードを雑に出すより手札に残す方が得な分を引く
@@ -1859,8 +2070,11 @@ function aiCardValue(c,opp,phase){
   return v;
 }
 function aiPlayOrder(c){
-  const order={sergeant:0,fairyTamer:1,sweepKnight:2,token1:3,token2:3,
-    corpse:4,totem:5,queenOrder:7,undeadLord:8,banner:9,march:10,bounce:11};
+  const order={sergeant:0,fairyTamer:1,sweepKnight:2,aoe2:2,aoe3:2,
+    pingMonster:2,pingAny:2,destroyMonster:2,token1:3,token2:3,
+    familyTokens:3,fillTokens:3,corpse:4,totem:5,searchBig:5,
+    handBuffAll:6,generalAssault:6,queenOrder:7,doubleStorm:7,
+    undeadLord:8,banner:9,march:10,bounce:11};
   return order[c.ability]!==undefined?order[c.ability]:6;
 }
 // PP予算内で出すカードの組み合わせを全探索して最善を選ぶ。
@@ -1874,9 +2088,15 @@ function aiSummonPlan(opp,budget,phase){
   const cand=[];
   s.hand.forEach((c,i)=>{
     if(c.isSpell){
-      if(cpuBounceIndex(opp,c.id,6)!==null&&effCost(c,opp)<=budget)
-        cand.push({i,card:c,cost:effCost(c,opp),
-          value:aiCardValue(c,opp,phase)+2.0,bodies:0});
+      if(effCost(c,opp)>budget)return;
+      if(c.ability==="premonition"){
+        if(cpuBounceIndex(opp,c.id,6)!==null)
+          cand.push({i,card:c,cost:effCost(c,opp),
+            value:aiCardValue(c,opp,phase)+2.0,bodies:0});
+      }else{ // 全体ダメージパスペル: 盤面価値で判断(空盤面では出さない)
+        const val=aiCardValue(c,opp,phase);
+        if(val>0)cand.push({i,card:c,cost:effCost(c,opp),value:val,bodies:0});
+      }
       return;
     }
     // 攻撃前は死体集め(まだ死んでいない)と案内人(攻撃前の味方を戻す)を温存し、
@@ -1912,8 +2132,13 @@ async function aiPlayCard(opp,card){
     s.hand.splice(idx,1);s.pp-=effCost(card,opp);onCardPlayed(opp);
     G.message=sideName(opp)+"が"+card.name+"を使った！";SFX.summon();render();
     await sleep(950);
-    const bi=cpuBounceIndex(opp,card.id);
-    if(bi!==null)resolvePremonition(opp,card,bi);
+    if(card.ability==="aoe2"||card.ability==="aoe3")
+      resolveAoeSpell(opp,card,card.ability==="aoe2"?2:3);
+    else{
+      const bi=cpuBounceIndex(opp,card.id);
+      if(bi!==null)resolvePremonition(opp,card,bi);
+      else toDiscard(opp,card);
+    }
     render();await sleep(800);
     return true;
   }
@@ -1946,7 +2171,11 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
   while(G.phase==="enemy"||G.phase==="auto"){
     let best=null,bestScore=-9999;
     s.hand.forEach((c,i)=>{
-      if(c.isSpell){if(cpuBounceIndex(opp,c.id,lv)===null)return;}
+      if(c.isSpell){
+        if(c.ability==="premonition"&&cpuBounceIndex(opp,c.id,lv)===null)return;
+        if((c.ability==="aoe2"||c.ability==="aoe3")&&
+           !side(!opp).field.some(m=>m))return; // 空盤面に全体ダメージは打たない
+      }
       else if(firstEmpty(opp)<0)return;
       const cost=effCost(c,opp);
       if(cost>s.pp-reservePP)return;
@@ -2217,13 +2446,13 @@ function leaveShop(){
    相手デッキと連続対戦する。ライフ3、3回負けるまで何勝できるかを競う。
    相手の体力は第1戦20から1戦ごとに+1(自分は20固定)。
    結果画面では止まり、「次の戦闘へ」ボタンを押すまで次戦に進まない。
-   相手デッキ: 保存デッキと同枚数。展開号令カード13種+敵初期デッキ7種
+   相手デッキ: 保存デッキと同枚数。展開号令カード28種+敵初期デッキ7種
    (守護ゴーレム・掃討の騎士含む)のプールから、マナカーブ
-   1コスト15% / 2コスト25% / 3コスト25% / 4コスト20% / 5コスト10% / 6コスト5%
+   1:13% / 2:23% / 3:23% / 4:18% / 5:10% / 6:6% / 7:4% / 8:3%
    (最大剰余法で枚数化、同名は最大2枚)で生成。初期手札は1・2コスト各1枚以上保証。
    自分の初期手札はAIが自動マリガン(5コスト以上と、低コストが無いときの高コストを戻す)。
    永続アイテムは持ち込まない(デッキのみ)。 */
-const CHALLENGE_CURVE=[0.15,0.25,0.25,0.20,0.10,0.05]; // 1〜6コストの割合
+const CHALLENGE_CURVE=[0.13,0.23,0.23,0.18,0.10,0.06,0.04,0.03]; // 1〜8コストの割合
 function challengePoolTemplates(){
   const arch=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
   return arch.concat(enemyStarterDeckTemplates());
@@ -2235,7 +2464,7 @@ function curveCounts(n){
   const order=raw.map((v,i)=>({i,frac:v-Math.floor(v)}))
     .sort((a,b)=>b.frac-a.frac);
   for(let k=0;rest>0;k=(k+1)%order.length){counts[order[k].i]++;rest--;}
-  return counts; // [1コスト,2,3,4,5,6]
+  return counts; // [1コスト,2,3,4,5,6,7,8]
 }
 function generateChallengeDeck(n){
   const pool=challengePoolTemplates();
@@ -2922,7 +3151,8 @@ function cardHtml(m,opts){
     if(!opp)cls+=" ownField";
   }else if(inHand&&!opp){
     const playable=G.phase==="player"&&!G.pending&&G.p&&cost<=G.p.pp&&
-      (m.isSpell?G.p.field.some(x=>x):firstEmpty(false)>=0);
+      (m.isSpell?(m.ability==="premonition"?G.p.field.some(x=>x):true)
+        :firstEmpty(false)>=0);
     cls+=playable?" playable":" unplayable";
   }
   if(m.guard)cls+=" guard";
@@ -3911,7 +4141,7 @@ function handDragDroppable(card){
   const queuedSummons=G.queue.filter(q=>q.type==="summon")
     .filter(q=>{const c=G.p.hand.find(x=>x.id===q.cardId);return c&&!c.isSpell;}).length;
   if(card.isSpell){
-    if(!G.p.field.some(m=>m)&&!queuedSummons)return false;
+    if(card.ability==="premonition"&&!G.p.field.some(m=>m)&&!queuedSummons)return false;
   }else if(G.p.field.filter(m=>m).length+queuedSummons>=5)return false;
   const reservedPP=(G.animating||G.processingQueue||G.queue.length)
     ?G.queue.filter(q=>q.type==="summon")
