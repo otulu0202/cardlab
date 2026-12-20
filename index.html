@@ -2177,7 +2177,7 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockTicketsV2:true,unlockedCards:[]},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockTicketsV2:true,unlockTicketsV3:true,unlockedCards:[]},
   challengeViewDeck:null,challengeMsg:"",
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
@@ -2970,33 +2970,51 @@ const CHALLENGE_PERKS=[
   {wins:50,kind:"deck",label:"好きなカード1枚"}
 ];
 /* 解放チケットの節目: 特典段階(5の倍数)以外の全ての勝数段階の報酬。
-   初回記録の最大値が1・2・3・4・6・7・8・9…勝に到達するごとに
-   解放チケットを2枚もらえる(50勝で打ち止め・40節目×2で累計最大80枚)。
-   例: 初回記録9勝なら1,2,3,4,6,7,8,9の8節目×2で16枚分。
-   5枚でカード1枚アンロック、ロック16枚を全部解放できる。 */
+   序盤ほど多くもらえる配分(2026-12-20調整):
+     1勝:5枚 / 2勝:4枚 / 3・4・6勝:3枚 /
+     7〜39勝の節目:2枚 / 41〜49勝の節目:1枚
+   1勝だけでカード1枚(5枚)を解放できる。累計は最大80枚のまま
+   (5+4+3×3+2×27+1×8=80)で、ロック16枚を全部解放できる。
+   例: 初回記録9勝なら5+4+3+3+3+2+2+2=24枚分。 */
 const UNLOCK_TICKET_MILESTONES=Array.from({length:50},(_,i)=>i+1)
   .filter(w=>w%5!==0);
+const UNLOCK_TICKET_AWARDS=UNLOCK_TICKET_MILESTONES.map(w=>
+  w===1?5:w===2?4:w<=6?3:w<=39?2:1);
 function unlockTicketMilestonesReached(best){
   return UNLOCK_TICKET_MILESTONES.filter(w=>(best||0)>=w).length;
 }
-const UNLOCK_TICKETS_PER_MILESTONE=2;
+function unlockTicketsForBest(best){
+  // 初回記録の最大値までに到達した節目のチケット累計
+  let sum=0;
+  UNLOCK_TICKET_MILESTONES.forEach((w,i)=>{if((best||0)>=w)sum+=UNLOCK_TICKET_AWARDS[i];});
+  return sum;
+}
+function nextUnlockTicketReward(best){
+  const i=UNLOCK_TICKET_MILESTONES.findIndex(w=>(best||0)<w);
+  if(i<0)return null;
+  const wins=UNLOCK_TICKET_MILESTONES[i];
+  return {wins:wins,tickets:UNLOCK_TICKET_AWARDS[i],remain:wins-(best||0)};
+}
 function syncUnlockTickets(){
-  // 初回記録の最大値で到達済みの節目×2枚のチケットを付与する(累計)。
+  // 初回記録の最大値で到達済みの節目分のチケットを付与する(累計)。
   // 付与済み枚数(unlockTicketsEarned)で二重付与を防ぐ。戻り値は新規付与枚数。
   // 旧仕様(節目ごとに1枚)からの移行: unlockTicketsV2が無い保存データは
   // 付与済み分をもう1倍分追加し(使った分は残数から既に引かれているので
   // 残数+付与済みが正しい残数になる)、付与済み枚数を2倍にする。
+  // 旧配分(節目ごとに2枚)からの移行(unlockTicketsV3が無い保存データ):
+  // 新配分の累計は全ての勝数で旧配分以上なので、不足分だけを残数に
+  // 補えばよい。使った分は残数から引かれたまま、二重付与も減額もない。
   const cd=G.challengeData;
   let migrated=false;
   if(!cd.unlockTicketsV2){
     const oldEarned=cd.unlockTicketsEarned||0;
     cd.unlockTickets=(cd.unlockTickets||0)+oldEarned;
-    cd.unlockTicketsEarned=oldEarned*UNLOCK_TICKETS_PER_MILESTONE;
+    cd.unlockTicketsEarned=oldEarned*2;
     cd.unlockTicketsV2=true;
     migrated=true;
   }
-  const target=unlockTicketMilestonesReached(challengePerkBest())
-    *UNLOCK_TICKETS_PER_MILESTONE;
+  if(!cd.unlockTicketsV3){cd.unlockTicketsV3=true;migrated=true;}
+  const target=unlockTicketsForBest(challengePerkBest());
   const earned=cd.unlockTicketsEarned||0;
   if(target<=earned){if(migrated)saveChallengeData();return 0;}
   cd.unlockTickets=(cd.unlockTickets||0)+(target-earned);
@@ -3098,10 +3116,17 @@ function challengeNextRewardHtml(){
   if(perks.unlocked.length)
     h+='<span class="chip">'+px("gift")+" "+challengePerkSummary(perks)+"</span>";
   h+="</div>";
-  h+=perks.next
-    ?'<div class="nextReward">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
-      +'　<span class="remain">あと'+perks.next.remain+"勝</span></div>"
-    :'<div class="nextReward">'+px("party")+' 報酬コンプリート</div>';
+  // 次の1つは、特典(5の倍数)と解放チケット(それ以外の節目)の近い方
+  const nextTicket=nextUnlockTicketReward(pb);
+  if(nextTicket&&(!perks.next||nextTicket.wins<perks.next.wins))
+    h+='<div class="nextReward">'+px("gift")+' 次：'+nextTicket.wins+"勝で "
+      +px("ticketGold")+"解放チケット"+nextTicket.tickets+"枚"
+      +'　<span class="remain">あと'+nextTicket.remain+"勝</span></div>";
+  else if(perks.next)
+    h+='<div class="nextReward">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
+      +'　<span class="remain">あと'+perks.next.remain+"勝</span></div>";
+  else
+    h+='<div class="nextReward">'+px("party")+' 報酬コンプリート</div>';
   return h;
 }
 function startRun(){
@@ -3241,6 +3266,7 @@ function loadChallengeData(){
       unlockTicketsEarned:(typeof d.unlockTicketsEarned==="number"&&d.unlockTicketsEarned>=0)
         ?Math.floor(d.unlockTicketsEarned):0,
       unlockTicketsV2:!!d.unlockTicketsV2,
+      unlockTicketsV3:!!d.unlockTicketsV3,
       unlockedCards:Array.isArray(d.unlockedCards)
         ?[...new Set(d.unlockedCards.filter(n=>LOCKED_CARDS.includes(n)))]:[]
     };
