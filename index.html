@@ -242,6 +242,18 @@
   .vsRecordRow .vrScore{margin-left:auto;font-weight:bold;color:#ffd76a;white-space:nowrap}
   button.selDeck{outline:3px solid #ffd76a;background:#2e7d32}
   details.hint summary{cursor:pointer;color:#aab}
+  /* キーワード(固有名詞): シャドバ式に色付きでタップ可能。タップで能力詳細 */
+  .kw{color:#0d47a1;font-weight:bold;text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer;padding:0 1px;border-radius:3px}
+  .kw:active{background:rgba(13,71,161,.18)}
+  .dText .kw,.hint .kw{color:#82b1ff}
+  #kwPopup{position:fixed;inset:0;background:rgba(2,4,14,.72);display:flex;align-items:center;justify-content:center;z-index:90;padding:20px}
+  #kwPopup[hidden]{display:none}
+  .kwPanel{position:relative;background:linear-gradient(170deg,#232c52,#141b38);border:2px solid #8d9fd6;border-radius:18px;max-width:420px;width:100%;padding:26px 26px 22px;text-align:center;box-shadow:0 14px 50px #000}
+  .kwPanel .kwHead{font-size:13px;color:#aab;letter-spacing:3px;margin-bottom:8px}
+  .kwPanel .kwName{font-size:26px;font-weight:bold;color:#ffd54f;margin-bottom:12px}
+  .kwPanel .kwDesc{font-size:16px;line-height:1.7;color:#eef;margin-bottom:20px}
+  .kwPanel .kwCloseX{position:absolute;top:8px;right:10px;background:none;color:#ccd;font-size:22px;padding:4px 10px}
+  .kwPanel .kwCloseBtn{background:#3a5bd9;font-size:16px;padding:12px 44px;border-radius:999px}
 
   /* スマホ幅（iPhone等 〜430px想定）: 横スクロールなしでタップ操作 */
   @media (max-width:640px){
@@ -339,6 +351,7 @@
 <div id="fxLayer"></div>
 <div id="app"></div>
 <div id="deckViewer" hidden onclick="if(event.target===this)closeDeckViewer()"></div>
+<div id="kwPopup" hidden onclick="if(event.target===this)closeKeyword()"></div>
 <script>
 "use strict";
 /* ================= データ ================= */
@@ -829,7 +842,7 @@ async function summonPresentation(card,opp){
   el.className="presentCard"+(opp?" enemy":"");
   el.innerHTML='<div class="pCost">'+card.cost+'</div><div class="pEmoji">'+card.emoji+
     '</div><div class="pName">'+esc(card.name)+'</div>'+
-    (card.text?'<div class="pText">'+esc(card.text)+"</div>":"")+
+    (card.text?'<div class="pText">'+keywordHtml(card.text)+"</div>":"")+
     (card.isSpell?"":'<div class="pStats">⚔'+card.attack+"　♥"+card.hp+"</div>");
   layer.appendChild(el);SFX.present();
   await sleep(opp?1050:640);
@@ -1724,19 +1737,22 @@ function finalizeFirstRecord(){
 function unlockCard(name){
   // ショップ(無料・通常どちらでも)で解放チケット5枚と交換して1枚アンロック。
   // 無料ショップで解放しても「1つだけ無料」の権利は消費しない(別通貨のため)。
-  if(G.screen!=="shop"&&G.screen!=="freeshop")return;
-  const sh=G.shop;if(!sh)return;
+  if(G.screen!=="shop"&&G.screen!=="freeshop"&&G.screen!=="ticketshop")return;
+  const sh=G.shop;
+  if(G.screen!=="ticketshop"&&!sh)return;
   if(!isCardLocked(name))return;
   if(unlockTickets()<UNLOCK_TICKET_COST){
-    sh.msg="🎟️ "+unlockTickets()+"／"+UNLOCK_TICKET_COST+"枚";
+    if(sh)sh.msg="🎟️ "+unlockTickets()+"／"+UNLOCK_TICKET_COST+"枚";
+    else G.ticketShopMsg="🎟️ "+unlockTickets()+"／"+UNLOCK_TICKET_COST+"枚";
     SFX.button();render();return;
   }
   G.challengeData.unlockTickets=unlockTickets()-UNLOCK_TICKET_COST;
   if(!G.challengeData.unlockedCards)G.challengeData.unlockedCards=[];
   G.challengeData.unlockedCards.push(name);
   saveChallengeData();
-  sh.msg="🔓 "+name+"　🎟️残り"+unlockTickets()+"枚";
-  SFX.win();saveGame();render();
+  const msg="🔓 "+name+"　🎟️残り"+unlockTickets()+"枚";
+  if(sh)sh.msg=msg;else G.ticketShopMsg=msg;
+  SFX.win();if(G.screen!=="ticketshop")saveGame();render();
 }
 function unlockShopHtml(){
   // ショップ内のカード解放コーナー(数字とボタンだけ)
@@ -3530,6 +3546,49 @@ function resetVsRecords(){
 
 /* ================= 描画 ================= */
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+/* キーワード(固有名詞)の能力詳細: カードテキスト中の該当語だけ色付きで
+   タップ可能にし、タップで説明ポップアップを開く(シャドバ式)。
+   キーワードタップは召喚・攻撃・選択の操作と競合させない。 */
+const KEYWORD_INFO={
+  "守護":"相手は、このモンスターを優先して攻撃しなければならない。",
+  "疾走":"場に出たターンから、モンスターとリーダーのどちらにも攻撃できる。",
+  "突進":"場に出たターンからモンスターに攻撃できる。リーダーには攻撃できない。",
+  "聖なる盾":"受けるダメージを1回だけ無効にする。",
+  "聖盾":"受けるダメージを1回だけ無効にする。",
+  "号令":"リーダースキル。2PPで、味方全体の攻撃力をそのターン+1する。",
+  "2回攻撃":"1ターンに2回まで攻撃できる。",
+  "攻撃不可":"攻撃できない。",
+  "凍結":"次のターン、攻撃できない。",
+  "召喚酔い":"場に出たターンは攻撃できない。次のターンから攻撃できる。",
+  "フェアリー":"1コスト1/1のモンスター。",
+  "マリガン":"戦闘開始時、手札のカードを選んで引き直せる。",
+  "リロール":"提示されたカードを全部引き直す。",
+  "解放チケット":"5枚で、ロック中のカードを1枚アンロックできる。"
+};
+const KEYWORD_NAMES=Object.keys(KEYWORD_INFO).sort((a,b)=>b.length-a.length);
+function keywordHtml(text){
+  let h=esc(text||"");
+  for(const kw of KEYWORD_NAMES){
+    h=h.split(kw).join('<span class="kw" onclick="showKeyword(\''+kw+'\');event.stopPropagation()">'+kw+"</span>");
+  }
+  return h;
+}
+function showKeyword(kw){
+  const el=document.getElementById("kwPopup");
+  if(!el||!KEYWORD_INFO[kw])return;
+  el.innerHTML='<div class="kwPanel" role="dialog" aria-modal="true">'
+    +'<button class="kwCloseX" onclick="closeKeyword()" aria-label="閉じる">×</button>'
+    +'<div class="kwHead">能力詳細</div>'
+    +'<div class="kwName">'+esc(kw)+"</div>"
+    +'<div class="kwDesc">'+esc(KEYWORD_INFO[kw])+"</div>"
+    +'<button class="kwCloseBtn" onclick="closeKeyword()">閉じる</button></div>';
+  el.hidden=false;
+  SFX.button();
+}
+function closeKeyword(){
+  const el=document.getElementById("kwPopup");
+  if(el){el.hidden=true;el.innerHTML="";}
+}
 function floatsHtml(key){return G.floats.filter(f=>f.key===key)
   .map(f=>'<div class="floatNum'+(f.heal?" heal":"")+'">'+esc(f.text)+"</div>").join("");}
 function cardHtml(m,opts){
@@ -3570,7 +3629,7 @@ function cardHtml(m,opts){
   else if(!inHand&&!preview&&(s.attacksUsed[m.id]||0)>=maxAttacks(m,opp))stateBadge='<div class="stateBadge doneBadge">✓<span class="sbText"> 攻撃済み</span></div>';
   if(!inHand&&!preview&&s.rushOnly.has(m.id)&&canAttackNow(m,opp,false))badges+="🏃";
   if(m.ability==="bell"&&!inHand&&!preview)badges+="⏳"+m.counter;
-  const guardBadge=m.guard?'<div class="guardBadge">🧱<span class="sbText"> 守護</span></div>':"";
+  const guardBadge=m.guard?'<div class="guardBadge">🧱<span class="sbText kw" style="color:#ffe082" onclick="showKeyword(\'守護\');event.stopPropagation()"> 守護</span></div>':"";
   const deathBadge=(!inHand&&!preview&&m.deathToken)?'<div class="deathBadge">💀死亡時1/1</div>':"";
   const qn=queuedCount(m.id);
   if(qn>0)badges+="⏩"+qn;
@@ -3581,7 +3640,7 @@ function cardHtml(m,opts){
     +(badges?'<div class="badges">'+badges+"</div>":"")+stateBadge+guardBadge+deathBadge
     +'<div class="emoji">'+m.emoji+"</div>"
     +'<div class="name">'+esc(m.name)+"</div>"
-    +(m.text?'<div class="text">'+esc(m.text)+"</div>":"")
+    +(m.text?'<div class="text">'+keywordHtml(m.text)+"</div>":"")
     +(m.isSpell?"":'<div class="atk">'+atk+'</div><div class="hpv'+(!preview&&!inHand&&m.hp<m.maxHP?" hurt":"")+'">'+Math.max(0,m.hp)+"</div>")
     +(opts.floatKey?floatsHtml(opts.floatKey):"")
     +"</div>";
@@ -3775,6 +3834,7 @@ function startHtml(){
       :'<div style="margin-top:14px"><button class="sub" disabled>🔒 チャレンジ</button></div>')
     // デッキコード対戦だけは最初から開いている(友達がURLを開いてすぐ対戦できる入口)
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">⚔️ デッキコード対戦</button></div>'
+    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#b8860b" onclick="openTicketShop()">🛒 ショップ 🎟️'+unlockTickets()+'枚</button></div>'
     +'<div style="margin-top:14px">'+deckButtonHtml("🃏 デッキ")
     +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
     +"</div></div>";
@@ -3819,7 +3879,6 @@ function challengeHtml(){
   }else{
     h+='<div class="statChips"><span class="chip">保存デッキ 0</span></div>';
   }
-  h+=versusHtml();
   h+='<div style="margin-top:16px"><button class="sub" onclick="backToStart()">🏠 タイトル</button>'
     +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
     +"</div></div>";
@@ -3833,9 +3892,25 @@ function versusScreenHtml(){
     +"</div></div>";
   return h;
 }
+function openTicketShop(){
+  SFX.button();
+  stopChallenge();
+  G.mode="run";G.ch=null;G.ticketShopMsg="";
+  G.screen="ticketshop";G.phase="ticketshop";
+  render();
+}
+function ticketShopHtml(){
+  let h='<div class="overlay"><div class="panel"><h1>🛒 ショップ</h1>'
+    +(G.ticketShopMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.ticketShopMsg)+"</p>":"")
+    +unlockShopHtml()
+    +'<div style="margin-top:16px"><button class="sub" onclick="backToStart()">🏠 タイトル</button>'
+    +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
+    +"</div></div>";
+  return h;
+}
 function versusHtml(){
   const cd=G.challengeData;
-  let h=(G.screen==="versus"?"":"<h2>⚔️ デッキコード対戦</h2>")
+  let h="" 
     +(G.vsMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.vsMsg)+"</p>":"")
     +'<div style="margin:12px 0"><input id="vsCodeInput" class="codeInput" '
     +'placeholder="相手のコード(CL1-…)" '
@@ -4277,7 +4352,7 @@ function deckSectionHtml(section){
       +'<div class="dName">'+esc(t.emoji||"")+" "+esc(t.name)
       +(row.count>1?' <span class="dCount">×'+row.count+"</span>":"")+"</div>"
       +'<div class="dStats">'+(t.isSpell?"スペル":"⚔"+t.attack+" / ♥"+t.hp)+"</div>"
-      +'<div class="dText">'+esc(t.text||"能力なし")
+      +'<div class="dText">'+(t.text?keywordHtml(t.text):"能力なし")
 +"</div>"
       +'<div class="dMeta"><span class="rarity '+rarityOfName(t.name)+'">'
       +esc(meta)+"</span></div></div>";
@@ -4392,6 +4467,7 @@ function render(){
   if(G.screen==="start"){morphApp(startHtml());refreshAttackArrow();return;}
   if(G.screen==="challenge"){morphApp(challengeHtml());refreshAttackArrow();return;}
   if(G.screen==="versus"){morphApp(versusScreenHtml());refreshAttackArrow();return;}
+  if(G.screen==="ticketshop"){morphApp(ticketShopHtml());refreshAttackArrow();return;}
   if(G.screen==="freeshop"){morphApp(freeShopHtml());refreshAttackArrow();return;}
   if(G.screen==="deckpick"){morphApp(deckPickHtml());refreshAttackArrow();return;}
   if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
@@ -4553,6 +4629,7 @@ function clearDragHighlights(){
 }
 document.addEventListener("pointerdown",ev=>{
   if(ev.button!==undefined&&ev.button!==0)return;
+  if(ev.target.closest&&ev.target.closest(".kw"))return; // キーワードは説明だけ
   if(dragAtk||dragHand)return; // マルチタッチで状態を上書きしてゴーストを孤児化させない
   if(busyBlock()||G.pending)return;
   const el=ev.target.closest?ev.target.closest('[data-field^="p"]'):null;
@@ -4658,6 +4735,7 @@ function refreshHandDragVisuals(){
 }
 document.addEventListener("pointerdown",ev=>{
   if(ev.button!==undefined&&ev.button!==0)return;
+  if(ev.target.closest&&ev.target.closest(".kw"))return; // キーワードは説明だけ
   if(dragAtk||dragHand)return; // マルチタッチで状態を上書きしてゴーストを孤児化させない
   if(busyBlock()||G.pending)return;
   const el=ev.target.closest?ev.target.closest("#hand .card"):null;
@@ -4730,7 +4808,9 @@ document.addEventListener("click",ev=>{
 },true);
 document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"){
-    if(G.deckViewerOpen)closeDeckViewer();
+    const kwEl=document.getElementById("kwPopup");
+    if(kwEl&&!kwEl.hidden)closeKeyword();
+    else if(G.deckViewerOpen)closeDeckViewer();
     else if(G.pending)cancelPending();
     else if(G.selected!==null){G.selected=null;render();}
   }
