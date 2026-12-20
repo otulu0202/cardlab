@@ -1325,6 +1325,66 @@ body.popupDockBattle .cardDetailPanel,body.popupDockOverlay .cardDetailPanel{
 #kwPopup{background:rgba(2,4,14,.5)}
 .kwPanel{background:linear-gradient(180deg,rgba(35,44,82,.92),rgba(20,27,56,.92))}
 </style>
+<style id="shop-compact-fix">
+/* ショップのカードをマリガン並みにコンパクトに(2026-12-20):
+   無料・通常・解放ショップだけに効かせる(.shopPanel)。
+   スマホでは4枚横並びで一覧性を上げ、名前・コスト・スタッツ・絵は
+   読める大きさを保つ。タップでポップアップ・購入操作は従来通り。 */
+.shopPanel .shopCards{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));
+  gap:8px;margin:10px 0}
+.shopPanel .shopSlot{padding:7px 5px;gap:5px;min-width:0}
+.shopPanel .shopSlot .card.pickCard{width:min(104px,100%);aspect-ratio:5/7;
+  min-height:0;padding:20px 3px 16px}
+.shopPanel .shopSlot .card .name{left:26px;font-size:10px}
+.shopPanel .shopSlot .card .emoji .pxArt{width:52px;height:52px}
+.shopPanel .shopSlot .card .cost,.shopPanel .shopSlot .card .atk,
+.shopPanel .shopSlot .card .hpv{width:26px;height:26px;font-size:15px}
+.shopPanel .shopSlot .priceBtn,.shopPanel .shopSlot button.sub{
+  width:100%;font-size:12.5px;padding:7px 4px;line-height:1.3}
+.shopPanel .saleTag{display:block;font-size:10.5px}
+/* アイテムも同じ密度に。説明は短く、詳しくはタップのポップアップで */
+.shopPanel .shopSlot .pxBig{width:34px;height:34px}
+.shopPanel .itemName{font-size:13px;font-weight:bold;line-height:1.3}
+.shopPanel .itemDesc{font-size:11px;line-height:1.4;margin:0}
+.shopPanel .itemNote{font-size:13px;padding:5px 4px}
+.shopPanel .shopItem{max-width:460px;margin:8px auto;padding:10px 12px}
+.shopPanel .shopItem .itemName{font-size:16px}
+.shopPanel .shopItem .itemDesc{font-size:12.5px;margin:5px 0}
+.shopPanel .shopItem .priceBtn,.shopPanel .shopItem button.sub{
+  font-size:13px;padding:7px 18px}
+.shopPanel .deckList .card.pickCard{width:92px;aspect-ratio:5/7;min-height:0}
+.shopPanel .deckList .card .emoji .pxArt{width:46px;height:46px}
+@media (max-width:640px){
+  .shopPanel .shopCards{grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;margin:8px 0}
+  .shopPanel .shopSlot{padding:5px 3px;gap:4px}
+  .shopPanel .shopSlot .card.pickCard{width:100%;padding:18px 2px 14px}
+  .shopPanel .shopSlot .card .name{left:22px;right:2px;top:3px;font-size:8.5px}
+  .shopPanel .shopSlot .card .emoji .pxArt{width:42px;height:42px}
+  .shopPanel .shopSlot .card .cost,.shopPanel .shopSlot .card .atk,
+  .shopPanel .shopSlot .card .hpv{width:21px;height:21px;font-size:12px}
+  .shopPanel .shopSlot .card .cost{top:-5px;left:-3px}
+  .shopPanel .shopSlot .card .atk{left:-3px;bottom:-5px}
+  .shopPanel .shopSlot .card .hpv{right:-3px;bottom:-5px}
+  .shopPanel .shopSlot .card .guardBadge{top:18px;padding:0 2px}
+  .shopPanel .shopSlot .card .guardBadge .pxIcon{width:12px;height:12px}
+  .shopPanel .shopSlot .card .badges{top:18px}
+  .shopPanel .shopSlot .card .badges .pxIcon{width:12px;height:12px}
+  .shopPanel .shopSlot .priceBtn,.shopPanel .shopSlot button.sub{
+    font-size:10.5px;padding:6px 2px}
+  .shopPanel .saleTag{font-size:9px}
+  .shopPanel .shopSlot .pxBig{width:30px;height:30px}
+  .shopPanel .itemName{font-size:11px}
+  .shopPanel .itemDesc{font-size:9.5px;line-height:1.35}
+  .shopPanel .itemNote{font-size:12px;padding:4px 2px}
+  .shopPanel .shopItem{padding:8px 10px}
+  .shopPanel .shopItem .itemName{font-size:15px}
+  .shopPanel .deckList{gap:6px}
+  .shopPanel .deckList .card.pickCard{width:calc(25% - 5px);padding:18px 2px 14px}
+  .shopPanel .deckList .card .name{left:22px;font-size:8.5px}
+  .shopPanel .deckList .card .emoji .pxArt{width:42px;height:42px}
+}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -5263,7 +5323,7 @@ function openTicketShop(){
   render();
 }
 function ticketShopHtml(){
-  let h='<div class="overlay"><div class="panel"><h1>'+px("cart","pxMid")+' ショップ</h1>'
+  let h='<div class="overlay"><div class="panel shopPanel"><h1>'+px("cart","pxMid")+' ショップ</h1>'
     +(G.ticketShopMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.ticketShopMsg)+"</p>":"")
     +unlockShopHtml()
     +'<div style="margin-top:16px"><button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button>'
@@ -5448,7 +5508,7 @@ function deckPickHtml(){
 }
 function freeShopHtml(){
   const sh=G.shop;
-  let h='<div class="overlay"><div class="panel" style="max-width:980px">'
+  let h='<div class="overlay"><div class="panel shopPanel" style="max-width:980px">'
     +"<h1>"+px("gift","pxMid")+" 無料ショップ</h1>"
     +'<div class="statChips"><span class="chip">'+px("gift")+' 1つだけ無料</span>'
     +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span>'
@@ -5479,8 +5539,8 @@ function freeShopHtml(){
       action:()=>pickFreeItem(it.id),actionDisabled:hasItem(it.id)});
     h+='<div class="shopSlot itemTap" onclick="showCardDetail(\''+itToken+'\')">'
       +'<div>'+px(it.icon,"pxBig")+"</div>"
-      +'<div style="font-size:17px;font-weight:bold">'+esc(it.name)+"</div>"
-      +"<p>"+esc(it.desc)+"</p>"
+      +'<div class="itemName">'+esc(it.name)+"</div>"
+      +'<p class="itemDesc">'+esc(it.desc)+"</p>"
       +(hasItem(it.id)
         ?'<button class="sub" disabled>所持済み</button>'
         :'<button class="priceBtn" onclick="event.stopPropagation();pickFreeItem(\''+it.id+'\')">無料</button>')
@@ -5514,7 +5574,7 @@ function freeShopHtml(){
 }
 function shopHtml(){
   const sh=G.shop;if(!sh)return "";
-  let h='<div class="overlay"><div class="panel" style="max-width:980px">'
+  let h='<div class="overlay"><div class="panel shopPanel" style="max-width:980px">'
     +"<h1>"+px("cart","pxMid")+" ショップ</h1>"
     +'<div class="statChips"><span class="chip">'+goldHtml()+'</span>'
     +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span></div>'
@@ -5550,8 +5610,8 @@ function shopHtml(){
       action:()=>buyShopItem(),
       actionDisabled:sh.itemSold||G.gold<sh.itemPrice});
     h+='<div class="shopItem itemTap" onclick="showCardDetail(\''+itToken+'\')">'
-      +'<div style="font-size:20px;font-weight:bold">'
-      +px(it.icon,"pxMid")+" "+esc(it.name)+"</div><p>"+esc(it.desc)+"</p>"
+      +'<div class="itemName">'
+      +px(it.icon,"pxMid")+" "+esc(it.name)+'</div><p class="itemDesc">'+esc(it.desc)+"</p>"
       +(it.bias?'<p class="itemNote">カードの出現傾向が変わるよ</p>':"")
       +(sh.itemSold?'<button class="sub" disabled>購入済み</button>'
         :'<button class="priceBtn" onclick="event.stopPropagation();buyShopItem()"'
