@@ -176,7 +176,7 @@
   .deckRow .dText{color:#ccd;font-size:13px;line-height:1.45}
   .deckRow .dMeta{text-align:right;white-space:nowrap}
   .deckCloseBtn{background:#2e7d32;font-size:16px;padding:11px 24px}
-  #pendingBar,#enhanceBar{display:none;background:rgba(120,60,0,.75);border:2px solid #ffa726;border-radius:14px;padding:10px 16px;margin:8px 0;align-items:center;gap:14px;flex-wrap:wrap;font-size:16px;font-weight:bold}
+  #pendingBar{display:none;background:rgba(120,60,0,.75);border:2px solid #ffa726;border-radius:14px;padding:10px 16px;margin:8px 0;align-items:center;gap:14px;flex-wrap:wrap;font-size:16px;font-weight:bold}
   /* width/height必須: SVGは置換要素なので inset:0 だけでは既定の300x150に
      クリップされ、矢印が画面の大部分で見えなくなる */
   #arrowSvg{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:40;display:none}
@@ -315,7 +315,7 @@
     .deckList{gap:6px}
     .deckList .card{width:calc(33.333% - 4px);min-height:118px}
     .deckList .card .text{font-size:8.5px}
-    #pendingBar,#enhanceBar{font-size:14px;padding:8px 10px}
+    #pendingBar{font-size:14px;padding:8px 10px}
     #deckViewer{padding:8px;align-items:flex-start}
     .deckPanel{padding:16px 12px;max-height:96vh;border-radius:16px}
     .deckPanelHead h1{font-size:22px}
@@ -349,8 +349,8 @@ const POOL=[
 ["死体集め","⚰️",4,3,3,"corpse","登場時、このターン死んだ味方の数だけ1/1召喚"],
 ["水晶の獅子","🦁",6,3,4,"lion","味方の数だけコスト-1"],
 ["総進軍","🥁",5,3,4,"march","登場時、味方全体+1/+1"],
-["不死の軍団長","🧟",5,2,3,"undeadLord","登場時、味方全体に「死亡時、1/1を1体召喚」を付与",0,8,1,2,"+1/+2、1/1を2体召喚(出した1/1にも付与)"],
-["女王の号令","👑",5,4,4,"queenOrder","登場時1/1を1体召喚",0,9,1,1,"1/1を3体召喚し+1/+1と疾走、他の味方全体+1/+1"],
+["不死の軍団長","🧟",5,2,3,"undeadLord","登場時、味方全体に「死亡時、1/1を1体召喚」を付与"],
+["女王の号令","👑",5,2,2,"queenOrder","疾走。登場時、1/3守護を1体召喚"],
 ["妖精使い","🧚‍♂️",1,1,1,"fairyTamer","登場時、フェアリー(1コスト1/1)2枚を手札に加える"],
 ["聖盾の騎士","🛡️",3,3,2,"shieldKnight","聖なる盾"],
 ["盾授けの僧侶","🙏",3,2,3,"shieldPriest","登場時、味方1体に聖なる盾"],
@@ -361,9 +361,9 @@ const POOL=[
 ["盾の守護者","🧿",4,2,5,"shieldGuardian","聖なる盾を持つ味方+2攻撃"],
 ["氷の女王の使者","🧊",5,4,5,"freezeAll","登場時、相手全体を凍結"],
 ["血の聖騎士","🩸",5,5,4,"bloodPaladin","リーダー体力10以下で疾走と聖なる盾"],
-["聖域の守り手","⛪",5,3,4,"sanctuary","登場時、他の味方全体に聖なる盾",0,7,1,2,"味方全体に聖なる盾と+1/+1"],
-["不屈の聖者","😇",5,4,4,"saint","聖なる盾。死亡時、聖なる盾を持って復活(1回)",0,8,1,2,"+1/+2、復活時味方全体に聖なる盾"],
-["復讐の聖女王","👑",5,4,4,"holyQueen","聖なる盾",0,10,3,3,"+3/+3と疾走。体力10以下なら味方全体に聖なる盾と+2/+2"],
+["聖域の守り手","⛪",5,3,4,"sanctuary","登場時、他の味方全体に聖なる盾"],
+["不屈の聖者","😇",5,4,4,"saint","聖なる盾。死亡時、聖なる盾を持って復活(1回)"],
+["復讐の聖女王","👑",5,4,4,"holyQueen","聖なる盾"],
 ["密輸人の走り","🎒",2,1,2,"smuggler","登場時、手札全体+1/+0"],
 ["仕立屋","🧵",3,2,3,"tailor","登場時、手札のランダム1枚+2/+2"],
 ["温める卵","🥚",3,0,4,"egg","手札にある間、カードを使うたび+1/+1"],
@@ -373,9 +373,9 @@ const POOL=[
 ["輝石の技師","💎",5,4,4,"gemTech","登場時、手札全体+1/+1"],
 ["スペルブーストの魔女","🔮",5,3,4,"spellboost","手札にある間、カードを使うたびコスト-1"],
 ["継承の剣士","🗡️",4,4,3,"inherit","死亡時、手札のランダム1枚+2/+2"],
-["大鍛冶場の主","🏭",5,4,4,"forgeLord","登場時、手札全体+1/+1",0,8,1,1,"手札全体+2/+2"],
-["手札の巨人","🃏",5,4,5,"handGiant","手札の枚数だけコスト-1",0,8,2,2,"+2/+2、手札全体+1/+1"],
-["万物の鍛冶神","⚒️",5,4,4,"forgeGod","登場時、手札全体+1/+1とコスト-1",0,10,2,2,"手札全体+3/+3とコスト-2"],
+["大鍛冶場の主","🏭",5,4,4,"forgeLord","登場時、手札全体+1/+1"],
+["手札の巨人","🃏",5,4,5,"handGiant","手札の枚数だけコスト-1"],
+["万物の鍛冶神","⚒️",5,4,4,"forgeGod","登場時、手札全体+1/+1とコスト-1"],
 ["虫の知らせ","🦋",1,0,0,"premonition","自分のモンスター1体を手札に戻し、相手のランダムなモンスター1体に2ダメージ",1],
 ["疾風の狼","🐺",3,3,2,"storm","疾走"],
 ["突撃兵","🐗",4,4,3,"charge","突進"],
@@ -386,9 +386,9 @@ const POOL=[
 ["倍化の祝福者","✨",4,2,3,"doubleBuff","登場時、味方1体の攻撃力を2倍"],
 ["弱体の呪術師","☠️",4,3,3,"weaken","登場時、相手1体の体力を1にする"],
 ["復讐の疾走者","🏃",5,4,4,"revengeStorm","疾走。リーダー体力10以下で+3攻撃"],
-["全体疾走の指揮官","📯",5,3,4,"stormCommander","疾走",0,8,1,1,"味方全体に疾走"],
-["覚醒の古龍","🐲",5,4,4,"ancientDragon","疾走",0,9,2,2,"登場時、相手全体に3ダメージ"],
-["終焉の疾走竜","☄️",5,5,4,"finalDragon","疾走。登場時、相手リーダーに2ダメージ",0,10,3,4,"登場時、相手リーダーに5ダメージ"]
+["全体疾走の指揮官","📯",5,3,4,"stormCommander","疾走"],
+["覚醒の古龍","🐲",5,4,4,"ancientDragon","疾走"],
+["終焉の疾走竜","☄️",5,5,4,"finalDragon","疾走。登場時、相手リーダーに2ダメージ"]
 ];
 const STARTER=[
 ["ちびモンスター","👾",1,1,2],["森の妖精","🧚",1,1,2],["小さな狼","🐺",1,1,2],
@@ -427,7 +427,7 @@ const BOSS_HP={3:20,6:22,9:24};
    プール50枚は4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
    手札強化13=12+虫の知らせ / 疾走バースト12)。連携連撃型は削除済み。
    系統内は ノーマル5・レア4・エピック2・レジェンド1。追加2枚はレア。
-   カードは原則5コスト以下(水晶の獅子のみ6コスト)。旧6コスト以上はエンハンス(7〜10)で強化版になる。
+   カードは原則5コスト以下(水晶の獅子のみ6コスト)。
    出現プール(報酬・ショップ・変化・敵置換・ボス完成形)は展開号令のみ。
    他系統のカードデータは旧セーブのデッキ互換のために残してある。 */
 const ARCH_NAMES=["展開号令","聖盾騎士","手札強化","疾走バースト"];
@@ -481,7 +481,7 @@ const ITEMS=[
 ];
 function itemById(id){return ITEMS.find(x=>x.id===id);}
 function hasItem(id){return G.items.includes(id);}
-function tmplFromRow(r){return{name:r[0],emoji:r[1],cost:r[2],attack:r[3],hp:r[4],ability:r[5]||"",text:r[6]||"",isSpell:!!r[7],enhanceCost:r[8]||0,enhanceAtk:r[9]||0,enhanceHp:r[10]||0,enhanceText:r[11]||""};}
+function tmplFromRow(r){return{name:r[0],emoji:r[1],cost:r[2],attack:r[3],hp:r[4],ability:r[5]||"",text:r[6]||"",isSpell:!!r[7]};}
 function poolByName(n){const r=POOL.find(x=>x[0]===n);return tmplFromRow(r);}
 function vanilla(c,a,h){return{name:"バニラ",emoji:"🐾",cost:c,attack:a,hp:h,ability:"",text:"",isSpell:false};}
 function completedDeckTemplates(){
@@ -737,7 +737,7 @@ const G={
   myDeck:[],oppDeckLabel:"",
   phase:"player",message:"",animating:false,
   p:null,e:null, // side state
-  pending:null,selected:null,enhanceChoice:null,
+  pending:null,selected:null,
   queue:[],processingQueue:false,anim:null,floats:[],summonedId:null,
   rewardChoices:[],won:false,turnCount:1,savedRun:null,
   gold:0,items:[],shop:null,lastGoldGain:0,itemFirstSummonUsed:false,
@@ -780,8 +780,6 @@ function sideName(opp){
 }
 function makeCard(t){return{id:nextID++,name:t.name,emoji:t.emoji,cost:t.cost,attack:t.attack,
   hp:t.hp,maxHP:t.hp,ability:t.ability||"",text:t.text||"",isSpell:!!t.isSpell,
-  enhanceCost:t.enhanceCost||0,enhanceAtk:t.enhanceAtk||0,enhanceHp:t.enhanceHp||0,
-  enhanceText:t.enhanceText||"",enhanced:false,
   shield:defaultShield(t.ability),guard:defaultGuard(t.ability),deathToken:false,frozen:false,revived:false,appliedOnce:false,counter:0,
   inDeck:false,baseTmpl:cloneTmpl(t)};}
 function toDiscard(opp,card){if(card&&card.inDeck)side(opp).discard.push(card);}
@@ -795,13 +793,13 @@ function isLegalAttackTarget(opp,target){
   const d=findOnField(target.id,!opp);
   return !!(d&&d.m.guard);
 }
-function cloneTmpl(t){return JSON.parse(JSON.stringify(t));}
+function cloneTmpl(t){const c=JSON.parse(JSON.stringify(t));delete c.enhanceCost;delete c.enhanceAtk;delete c.enhanceHp;delete c.enhanceText;delete c.enhanced;return c;}
 
 /* ================= 計算 ================= */
 function effAtk(m,opp){let v=m.attack;for(const a of side(opp).field){if(a&&a.id!==m.id){
   if(a.ability==="totem")v+=1;
   if(a.ability==="shieldGuardian"&&m.shield)v+=2;}}return v;}
-function effCost(c,opp,enhanced){let v=(enhanced&&c.enhanceCost)?c.enhanceCost:c.cost;const s=side(opp);if(!s)return v;
+function effCost(c,opp){let v=c.cost;const s=side(opp);if(!s)return v;
   if(c.ability==="lion")v-=s.field.filter(x=>x).length;
   if(c.ability==="handGiant")v-=s.hand.length;
   return Math.max(0,v);}
@@ -819,8 +817,7 @@ function canAttackNow(m,opp,targetLeader){
 }
 function hasStorm(m,opp,playedBefore){
   const a=m.ability;
-  if(["storm","ancientDragon","finalDragon","revengeStorm","stormCommander"].includes(a))return true;
-  if(a==="holyQueen"&&m.enhanced)return true;
+  if(["storm","ancientDragon","finalDragon","revengeStorm","stormCommander","queenOrder"].includes(a))return true;
   if(a==="bloodPaladin"&&side(opp).leaderHP<=10)return true;
   if(a==="awakenWhelp"&&side(opp).maxPP>=7)return true;
   return false;
@@ -877,7 +874,7 @@ function onDeath(m,opp){
     const slot=firstEmpty(opp);
     if(slot>=0){m.hp=m.maxHP;m.shield=true;m.revived=true;m.frozen=false;
       placeMonster(m,opp,slot,0,false);G.message="不屈の聖者が復活した！";
-      if(m.enhanced)grantShieldAll(opp);}
+}
     else toDiscard(opp,m);
   }
   if(m.deathToken)summonTokens(opp,1);
@@ -976,7 +973,6 @@ function bounce(opp,index){
   if(el){const c=elCenter(el);spawnRings(c.x,c.y,"#69f0ae");spawnParticles(c.x,c.y,"#69f0ae",16);}
   SFX.bounce();
   s.field[index]=null;
-  if(m.enhanced){m.attack-=m.enhanceAtk;m.maxHP-=m.enhanceHp;m.enhanced=false;m.appliedOnce=false;}
   m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;
   s.sick.delete(m.id);s.rushOnly.delete(m.id);delete s.attacksUsed[m.id];s.buffed.delete(m.id);
   addToHand(opp,m);
@@ -1022,7 +1018,6 @@ function refreshConditionals(opp){
     if(a.ability==="revengeKnight"&&s.leaderHP<=10){a.attack+=2;a.hp+=2;a.maxHP+=2;a.shield=true;a.appliedOnce=true;}
     else if(a.ability==="bloodPaladin"&&s.leaderHP<=10){a.shield=true;a.appliedOnce=true;s.sick.delete(a.id);s.rushOnly.delete(a.id);}
     else if(a.ability==="revengeStorm"&&s.leaderHP<=10){a.attack+=3;a.appliedOnce=true;}
-    else if(a.ability==="holyQueen"&&a.enhanced&&s.leaderHP<=10){a.appliedOnce=true;holy=true;}
     else if(a.ability==="awakenWhelp"&&s.maxPP>=7){a.attack+=2;a.hp+=2;a.maxHP+=2;a.appliedOnce=true;s.sick.delete(a.id);s.rushOnly.delete(a.id);}
   }
   if(holy){buffAll(opp,2,2);grantShieldAll(opp);}
@@ -1056,22 +1051,17 @@ function onSummon(m,opp){
       break;
     case "corpse":summonTokens(opp,s.deathsThisTurn);break;
     case "undeadLord":{
-      if(m.enhanced)summonTokens(opp,2); // 出した1/1にも付与するため先に召喚
       for(const x of s.field)if(x)x.deathToken=true;
       G.message=sideName(opp)+"の不死の軍団長！味方全体に「死亡時、1/1召喚」を付与";
       break;}
-    case "handGiant":if(m.enhanced)buffHand(opp,1,1,0);break;
     case "march":buffAll(opp,1,1);break;
-    case "queenOrder":
-      if(m.enhanced){
-        const before=new Set(s.field.filter(x=>x).map(x=>x.id));
-        const tokens=summonTokens(opp,3);
-        for(const t of tokens){t.attack+=1;t.hp+=1;t.maxHP+=1;
-          s.sick.delete(t.id);s.rushOnly.delete(t.id);} // 出した1/1に+1/+1と疾走
-        for(const x of s.field)if(x&&before.has(x.id)){x.attack+=1;x.hp+=1;x.maxHP+=1;}
-      }
-      else summonTokens(opp,1);
-      break;
+    case "queenOrder":{ // 疾走+登場時1/3守護を1体召喚
+      const slot=firstEmpty(opp);
+      if(slot>=0){const t=makeCard({name:"守護の騎士",emoji:"🛡️",cost:0,
+        attack:1,hp:3,ability:"guard",text:"守護"});
+        placeMonster(t,opp,slot,0,false);}
+      G.message=sideName(opp)+"の女王の号令！1/3守護を召喚";
+      break;}
     case "sweepKnight":{
       const foes=side(!opp).field;
       let hit=0;
@@ -1091,8 +1081,7 @@ function onSummon(m,opp){
       break;
     case "freezeAll":for(const x of side(!opp).field)if(x)x.frozen=true;break;
     case "sanctuary":
-      if(m.enhanced){grantShieldAll(opp);buffAll(opp,1,1);}
-      else for(const x of s.field)if(x&&x.id!==m.id)x.shield=true;
+      for(const x of s.field)if(x&&x.id!==m.id)x.shield=true;
       break;
     case "smuggler":buffHand(opp,1,0,0);break;
     case "tailor":buffRandomHand(opp,2,2);break;
@@ -1101,10 +1090,10 @@ function onSummon(m,opp){
       else beginPending("druid",m,G.lastPaidCost);
       break;
     case "gemTech":buffHand(opp,1,1,0);break;
-    case "forgeLord":buffHand(opp,m.enhanced?2:1,m.enhanced?2:1,0);break;
-    case "forgeGod":if(m.enhanced)buffHand(opp,3,3,-2);else buffHand(opp,1,1,-1);break;
+    case "forgeLord":buffHand(opp,1,1,0);break;
+    case "forgeGod":buffHand(opp,1,1,-1);break;
     case "sniperCard":damageLeader(!opp,2);break;
-    case "finalDragon":damageLeader(!opp,m.enhanced?5:2);break;
+    case "finalDragon":damageLeader(!opp,2);break;
     case "overload":s.overload=2;break;
     case "doubleBuff":
       if(opp||G.mode==="challenge"){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&effAtk(x,opp)>ba){ba=effAtk(x,opp);best=i;}});
@@ -1114,12 +1103,6 @@ function onSummon(m,opp){
     case "weaken":
       if(opp||G.mode==="challenge"){const t=aiWeakenIndex(opp);if(t!==null)side(!opp).field[t].hp=1;}
       else beginPending("weaken",m,G.lastPaidCost);
-      break;
-    case "stormCommander":
-      if(m.enhanced)for(const x of s.field)if(x){s.sick.delete(x.id);s.rushOnly.delete(x.id);}
-      break;
-    case "ancientDragon":
-      if(m.enhanced){for(let i=0;i<5;i++)applyDamage(!opp,i,3);handleDeaths();}
       break;
   }
 }
@@ -1241,7 +1224,7 @@ function startBattle(){
   if(G.mode==="challenge"){startChallengeBattle();return;}
   cleanupTransientFx();
   G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;G.mulliganSel=[];
-  G.selected=null;G.enhanceChoice=null;G.queue=[];G.processingQueue=false;
+  G.selected=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
   G.shop=null;G.itemFirstSummonUsed=false;
   G.p=newSide();G.e=newSide();
@@ -1318,12 +1301,12 @@ const REMOVED_CARDS=["先陣の剣士","連携の斥候","二の太刀","怒れ�
 function sanitizeTmpl(t){
   if(!t||typeof t.name!=="string")return null;
   if(REMOVED_CARDS.includes(t.name))return null; // 連携連撃は削除済み
-  if(poolIndexByName(t.name)>=0)return poolByName(t.name); // 新コスト/エンハンスに更新
+  if(poolIndexByName(t.name)>=0)return poolByName(t.name); // 現行の値に更新
   if(ENEMY_SWAP_TEMPLATES[t.name])return cloneTmpl(ENEMY_SWAP_TEMPLATES[t.name]);
   const st=STARTER.find(r=>r[0]===t.name);
   if(st)return tmplFromRow(st);
   const c=cloneTmpl(t);c.cost=Math.min(5,c.cost||0); // バニラ等は5コスト以下に
-  c.enhanceCost=0;c.enhanceText="";
+  delete c.enhanceCost;delete c.enhanceAtk;delete c.enhanceHp;delete c.enhanceText;delete c.enhanced;
   return c;
 }
 function sanitizeDeck(deck){
@@ -1471,45 +1454,21 @@ function deleteSavedDeck(id){
 /* ================= プレイヤー操作 ================= */
 function busyBlock(){return G.phase!=="player"||G.screen!=="battle";}
 function clickHand(id){
-  if(busyBlock()||G.pending||G.enhanceChoice)return;
+  if(busyBlock()||G.pending)return;
   const card=G.p.hand.find(c=>c.id===id);if(!card)return;
-  // エンハンス可能なら通常/エンハンスを選ばせる(ドラッグ&ドロップでも同じ)
-  if(card.enhanceCost&&!card.isSpell&&effCost(card,false,true)<=G.p.pp){
-    G.enhanceChoice={cardId:id};SFX.select();render();return;
-  }
   // アニメーション中・キュー処理中は先行入力として予約する
-  if(G.animating||G.processingQueue||G.queue.length){enqueueSummon(id,false);return;}
-  playHandNow(id,false);
+  if(G.animating||G.processingQueue||G.queue.length){enqueueSummon(id);return;}
+  playHandNow(id);
 }
-function chooseEnhance(enhanced){
-  if(!G.enhanceChoice)return;
-  const id=G.enhanceChoice.cardId;G.enhanceChoice=null;
-  if(G.animating||G.processingQueue||G.queue.length){enqueueSummon(id,enhanced);return;}
-  playHandNow(id,enhanced);
-}
-function cancelEnhanceChoice(){G.enhanceChoice=null;SFX.button();render();}
-function enhanceHtml(){
-  if(!G.enhanceChoice)return "";
-  const c=G.p.hand.find(x=>x.id===G.enhanceChoice.cardId);
-  if(!c)return "";
-  return '<div id="enhanceBar" style="display:flex"><span>✨ '+esc(c.name)
-    +"をどう出す？</span>"
-    +'<button onclick="chooseEnhance(false)">通常 '+effCost(c,false,false)
-    +"コスト（"+c.attack+"/"+c.hp+"）</button>"
-    +'<button onclick="chooseEnhance(true)">エンハンス '+effCost(c,false,true)
-    +"コスト（"+(c.attack+c.enhanceAtk)+"/"+(c.hp+c.enhanceHp)+"）"
-    +esc(c.enhanceText)+"</button>"
-    +'<button class="sub" onclick="cancelEnhanceChoice()">キャンセル</button></div>';
-}
-function enqueueSummon(id,enhanced){
+function enqueueSummon(id){
   if(busyBlock()||G.pending)return;
   const card=G.p.hand.find(c=>c.id===id);if(!card)return;
   if(G.queue.some(q=>q.type==="summon"&&q.cardId===id)){
     G.message=card.name+"はもう予約済みだよ";render();return;}
   const reservedPP=G.queue.filter(q=>q.type==="summon")
     .reduce((sum,q)=>{const c=G.p.hand.find(x=>x.id===q.cardId);
-      return sum+(c?effCost(c,false,q.enhanced):0);},0);
-  const cost=effCost(card,false,enhanced);
+      return sum+(c?effCost(c,false):0);},0);
+  const cost=effCost(card,false);
   if(cost>G.p.pp-reservedPP){
     G.message="PPが足りないよ(コスト"+cost+"／PP"+G.p.pp+(reservedPP?"・予約分"+reservedPP:"")+")";
     render();return;}
@@ -1520,14 +1479,14 @@ function enqueueSummon(id,enhanced){
       G.message="戻す自分のモンスターがいないよ";render();return;}
   }else if(G.p.field.filter(m=>m).length+queuedSummons>=5){
     G.message="場がいっぱいだよ";render();return;}
-  G.queue.push({type:"summon",cardId:id,enhanced:!!enhanced});
-  G.message=card.name+"の"+(enhanced?"エンハンス召喚":card.isSpell?"使用":"召喚")+"を予約したよ(先行入力)";
+  G.queue.push({type:"summon",cardId:id});
+  G.message=card.name+"の"+(card.isSpell?"使用":"召喚")+"を予約したよ(先行入力)";
   SFX.queue();processQueue();render();
 }
-async function playHandNow(id,enhanced){
+async function playHandNow(id){
   if(busyBlock()||G.pending)return;
   const idx=G.p.hand.findIndex(c=>c.id===id);if(idx<0)return;
-  const card=G.p.hand[idx],cost=effCost(card,false,enhanced);
+  const card=G.p.hand[idx],cost=effCost(card,false);
   if(cost>G.p.pp){G.message="PPが足りないよ(コスト"+cost+"／PP"+G.p.pp+")";render();return;}
   if(card.isSpell){
     if(!G.p.field.some(m=>m)){G.message="戻す自分のモンスターがいないよ";render();return;}
@@ -1539,17 +1498,15 @@ async function playHandNow(id,enhanced){
   const fromEdge=(idx===0||idx===G.p.hand.length-1);
   const playedBefore=G.p.played;
   G.p.pp-=cost;G.lastPaidCost=cost;
-  if(enhanced&&card.enhanceCost){card.enhanced=true;
-    card.attack+=card.enhanceAtk;card.hp+=card.enhanceHp;card.maxHP+=card.enhanceHp;}
   G.p.hand.splice(idx,1);
   onCardPlayed(false);
-  G.message=(enhanced?"エンハンス！":"")+card.name+"を召喚！";SFX.summon();
+  G.message=card.name+"を召喚！";SFX.summon();
   G.animating=true;render();
   await summonPresentation(card,false);
   placeMonster(card,false,slot,playedBefore,fromEdge);
   G.animating=false;
   if(G.phase!=="finished"&&!G.pending)
-    G.message=(enhanced?"エンハンス！":"")+card.name+"を召喚！"+(G.p.sick.has(card.id)?"召喚酔い中。次のターンから攻撃できるよ":(canAttackNow(card,false,false)?"すぐ攻撃できる！":""));
+    G.message=card.name+"を召喚！"+(G.p.sick.has(card.id)?"召喚酔い中。次のターンから攻撃できるよ":(canAttackNow(card,false,false)?"すぐ攻撃できる！":""));
   render();
 }
 function isPendingTarget(index,opp){
@@ -1583,8 +1540,7 @@ function cancelPending(){
   if(pend.isSpell){G.message=pend.card.name+"の使用を取り消した";render();return;}
   const f=findOnField(pend.sourceId,false);
   if(f){G.p.field[f.index]=null;const m=f.m;
-    if(m.enhanced){m.attack-=m.enhanceAtk;m.maxHP-=m.enhanceHp;m.enhanced=false;m.appliedOnce=false;}
-    m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;
+      m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;
     G.p.sick.delete(m.id);G.p.rushOnly.delete(m.id);delete G.p.attacksUsed[m.id];
     G.p.hand.push(m);}
   G.p.pp+=pend.paidCost;
@@ -1639,7 +1595,7 @@ async function processQueue(){
     if(G.queue[0].type==="summon"&&G.animating){await sleep(80);continue;}
     const q=G.queue.shift();
     if(q.type==="summon"){
-      if(G.p.hand.some(c=>c.id===q.cardId))await playHandNow(q.cardId,q.enhanced);
+      if(G.p.hand.some(c=>c.id===q.cardId))await playHandNow(q.cardId);
       render();continue;
     }
     const f=findOnField(q.attackerId,false);
@@ -1801,7 +1757,7 @@ function aiSkillDecision(opp,stage,level){
   if(stage==="pre")return false; // 2体以下なら温存せず召喚を優先
   // 召喚後: PPが余っていて他に出せるカードがなければ使う。
   // 相手体力が低いときは2体でも顔面+2点の価値が上がる
-  const betterPlay=s.hand.some(c=>effCost(c,opp,false)<=s.pp-2&&
+  const betterPlay=s.hand.some(c=>effCost(c,opp)<=s.pp-2&&
     (c.isSpell||firstEmpty(opp)>=0));
   if(!betterPlay)return true;
   return ready.length>=2&&foe.leaderHP<=12;
@@ -1818,7 +1774,7 @@ async function aiSkillSmart(opp,level){
 }
 function aiSummonScore(c,opp){
   // 旧ボス級AI用: 軍曹・妖精使い・掃討を先に、全体バフ系を後に回す
-  let sc=effCost(c,opp,false)*10;
+  let sc=effCost(c,opp)*10;
   const foeField=side(!opp).field.filter(m=>m).length;
   if(c.ability==="sergeant")sc+=28;
   else if(c.ability==="fairyTamer")sc+=22;
@@ -1829,7 +1785,6 @@ function aiSummonScore(c,opp){
   else if(c.ability==="march")sc-=22;
   else if(c.ability==="queenOrder")sc-=10;
   else if(c.ability==="undeadLord")sc-=6;
-  if(c.enhanceCost)sc+=4;
   return sc;
 }
 /* ---- 一番賢いAIの盤面評価 ---- */
@@ -1860,13 +1815,13 @@ function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
 }
 // 手札のカードを今出す価値。phase="pre"は攻撃前、"post"は攻撃後。
 // 状況依存の効果(掃討・死体集め・全体バフ等)は盤面で価値が変わる。
-function aiCardValue(c,opp,enhanced,phase){
+function aiCardValue(c,opp,phase){
   const s=side(opp),foe=side(!opp);
   const ownCount=s.field.filter(m=>m).length;
   const foeField=foe.field.filter(m=>m);
   const space=s.field.filter(m=>!m).length;
-  let atk=c.attack+(enhanced?c.enhanceAtk:0);
-  let hp=c.hp+(enhanced?c.enhanceHp:0);
+  let atk=c.attack;
+  let hp=c.hp;
   let v=atk*1.05+hp*0.8;
   const tokens=n=>Math.min(n,Math.max(0,space-1))*1.9;
   switch(c.ability){
@@ -1890,18 +1845,17 @@ function aiCardValue(c,opp,enhanced,phase){
       v+=t!==null?2.4:-1.2;
       break;}
     case "undeadLord":
-      v+=1.25*ownCount+(enhanced?tokens(2)+2.2:0)-(ownCount===0&&!enhanced?1.8:0);
+      v+=1.25*ownCount-(ownCount===0?1.8:0);
       break;
-    case "queenOrder":
-      if(enhanced)v+=tokens(3)*1.5+ownCount*1.7+2.0; // 2/2疾走×3+全体+1/+1
-      else v+=tokens(1);
+    case "queenOrder": // 2/2疾走+1/3守護。疾走の即時打点と守護の壁を評価
+      v+=1.8+(space>=2?3.4:0.8);
       break;
     case "guard":v+=1.6;break;
     case "lion":v+=0.4;break;
   }
   if(c.guard&&c.ability!=="totem")v+=0.0; // guardは上で加算済み
   // 温存価値: 状況依存カードを雑に出すより手札に残す方が得な分を引く
-  v-=effCost(c,opp,enhanced)*0.85;
+  v-=effCost(c,opp)*0.85;
   return v;
 }
 function aiPlayOrder(c){
@@ -1912,7 +1866,7 @@ function aiPlayOrder(c){
 // PP予算内で出すカードの組み合わせを全探索して最善を選ぶ。
 // 旧AIは「一番高いカードから」出すだけだったため、
 // 5コスト1枚より2+3コストの方が盤面が強い場面や、
-// エンハンスと通常+別カードの比較ができていなかった。
+// 組み合わせ比較ができていなかった。
 function aiSummonPlan(opp,budget,phase){
   const s=side(opp);
   const space=s.field.filter(m=>!m).length;
@@ -1920,23 +1874,18 @@ function aiSummonPlan(opp,budget,phase){
   const cand=[];
   s.hand.forEach((c,i)=>{
     if(c.isSpell){
-      if(cpuBounceIndex(opp,c.id,6)!==null&&effCost(c,opp,false)<=budget)
-        cand.push({i,card:c,enhanced:false,cost:effCost(c,opp,false),
-          value:aiCardValue(c,opp,false,phase)+2.0,bodies:0});
+      if(cpuBounceIndex(opp,c.id,6)!==null&&effCost(c,opp)<=budget)
+        cand.push({i,card:c,cost:effCost(c,opp),
+          value:aiCardValue(c,opp,phase)+2.0,bodies:0});
       return;
     }
     // 攻撃前は死体集め(まだ死んでいない)と案内人(攻撃前の味方を戻す)を温存し、
     // 攻撃後の召喚フェーズで使う
     if(phase==="pre"&&c.ability==="corpse"&&s.deathsThisTurn===0)return;
     if(phase==="pre"&&c.ability==="bounce")return;
-    const variants=[false];
-    if(c.enhanceCost)variants.push(true);
-    for(const enh of variants){
-      const cost=effCost(c,opp,enh);
-      if(cost>budget)continue;
-      cand.push({i,card:c,enhanced:enh,cost,
-        value:aiCardValue(c,opp,enh,phase),bodies:1});
-    }
+    const cost=effCost(c,opp);
+    if(cost<=budget)
+      cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase),bodies:1});
   });
   let best=[],bestScore=0;
   const used=new Set();
@@ -1955,7 +1904,7 @@ function aiSummonPlan(opp,budget,phase){
   search(0,0,0,0,[]);
   return best.sort((a,b)=>aiPlayOrder(a.card)-aiPlayOrder(b.card));
 }
-async function aiPlayCard(opp,card,enhanced){
+async function aiPlayCard(opp,card){
   const s=side(opp);
   const idx=s.hand.findIndex(c=>c.id===card.id);
   if(idx<0)return false;
@@ -1972,10 +1921,8 @@ async function aiPlayCard(opp,card,enhanced){
   if(slot<0)return false;
   const fromEdge=(idx===0||idx===s.hand.length-1);
   const playedBefore=s.played;
-  s.hand.splice(idx,1);s.pp-=effCost(card,opp,enhanced);onCardPlayed(opp);
-  if(enhanced&&card.enhanceCost){card.enhanced=true;
-    card.attack+=card.enhanceAtk;card.hp+=card.enhanceHp;card.maxHP+=card.enhanceHp;}
-  G.message=sideName(opp)+"が"+(enhanced?"エンハンスで":"")+card.name+"を召喚！";
+  s.hand.splice(idx,1);s.pp-=effCost(card,opp);onCardPlayed(opp);
+  G.message=sideName(opp)+"が"+card.name+"を召喚！";
   SFX.summon();render();
   await summonPresentation(card,opp);
   placeMonster(card,opp,slot,playedBefore,fromEdge);
@@ -1989,28 +1936,25 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
     const plan=aiSummonPlan(opp,s.pp-(reservePP||0),phase||"pre");
     for(const it of plan){
       if(!(G.phase==="enemy"||G.phase==="auto"))return;
-      if(effCost(it.card,opp,it.enhanced)>s.pp)continue;
-      await aiPlayCard(opp,it.card,it.enhanced);
+      if(effCost(it.card,opp)>s.pp)continue;
+      await aiPlayCard(opp,it.card);
       if(G.phase==="finished")return;
       if(G.mode==="challenge"&&!(await challengeGate()))return;
     }
     return;
   }
   while(G.phase==="enemy"||G.phase==="auto"){
-    let best=null,bestScore=-9999,bestEnhanced=false;
+    let best=null,bestScore=-9999;
     s.hand.forEach((c,i)=>{
       if(c.isSpell){if(cpuBounceIndex(opp,c.id,lv)===null)return;}
       else if(firstEmpty(opp)<0)return;
-      // エンハンス可能で、使ってもPPの余りが小さい(余り3以下)ならエンハンス優先
-      const enhCost=c.enhanceCost?effCost(c,opp,true):Infinity;
-      const useEnh=enhCost<=s.pp-reservePP&&(s.pp-reservePP-enhCost<=3);
-      const cost=useEnh?enhCost:effCost(c,opp,false);
+      const cost=effCost(c,opp);
       if(cost>s.pp-reservePP)return;
       const sc=smart?aiSummonScore(c,opp):cost;
-      if(sc>bestScore){bestScore=sc;best=i;bestEnhanced=useEnh;}
+      if(sc>bestScore){bestScore=sc;best=i;}
     });
     if(best===null)break;
-    await aiPlayCard(opp,s.hand[best],bestEnhanced);
+    await aiPlayCard(opp,s.hand[best]);
     if(G.phase==="finished")return;
     if(G.mode==="challenge"&&!(await challengeGate()))return;
   }
@@ -2418,7 +2362,7 @@ function startChallengeBattle(){
   ch.battles++;ch.skip=false;ch.paused=false;
   cleanupTransientFx();
   G.screen="battle";G.phase="auto";G.animating=true;G.pending=null;G.mulliganSel=[];
-  G.selected=null;G.enhanceChoice=null;G.queue=[];G.processingQueue=false;
+  G.selected=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;G.shop=null;
   G.itemFirstSummonUsed=false;
   G.myDeck=ch.deck.map(cloneTmpl);
@@ -2458,7 +2402,7 @@ async function aiSmartActions(opp,level){
     // 攻撃後: 死体集め(このターンの死亡数)・案内人(攻撃済みを戻す)・温存カード
     await aiSummonStep(opp,true,0,"post",level);
     if(G.phase==="finished"||!(await gate()))return;
-    // 女王エンハンスの疾走トークン等、後から出た攻撃可能モンスター用
+    // 女王の疾走等、後から出た攻撃可能モンスター用
     await aiSkillSmart(opp,level);
     if(G.phase==="finished"||!(await gate()))return;
     await aiAttackPhase(opp,level);
@@ -2761,7 +2705,7 @@ function startVersusBattle(){
   ch.firstIsMe=(ch.battles%2===1); // 先行・後攻は1戦ごとに交互
   cleanupTransientFx();
   G.screen="battle";G.phase="auto";G.animating=true;G.pending=null;G.mulliganSel=[];
-  G.selected=null;G.enhanceChoice=null;G.queue=[];G.processingQueue=false;
+  G.selected=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;G.shop=null;
   G.itemFirstSummonUsed=false;
   G.myDeck=ch.deck.map(cloneTmpl);
@@ -2797,7 +2741,7 @@ async function versusBattleLoop(runId){
 }
 /* ================= 手動対戦(デッキコード対戦・通常対戦) =================
    友達のデッキと、自分で操作して1戦ずつ戦う通常対戦モード。
-   操作は本編と同じ(マリガン・ドラッグ召喚・矢印攻撃・号令・エンハンス・
+   操作は本編と同じ(マリガン・ドラッグ召喚・矢印攻撃・号令・
    対象選択・中央リーダー)。敵はチャレンジ専用の一番賢いAI(level6)。
    先行・後攻は「先行/後攻/交互」から選べる(交互は再戦のたびに入れ替え)。
    勝敗の累計は自動バトル(10勝先取)と分けて手動対戦の記録に保存する。 */
@@ -2827,7 +2771,7 @@ function startManualBattle(){
     :ch.firstMode==="second"?false:(ch.battles%2===1);
   cleanupTransientFx();
   G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;
-  G.mulliganSel=[];G.selected=null;G.enhanceChoice=null;G.queue=[];
+  G.mulliganSel=[];G.selected=null;G.queue=[];
   G.processingQueue=false;G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
   G.shop=null;G.itemFirstSummonUsed=false;
   G.myDeck=ch.deck.map(cloneTmpl);
@@ -3003,8 +2947,6 @@ function cardHtml(m,opts){
     +'<div class="emoji">'+m.emoji+"</div>"
     +'<div class="name">'+esc(m.name)+"</div>"
     +(m.text?'<div class="text">'+esc(m.text)+"</div>":"")
-    +(m.enhanceCost?'<div class="text" style="color:#b26a00;font-weight:bold">エンハンス'
-      +m.enhanceCost+"："+esc(m.enhanceText)+"</div>":"")
     +(m.isSpell?"":'<div class="atk">'+atk+'</div><div class="hpv'+(!preview&&!inHand&&m.hp<m.maxHP?" hurt":"")+'">'+Math.max(0,m.hp)+"</div>")
     +(opts.floatKey?floatsHtml(opts.floatKey):"")
     +"</div>";
@@ -3079,7 +3021,7 @@ function queueHtml(){
     if(q.type==="summon"){
       const c=G.p.hand.find(x=>x.id===q.cardId);
       h+='<span class="qchip" title="クリックで取消" onclick="removeQueued('+i+')">'
-        +(i+1)+". "+(c?esc(c.name):"?")+(q.enhanced?" エンハンス":"")+" 召喚予約 ✕</span>";
+        +(i+1)+". "+(c?esc(c.name):"?")+" 召喚予約 ✕</span>";
       return;
     }
     const a=findOnField(q.attackerId,false);
@@ -3145,7 +3087,7 @@ function battleHtml(){
           :'<button class="sub" onclick="backToStart()">最初から</button>')
     +"</div>";
   h+='<div id="message">'+esc(G.message)+"</div>";
-  h+=pendingHtml()+enhanceHtml()+queueHtml();
+  h+=pendingHtml()+queueHtml();
   h+=fieldHtml(true);
   // シャドバ式: 両陣の間の中央にリーダーを置く(敵=上、自分=下)。
   // スマホでドラッグ矢印を相手HPまで持っていく距離を短くする。
@@ -3586,7 +3528,7 @@ function groupedDeck(deck){
   const map=new Map();
   for(const t of deck||[]){
     const key=JSON.stringify([t.name,t.emoji,t.cost,t.attack,t.hp,
-      t.ability||"",t.text||"",!!t.isSpell,t.enhanceCost||0]);
+      t.ability||"",t.text||"",!!t.isSpell]);
     if(!map.has(key))map.set(key,{tmpl:t,count:0});
     map.get(key).count++;
   }
@@ -3619,7 +3561,7 @@ function deckSectionHtml(section){
       +(row.count>1?' <span class="dCount">×'+row.count+"</span>":"")+"</div>"
       +'<div class="dStats">'+(t.isSpell?"スペル":"⚔"+t.attack+" / ♥"+t.hp)+"</div>"
       +'<div class="dText">'+esc(t.text||"能力なし")
-      +(t.enhanceCost?"　エンハンス"+t.enhanceCost+"："+esc(t.enhanceText||""):"")+"</div>"
++"</div>"
       +'<div class="dMeta"><span class="rarity '+rarityOfName(t.name)+'">'
       +esc(meta)+"</span></div></div>";
   }
@@ -3971,14 +3913,12 @@ function handDragDroppable(card){
   if(card.isSpell){
     if(!G.p.field.some(m=>m)&&!queuedSummons)return false;
   }else if(G.p.field.filter(m=>m).length+queuedSummons>=5)return false;
-  // エンハンス選択が出る場合はその時点でドロップ成功扱い
-  if(card.enhanceCost&&!card.isSpell&&effCost(card,false,true)<=G.p.pp)return true;
   const reservedPP=(G.animating||G.processingQueue||G.queue.length)
     ?G.queue.filter(q=>q.type==="summon")
       .reduce((sum,q)=>{const c=G.p.hand.find(x=>x.id===q.cardId);
-        return sum+(c?effCost(c,false,q.enhanced):0);},0)
+        return sum+(c?effCost(c,false):0);},0)
     :0;
-  return effCost(card,false,false)<=G.p.pp-reservedPP;
+  return effCost(card,false)<=G.p.pp-reservedPP;
 }
 // ドラッグ中の見た目(元カードの半透明・場のハイライト・ゴーストの可否色)を付け直す。
 // render()の差分描画はclass属性を新しいHTMLに同期するため、手で付けた
@@ -4076,7 +4016,6 @@ document.addEventListener("click",ev=>{
 document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"){
     if(G.deckViewerOpen)closeDeckViewer();
-    else if(G.enhanceChoice)cancelEnhanceChoice();
     else if(G.pending)cancelPending();
     else if(G.selected!==null){G.selected=null;render();}
   }
