@@ -922,13 +922,7 @@ function checkFinished(){
       // デッキコード対戦も原則ボタン。自動進行ONのときだけ途中結果から次戦へ。
       // 最終結果(10勝先取が決まった画面)では自動進行でも必ず止まる。
       if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus"&&
-         G.ch.autoNext&&!G.ch.seriesDone){
-        const ch=G.ch,runId=ch.runId;
-        ch.autoNextTimer=setTimeout(()=>{
-          if(G.mode==="challenge"&&G.ch===ch&&ch.runId===runId&&
-             G.screen==="over"&&!ch.seriesDone)startVersusBattle();
-        },ch.skip?500:ch.speed==="fast"?900:1600);
-      }
+         G.ch.autoNext&&!G.ch.seriesDone)scheduleVersusAutoNext();
     },delay);
   }
 }
@@ -2681,9 +2675,31 @@ function quitVersus(){
   G.screen="challenge";G.phase="challenge";
   cleanupTransientFx();SFX.button();render();
 }
+// 自動進行の次戦タイマー。発火時にもautoNextを再確認する
+// (結果画面でOFFにされたら、仕掛け済みタイマーが残っていても進まない)
+function scheduleVersusAutoNext(){
+  const ch=G.ch;
+  if(!ch||ch.kind!=="versus")return;
+  if(ch.autoNextTimer)clearTimeout(ch.autoNextTimer);
+  const runId=ch.runId;
+  ch.autoNextTimer=setTimeout(()=>{
+    ch.autoNextTimer=null;
+    if(G.mode==="challenge"&&G.ch===ch&&ch.runId===runId&&
+       G.screen==="over"&&ch.autoNext&&!ch.seriesDone)startVersusBattle();
+  },ch.skip?500:ch.speed==="fast"?900:1600);
+}
 function toggleVersusAutoNext(){
-  if(!G.ch)return;
-  G.ch.autoNext=!G.ch.autoNext;SFX.button();render();
+  const ch=G.ch;
+  if(!ch)return;
+  ch.autoNext=!ch.autoNext;SFX.button();
+  if(!ch.autoNext){
+    // OFFにしたら仕掛け済みの次戦タイマーを必ず取り消す
+    if(ch.autoNextTimer){clearTimeout(ch.autoNextTimer);ch.autoNextTimer=null;}
+  }else if(G.screen==="over"&&!ch.seriesDone){
+    // 結果画面でONにしたら、その場から自動送りを始める
+    scheduleVersusAutoNext();
+  }
+  render();
 }
 function startVersusBattle(){
   const ch=G.ch;
@@ -3268,6 +3284,10 @@ function overHtml(){
       +(rec?"<br>この組み合わせの累計：<b>"+vsRecordLabel(rec)+"</b>":"")
       +'</p><div class="choiceRow" style="margin-top:18px">'
       +'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="challengeNextNow()">次の戦闘へ ▶</button>'
+      // 結果画面でも自動進行を止められるようにする
+      // (戦闘画面のボタンはこのオーバーレイの下で押せないため)
+      +'<button class="sub'+(ch.autoNext?" sel":"")
+      +'" onclick="toggleVersusAutoNext()">自動進行 '+(ch.autoNext?"ON":"OFF")+"</button>"
       +'<button class="sub" onclick="quitVersus()">対戦をやめる</button>'
       +"</div></div></div>";
   }
