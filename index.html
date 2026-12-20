@@ -127,6 +127,11 @@
   .panel h1{font-size:30px;margin-bottom:6px}
   .panel h2{font-size:22px;margin:14px 0 8px;color:#ffd76a}
   .panel p{color:#ccd;line-height:1.6}
+  .statChips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .chip{background:rgba(255,255,255,.08);border:1px solid #5566aa;border-radius:999px;padding:6px 14px;font-size:15px;font-weight:bold;white-space:nowrap}
+  .chip b{color:#ffd76a}
+  .nextReward{background:rgba(90,60,0,.35);border:2px solid #b8860b;border-radius:14px;padding:12px 16px;margin:10px auto;max-width:520px;font-size:17px;font-weight:bold}
+  .nextReward .remain{color:#ffd76a}
   .choiceRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
   .choiceRow button{background:#33406e;font-size:14.5px;padding:10px 14px}
   .choiceRow button.sel{background:#e65100;outline:3px solid #ffd76a}
@@ -535,14 +540,14 @@ function randInt(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1));}
    偏重アイテムは報酬・ショップ・変化の提示で対象カテゴリの重みを2倍にする
    (複数所持で重なったら最大4倍まで)。 */
 const ITEMS=[
- {id:"compass",emoji:"🧭",name:"選択の羅針盤",desc:"勝利報酬の選択肢が4枚になる"},
- {id:"flag",emoji:"🚩",name:"軍旗",desc:"ショップに提示されるカードが1枚増える(7枚)"},
- {id:"biasLow",emoji:"🪶",name:"羽根の行軍靴",desc:"報酬・ショップ・変化で2コスト以下のカードが出やすくなる",bias:"low"},
- {id:"biasHigh",emoji:"🐲",name:"竜の呼び笛",desc:"報酬・ショップ・変化で5コスト以上のカードが出やすくなる",bias:"high"},
- {id:"biasGuard",emoji:"🧱",name:"城壁の紋章",desc:"報酬・ショップ・変化で守護のカードが出やすくなる",bias:"guard"},
- {id:"biasDamage",emoji:"💥",name:"火薬袋",desc:"報酬・ショップ・変化でダメージ・破壊系のカードが出やすくなる",bias:"damage"},
- {id:"biasSummon",emoji:"🌀",name:"召喚の渦巻き",desc:"報酬・ショップ・変化で召喚系のカードが出やすくなる",bias:"summon"},
- {id:"biasBuff",emoji:"🌟",name:"星の加護",desc:"報酬・ショップ・変化で味方強化(バフ)系のカードが出やすくなる",bias:"buff"}
+ {id:"compass",emoji:"🧭",name:"選択の羅針盤",desc:"報酬 4択"},
+ {id:"flag",emoji:"🚩",name:"軍旗",desc:"ショップ +1枚"},
+ {id:"biasLow",emoji:"🪶",name:"羽根の行軍靴",desc:"2コスト以下 ↑",bias:"low"},
+ {id:"biasHigh",emoji:"🐲",name:"竜の呼び笛",desc:"5コスト以上 ↑",bias:"high"},
+ {id:"biasGuard",emoji:"🧱",name:"城壁の紋章",desc:"🧱守護 ↑",bias:"guard"},
+ {id:"biasDamage",emoji:"💥",name:"火薬袋",desc:"💥ダメージ ↑",bias:"damage"},
+ {id:"biasSummon",emoji:"🌀",name:"召喚の渦巻き",desc:"🌀召喚 ↑",bias:"summon"},
+ {id:"biasBuff",emoji:"🌟",name:"星の加護",desc:"🌟バフ ↑",bias:"buff"}
 ];
 const BIAS_WEIGHT=2; // 偏重アイテム1個あたりの出現重み
 const DAMAGE_ABILITIES=["pingMonster","pingAny","aoe2","aoe3","destroyMonster",
@@ -1036,9 +1041,7 @@ function checkFinished(){
         // 初回記録の最大値が節目(5の倍数以外の勝数)に到達したら解放チケット付与
         const granted=syncUnlockTickets();
         if(granted>0)
-          G.ch.ticketMsg="🎟️ 初回記録の節目に到達！解放チケットを"+granted
-            +"枚もらった！(所持"+unlockTickets()+"枚／"+UNLOCK_TICKET_COST
-            +"枚でショップでカードを1枚アンロックできるよ)";
+          G.ch.ticketMsg="🎟️ +"+granted+"枚（所持"+unlockTickets()+"枚）";
       }
       saveChallengeData();
     }else if(G.won){
@@ -1632,16 +1635,16 @@ function loadSettings(){
    35:+100G / 40:報酬リロール券 / 45:+100G /
    50:初期デッキに好きなカード1枚追加 */
 const CHALLENGE_PERKS=[
-  {wins:5,kind:"reward",label:"🎫 カード報酬リロール券+1"},
-  {wins:10,kind:"shop",label:"🎟️ ショップリロール券+1"},
-  {wins:15,kind:"gold",label:"💰 開始時に100G"},
-  {wins:20,kind:"shop",label:"🎟️ ショップリロール券+1"},
-  {wins:25,kind:"reward",label:"🎫 カード報酬リロール券+1"},
-  {wins:30,kind:"shop",label:"🎟️ ショップリロール券+1"},
-  {wins:35,kind:"gold",label:"💰 開始時に+100G"},
-  {wins:40,kind:"reward",label:"🎫 カード報酬リロール券+1"},
-  {wins:45,kind:"gold",label:"💰 開始時に+100G"},
-  {wins:50,kind:"deck",label:"🃏 初期デッキに好きなカード1枚追加"}
+  {wins:5,kind:"reward",label:"🎫 報酬リロール券"},
+  {wins:10,kind:"shop",label:"🎟️ ショップリロール券"},
+  {wins:15,kind:"gold",label:"💰 100G"},
+  {wins:20,kind:"shop",label:"🎟️ ショップリロール券"},
+  {wins:25,kind:"reward",label:"🎫 報酬リロール券"},
+  {wins:30,kind:"shop",label:"🎟️ ショップリロール券"},
+  {wins:35,kind:"gold",label:"💰 +100G"},
+  {wins:40,kind:"reward",label:"🎫 報酬リロール券"},
+  {wins:45,kind:"gold",label:"💰 +100G"},
+  {wins:50,kind:"deck",label:"🃏 好きなカード1枚"}
 ];
 /* 解放チケットの節目: 特典段階(5の倍数)以外の全ての勝数段階の報酬。
    初回記録の最大値が1・2・3・4・6・7・8・9…勝に到達するごとに
@@ -1725,25 +1728,21 @@ function unlockCard(name){
   const sh=G.shop;if(!sh)return;
   if(!isCardLocked(name))return;
   if(unlockTickets()<UNLOCK_TICKET_COST){
-    sh.msg="解放チケットが足りないよ("+UNLOCK_TICKET_COST+"枚必要／所持"
-      +unlockTickets()+"枚)。チャレンジ初回記録が5の倍数以外の勝数に届くごとにもらえるよ";
+    sh.msg="🎟️ "+unlockTickets()+"／"+UNLOCK_TICKET_COST+"枚";
     SFX.button();render();return;
   }
   G.challengeData.unlockTickets=unlockTickets()-UNLOCK_TICKET_COST;
   if(!G.challengeData.unlockedCards)G.challengeData.unlockedCards=[];
   G.challengeData.unlockedCards.push(name);
   saveChallengeData();
-  sh.msg="🔓 「"+name+"」をアンロックした！報酬・ショップ・変化・敵デッキに出るようになるよ"
-    +"(解放チケット残り"+unlockTickets()+"枚)";
+  sh.msg="🔓 "+name+"　🎟️残り"+unlockTickets()+"枚";
   SFX.win();saveGame();render();
 }
 function unlockShopHtml(){
-  // ショップ内のカード解放コーナー(ロック中カード一覧+解放ボタン)
+  // ショップ内のカード解放コーナー(数字とボタンだけ)
   const locked=lockedCardNames();
-  let h="<h2>🔓 カード解放(解放チケット "+unlockTickets()+"枚)</h2>"
-    +"<p>解放チケット"+UNLOCK_TICKET_COST+"枚で、ロック中のカードを1枚アンロックできるよ。"
-    +"チケットはチャレンジ初回記録の最大値が5の倍数以外の勝数(1・2・3・4・6…勝)に届くごとにもらえる。</p>";
-  if(!locked.length)return h+"<p>ロック中のカードは全部アンロック済みだよ！🎉</p>";
+  let h="<h2>🔓 カード解放　🎟️"+unlockTickets()+"枚</h2>";
+  if(!locked.length)return h+'<div class="statChips"><span class="chip">🎉 全解放</span></div>';
   h+='<div class="shopCards">';
   locked.slice().sort((a,b)=>poolByName(a).cost-poolByName(b).cost||
     poolIndexByName(a)-poolIndexByName(b)).forEach((name,i)=>{
@@ -1752,82 +1751,33 @@ function unlockShopHtml(){
     h+='<div class="shopSlot">'+cardHtml(m,{preview:true})+rarityHtml(t)
       +'<button class="priceBtn" onclick="unlockCard(\''+name+'\')"'
       +(unlockTickets()<UNLOCK_TICKET_COST?" disabled":"")
-      +">🔒 解放チケット"+UNLOCK_TICKET_COST+"枚でアンロック</button></div>";
+      +">🔓 🎟️"+UNLOCK_TICKET_COST+"枚</button></div>";
   });
   return h+"</div>";
 }
 function challengePerkSummary(perks){
   const parts=[];
-  if(perks.rewardTickets)parts.push("🎫報酬リロール券×"+perks.rewardTickets);
-  if(perks.shopTickets)parts.push("🎟️ショップリロール券×"+perks.shopTickets);
-  if(perks.startGold)parts.push("💰開始"+perks.startGold+"G");
-  if(perks.deckPick)parts.push("🃏好きなカード1枚追加");
+  if(perks.rewardTickets)parts.push("🎫×"+perks.rewardTickets);
+  if(perks.shopTickets)parts.push("🎟️×"+perks.shopTickets);
+  if(perks.startGold)parts.push("💰"+perks.startGold+"G");
+  if(perks.deckPick)parts.push("🃏+1枚");
   return parts.join("・");
 }
-function challengePerkLineHtml(){
-  // タイトル等に出す1行: 解放済み特典と次の特典までの勝数
-  const cd=G.challengeData;
-  if(!cd.unlocked)return "";
-  const pb=challengePerkBest(),perks=challengePerks(pb);
-  let s="🏆 チャレンジ特典(特典対象の最大記録"+pb+"勝・初回挑戦のみ)：";
-  s+=perks.unlocked.length?challengePerkSummary(perks):"まだなし";
-  s+=perks.next
-    ?"　次の特典は最高"+perks.next.wins+"勝で「"+perks.next.label
-      +"」(あと"+perks.next.remain+"勝)"
-    :"　全特典解放済み！";
-  return '<p style="color:#ffd76a">'+esc(s)+"</p>";
-}
-function challengePerksHtml(){
-  // チャレンジ画面の特典表(全10段階・解放済み/未解放)
+function challengeNextRewardHtml(){
+  // チャレンジ報酬は「次の1つ」だけ見せる。あとは数字チップのみ。
   const cd=G.challengeData,pb=challengePerkBest(),perks=challengePerks(pb);
-  let h="<h2>🎁 チャレンジ報酬の持ち込み特典</h2>"
-    +"<p>特典の対象は<b>そのデッキで最初に挑んだ時の勝数だけ</b>。"
-    +"同じデッキで2回目以降挑戦しても、勝数は特典判定に反映しないよ。<br>"
-    +"デッキごとに初回挑戦の勝数を記録し、その最大値で特典を決める"
-    +"(同じカード構成は名前が違っても同じデッキ扱い。"
-    +"初回挑戦を途中でやめたら、その時点の勝数で確定)。<br>"
-    +"特典対象の最大記録：<b>"+pb+"勝</b>"
-    +"　通算の最高記録："+cd.best+"勝(表示用・特典の対象外)"
-    +(perks.unlocked.length
-      ?"<br>新規ランへの持ち込み：<b>"+esc(challengePerkSummary(perks))+"</b>":"")
-    +(perks.next
-      ?"<br>次の特典は初回記録"+perks.next.wins+"勝で「"+esc(perks.next.label)
-        +"」(あと"+perks.next.remain+"勝)"
-      :"<br>全特典解放済み！")+"</p>"
-    +'<div style="text-align:left;max-width:520px;margin:0 auto">';
-  // 特典段階(5の倍数)と、その間のチケット節目(5の倍数以外の各勝数)を並べる
-  for(let block=0;block<10;block++){
-    const lo=block*5+1,hi=block*5+4;
-    const gotTickets=Math.max(0,Math.min(hi,pb)-lo+1);
-    h+='<div style="padding:3px 8px;color:'+(gotTickets?"#a5d6a7":"#889")+'">'
-      +(gotTickets===4?"✅":gotTickets?"🎟️":"🔒")
-      +" 初回記録"+lo+"〜"+hi+"勝：🎟️ 解放チケット各勝数で+2"
-      +"("+(gotTickets*2)+"/8枚)</div>";
-    const perk=CHALLENGE_PERKS[block];
-    const got=pb>=perk.wins;
-    h+='<div style="padding:3px 8px;color:'+(got?"#a5d6a7":"#889")+'">'
-      +(got?"✅":"🔒")+" 初回記録"+perk.wins+"勝："+esc(perk.label)+"</div>";
-  }
-  h+="</div>"
-    +"<p>🎟️ 解放チケット：<b>"+unlockTickets()+"枚</b>"
-    +"（初回記録の最大値が5の倍数以外の勝数に届くごとに2枚・最大80枚／"
-    +UNLOCK_TICKET_COST+"枚でショップでカードを1枚アンロック）<br>"
-    +"🔒 ロック中のカード：<b>"+lockedCardNames().length+"枚</b>"
-    +(lockedCardNames().length
-      ?"（"+lockedCardNames().map(esc).join("・")+"）"
-      :"（全部アンロック済み！）")
-    +"<br>ロック中カードは報酬・ショップ・変化・敵デッキ・チャレンジ相手に出ないよ。</p>";
-  const recs=Object.values(cd.firstRecords||{})
-    .sort((a,b)=>(b.updated||0)-(a.updated||0));
-  if(recs.length){
-    h+="<h2>📝 デッキごとの初回挑戦記録</h2>"
-      +'<div style="text-align:left;max-width:520px;margin:0 auto">';
-    for(const r of recs){
-      h+='<div style="padding:3px 8px">🃏 '+esc(r.name)+"：初回 <b>"+r.wins+"勝</b>"
-        +(r.finished?"(確定済み)":"(挑戦中)")+"</div>";
-    }
-    h+="</div>";
-  }
+  let h='<div class="statChips">'
+    +'<span class="chip">🏆 初回最高 <b>'+pb+'勝</b></span>'
+    +'<span class="chip">通算 <b>'+cd.best+'勝</b></span>'
+    +'<span class="chip">🎟️ <b>'+unlockTickets()+'枚</b></span>'
+    +'<span class="chip">🔒 <b>'+lockedCardNames().length+'枚</b></span>';
+  if(perks.unlocked.length)
+    h+='<span class="chip">🎁 '+esc(challengePerkSummary(perks))+"</span>";
+  h+="</div>";
+  h+=perks.next
+    ?'<div class="nextReward">🎁 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
+      +'　<span class="remain">あと'+perks.next.remain+"勝</span></div>"
+    :'<div class="nextReward">🎉 報酬コンプリート</div>';
   return h;
 }
 function startRun(){
@@ -2000,7 +1950,7 @@ function saveClearDeck(){
     name:name,deck:deck});
   G.challengeData.unlocked=true;
   saveChallengeData();
-  G.challengeMsg="「"+name+"」を保存した！チャレンジモードで使えるよ";
+  G.challengeMsg="💾「"+name+"」保存";
   SFX.reward();render();
 }
 function deleteSavedDeck(id){
@@ -2789,7 +2739,7 @@ function openShop(){
     itemId:item?item.id:null,
     itemPrice:randInt([85,175,230][act-1],[95,195,250][act-1]),
     itemSold:false,transformUsed:false,deleteUsed:false,
-    mode:null,msg:"いらっしゃい！第"+G.battle+"戦の前に買い物していってね"};
+    mode:null,msg:"🛒 第"+G.battle+"戦の前"};
   cleanupTransientFx();
   G.screen="shop";G.phase="shop";
   SFX.reward();saveGame();render();
@@ -2807,7 +2757,7 @@ function buyShopCard(i){
   if(G.gold<price){shopFail("ゴールドが足りないよ("+price+"G必要／所持"+G.gold+"G)");return;}
   G.gold-=price;c.sold=true;
   G.myDeck.push(cloneTmpl(c.tmpl));
-  sh.msg="「"+c.tmpl.name+"」を買ってデッキに追加した！(デッキ"+G.myDeck.length+"枚)";
+  sh.msg="🃏 "+c.tmpl.name+"（"+G.myDeck.length+"枚）";
   SFX.reward();saveGame();render();
 }
 function buyShopItem(){
@@ -2817,7 +2767,7 @@ function buyShopItem(){
   G.gold-=sh.itemPrice;sh.itemSold=true;
   G.items.push(sh.itemId);
   const it=itemById(sh.itemId);
-  sh.msg="アイテム「"+it.name+"」を手に入れた！"+it.desc;
+  sh.msg=it.emoji+" "+it.name;
   SFX.win();saveGame();render();
 }
 function setShopMode(mode){
@@ -2837,7 +2787,7 @@ function shopDeckCardClick(i){
     if(!sh.free)G.gold-=SHOP_TRANSFORM_PRICE;
     sh.transformUsed=true;sh.mode=null;
     G.myDeck[i]=nt;
-    sh.msg="「"+old.name+"」が「"+nt.name+"」("+RARITIES[rarityOfName(nt.name)].label+")に変化した！";
+    sh.msg="🔀 "+old.name+" → "+nt.name;
     SFX.skill();
     if(sh.free){finishFreeShop();return;}
     saveGame();render();
@@ -2851,7 +2801,7 @@ function shopDeckCardClick(i){
     if(!sh.free)G.gold-=SHOP_DELETE_PRICE;
     sh.deleteUsed=true;sh.mode=null;
     G.myDeck.splice(i,1);
-    sh.msg="「"+old.name+"」をデッキから削除した(デッキ"+G.myDeck.length+"枚)";
+    sh.msg="🗑️ "+old.name+"（"+G.myDeck.length+"枚）";
     SFX.death();
     if(sh.free){finishFreeShop();return;}
     saveGame();render();
@@ -2866,7 +2816,7 @@ function rerollShop(){
   G.shopTickets--;
   sh.cards=makeShopCards(sh.cards.length,!sh.free);
   sh.mode=null;
-  sh.msg="🎟️ ショップリロール券で品揃えを引き直した！(券の残り"+G.shopTickets+"枚)";
+  sh.msg="🎟️ 引き直し（残り"+G.shopTickets+"枚）";
   SFX.shuffle();saveGame();render();
 }
 function leaveShop(){
@@ -3258,7 +3208,7 @@ function decodeDeckCode(input){
   return {name:name,deck:deck,code:encodeDeckCode(name,deck)};
 }
 function copyDeckCode(code){
-  const done=()=>{G.challengeMsg="デッキコードをコピーした！友達に送ってね";render();};
+  const done=()=>{G.challengeMsg="📋 コピー済み";render();};
   const fallback=()=>{
     try{
       const ta=document.createElement("textarea");
@@ -3266,7 +3216,7 @@ function copyDeckCode(code){
       document.body.appendChild(ta);ta.select();
       document.execCommand("copy");ta.remove();done();
     }catch(e){
-      G.challengeMsg="コピーできなかった。コードを長押しで選んでコピーしてね";
+      G.challengeMsg="⚠️ 長押しでコピー";
       render();
     }
   };
@@ -3282,7 +3232,7 @@ function loadVsOpponent(){
   const res=decodeDeckCode(raw);
   if(res.error){G.vsOpp=null;G.vsMsg="⚠️ "+res.error;SFX.lose();render();return;}
   G.vsOpp=res;
-  G.vsMsg="相手デッキ「"+res.name+"」("+res.deck.length+"枚)を読み込んだ！";
+  G.vsMsg="👹「"+res.name+"」"+res.deck.length+"枚";
   SFX.reward();render();
 }
 function viewVsOpponentDeck(){
@@ -3308,8 +3258,8 @@ function vsOwnDeckChoice(){
 }
 function startVersus(){
   const own=vsOwnDeckChoice();
-  if(!own){G.vsMsg="⚠️ 自分の保存デッキがないよ。ラスボスを倒して保存しよう";render();return;}
-  if(!G.vsOpp){G.vsMsg="⚠️ 相手のデッキコードを読み込んでね";render();return;}
+  if(!own){G.vsMsg="⚠️ 保存デッキなし";render();return;}
+  if(!G.vsOpp){G.vsMsg="⚠️ 相手コード未読込";render();return;}
   SFX.button();
   G.mode="challenge";
   G.ch={kind:"versus",wins:0,losses:0,battles:0,
@@ -3432,8 +3382,8 @@ async function versusBattleLoop(runId){
 function setVsFirstMode(m){G.vsFirstMode=m;SFX.select();render();}
 function startVersusManual(){
   const own=vsOwnDeckChoice();
-  if(!own){G.vsMsg="⚠️ 自分の保存デッキがないよ。ラスボスを倒して保存しよう";render();return;}
-  if(!G.vsOpp){G.vsMsg="⚠️ 相手のデッキコードを読み込んでね";render();return;}
+  if(!own){G.vsMsg="⚠️ 保存デッキなし";render();return;}
+  if(!G.vsOpp){G.vsMsg="⚠️ 相手コード未読込";render();return;}
   SFX.button();
   G.mode="manual";
   G.ch={kind:"versusManual",wins:0,losses:0,battles:0,
@@ -3575,7 +3525,7 @@ function resetVsRecords(){
   G.challengeData.vsRecords={};
   G.challengeData.vsManualRecords={};
   saveChallengeData();SFX.button();
-  G.vsMsg="累計記録をリセットしたよ";render();
+  G.vsMsg="📊 リセット済み";render();
 }
 
 /* ================= 描画 ================= */
@@ -3739,24 +3689,21 @@ function battleHtml(){
   const isManual=G.mode==="manual"&&G.ch;
   let h='<div id="topbar"><span class="title">🃏 デッキデザインバトル</span>';
   if(isManual){
-    h+='<span id="battleInfo">⚔️手動対戦 第'+G.ch.battles+"戦　"
-      +G.ch.wins+"勝"+G.ch.losses+"敗　先行："
-      +(G.ch.firstIsMe?"あなた":"相手")+"　両者♥20・号令　敵AI：一番賢いAI</span>"
+    h+='<span id="battleInfo">🎮 第'+G.ch.battles+"戦　"
+      +G.ch.wins+"勝"+G.ch.losses+"敗　先行"+(G.ch.firstIsMe?"あなた":"相手")+"</span>"
       +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
       +G.ch.deck.length+"枚 vs 「"+esc(G.ch.oppName)+"」"
       +G.ch.oppDeck.length+"枚</span>";
   }else if(isVs){
-    h+='<span id="battleInfo">⚔️デッキコード対戦 第'+G.ch.battles+"戦　"
-      +G.ch.wins+"勝"+G.ch.losses+"敗(10勝先取)　先行："
-      +(G.ch.firstIsMe?"あなた":"相手")+"　両者♥20・号令</span>"
+    h+='<span id="battleInfo">⚔️ 第'+G.ch.battles+"戦　"
+      +G.ch.wins+"勝 - "+G.ch.losses+"敗／10勝　先行"+(G.ch.firstIsMe?"あなた":"相手")+"</span>"
       +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
       +G.ch.deck.length+"枚 vs 「"+esc(G.ch.oppName)+"」"
       +G.ch.oppDeck.length+"枚</span>";
   }else if(isCh){
-    h+='<span id="battleInfo">🏆チャレンジ第'+G.ch.battles+"戦　"+G.ch.wins
-      +"勝・ライフ♥×"+G.ch.lives+"(通算最高"+G.challengeData.best+"勝・"
-      +(G.ch.firstAttempt?"初回挑戦＝特典対象":"特典対象外")+")　相手体力♥"
-      +(19+G.ch.battles)+"　"
+    h+='<span id="battleInfo">🏆 第'+G.ch.battles+"戦　"+G.ch.wins
+      +"勝　♥×"+G.ch.lives+(G.ch.firstAttempt?"　⭐初回":"")
+      +"　👹♥"+(19+G.ch.battles)+"　"
       +enemySkillHtml()+"</span>"
       +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
       +G.myDeck.length+"枚／相手:"+esc(G.oppDeckLabel)+"</span>";
@@ -3809,12 +3756,9 @@ function battleHtml(){
   if(!G.p.hand.length)h+='<div style="color:#889;padding:40px">手札なし</div>';
   h+="</div>";
   h+='<details class="hint"><summary>操作のしかた</summary>'
-    +(isManual?"手動対戦。手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。相手リーダーは画面中央の👹を狙う。敵は一番賢いAIが操作するよ。"
-      :isVs?"両者とも一番賢いAIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。先行・後攻は1戦ごとに交代する。"
-      :isCh?"自分の操作も一番賢いAIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。"
-      :"手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。相手リーダーは画面中央の👹を狙う。"
-      +"攻撃アニメーション中も次の攻撃・召喚を先行入力できます(キュー表示・対象が死んだら自動スキップ)。")
-    +"🛡️聖なる盾 🧱守護(いる間は守護しか攻撃できない) ❄️凍結 💤召喚酔い ✓攻撃済み</details>";
+    +(isCh?"🤖 オートバトル　等速／高速／スキップ／一時停止"
+      :"🃏 手札→場へドラッグ　⚔️ 自分のカード→対象へドラッグ　👹 中央が相手リーダー")
+    +"<br>🛡️聖盾　🧱守護　❄️凍結　💤召喚酔い　✓攻撃済み</details>";
   return h;
 }
 function startHtml(){
@@ -3827,96 +3771,84 @@ function startHtml(){
     +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
     +'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px" onclick="startRun()">'+(G.savedRun?"最初から始める":"▶ ゲーム開始")+'</button></div>'
     +(cd.unlocked
-      ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジモード(最高'+cd.best+'勝)</button></div>'
-       +challengePerkLineHtml()
-      :'<div style="margin-top:14px"><button class="sub" disabled>🔒 チャレンジモード(ラスボス撃破で解放)</button></div>')
+      ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジ(最高'+cd.best+'勝)</button></div>'
+      :'<div style="margin-top:14px"><button class="sub" disabled>🔒 チャレンジ</button></div>')
     // デッキコード対戦だけは最初から開いている(友達がURLを開いてすぐ対戦できる入口)
-    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">⚔️ デッキコード対戦(友達と勝負)</button></div>'
-    +'<div style="margin-top:14px">'+deckButtonHtml("🃏 自分のデッキを確認")
+    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">⚔️ デッキコード対戦</button></div>'
+    +'<div style="margin-top:14px">'+deckButtonHtml("🃏 デッキ")
     +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
     +"</div></div>";
   return h;
 }
 function challengeHtml(){
   const cd=G.challengeData;
-  let h='<div class="overlay"><div class="panel"><h1>🏆 チャレンジモード</h1>'
-    +"<p>保存デッキを一番賢いAIが操作するオートバトル。相手は毎戦ランダム生成"
-    +"(保存デッキと同枚数・マナカーブ 1:15% 2:25% 3:25% 4:20% 5:10% 6:5%)。<br>"
-    +"相手の体力は第1戦♥20から1戦ごとに+1されていく(自分は♥20固定)。<br>"
-    +"ライフ3、3回負けるまで何勝できるかを競う。通算の最高記録：<b>"+cd.best+"勝</b>"
-    +"(特典の対象はデッキごとの初回挑戦だけ)</p>"
+  let h='<div class="overlay"><div class="panel"><h1>🏆 チャレンジ</h1>'
+    +'<div class="statChips"><span class="chip">🤖 オートバトル</span>'
+    +'<span class="chip">♥×3</span>'
+    +'<span class="chip">👹♥20〜 +1/戦</span></div>'
     +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
-    +challengePerksHtml()
-    +"<h2>保存デッキを選んで開始</h2>";
+    +challengeNextRewardHtml()
+    +"<h2>🃏 保存デッキ</h2>";
   const codeRow=(name,deck)=>{
     const code=encodeDeckCode(name,deck);
     return code
-      ?'<span class="deckCode">デッキコード：'+esc(code)+"</span>"
-       +'<button class="sub" onclick="copyDeckCode(\''+code+'\')">📋 コードをコピー</button>'
-      :'<span class="cdMeta">このデッキはコード化できないカードを含むため、コードを発行できないよ</span>';
+      ?'<span class="deckCode">'+esc(code)+"</span>"
+       +'<button class="sub" onclick="copyDeckCode(\''+code+'\')">📋 コピー</button>'
+      :'';
   };
   const firstLabel=deck=>{
     const r=firstRecordOf(deck);
-    return r
-      ?"初回記録 "+r.wins+"勝"+(r.finished?"(確定済み・再挑戦は特典対象外)":"(挑戦中)")
-      :"未挑戦(次の挑戦が特典対象の初回記録になる)";
+    return r?"⭐初回 "+r.wins+"勝":"⭐未挑戦";
   };
   if(cd.decks.length){
     for(const d of cd.decks){
       h+='<div class="challengeDeckRow"><span class="cdName">🃏 '+esc(d.name)+"</span>"
-        +'<button style="background:#2e7d32" onclick="startChallengeWithSaved(\''+d.id+'\')">▶ このデッキで開始</button>'
-        +'<button class="sub" onclick="viewSavedDeck(\''+d.id+'\')">デッキ確認</button>'
+        +'<button style="background:#2e7d32" onclick="startChallengeWithSaved(\''+d.id+'\')">▶ 開始</button>'
+        +'<button class="sub" onclick="viewSavedDeck(\''+d.id+'\')">🃏 確認</button>'
         +'<button class="warn" onclick="deleteSavedDeck(\''+d.id+'\')">削除</button>'
         +'<span class="cdMeta">'+d.deck.length+"枚・"+esc(curveLabel(d.deck))
         +"・"+esc(firstLabel(d.deck))+"</span>"
         +codeRow(d.name,d.deck)+"</div>";
     }
   }else if(cd.lastClearDeck){
-    h+='<div class="challengeDeckRow"><span class="cdName">🃏 直近のクリアデッキ(未命名)</span>'
-      +'<button style="background:#2e7d32" onclick="startChallengeWithLastClear()">▶ このデッキで開始</button>'
+    h+='<div class="challengeDeckRow"><span class="cdName">🃏 直近のクリアデッキ</span>'
+      +'<button style="background:#2e7d32" onclick="startChallengeWithLastClear()">▶ 開始</button>'
       +'<span class="cdMeta">'+cd.lastClearDeck.length+"枚・"
       +esc(curveLabel(cd.lastClearDeck))+"・"+esc(firstLabel(cd.lastClearDeck))+"</span>"
       +codeRow("直近のクリアデッキ",cd.lastClearDeck)+"</div>";
   }else{
-    h+="<p>保存デッキがまだないよ。ラスボスを倒してデッキを保存しよう。</p>";
+    h+='<div class="statChips"><span class="chip">保存デッキ 0</span></div>';
   }
   h+=versusHtml();
-  h+='<div style="margin-top:16px"><button class="sub" onclick="backToStart()">タイトルへ戻る</button>'
+  h+='<div style="margin-top:16px"><button class="sub" onclick="backToStart()">🏠 タイトル</button>'
     +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
     +"</div></div>";
   return h;
 }
 function versusScreenHtml(){
-  let h='<div class="overlay"><div class="panel"><h1>⚔️ デッキコード対戦</h1>'
-    +"<p>友達のデッキコードを貼って勝負しよう。10勝先取のオートバトルと、"
-    +"自分で操作する手動対戦が選べるよ。<br>"
-    +"ラスボスを倒していなくても、初期デッキ(7枚)で挑めるよ。</p>";
+  let h='<div class="overlay"><div class="panel"><h1>⚔️ デッキコード対戦</h1>';
   h+=versusHtml();
-  h+='<div style="margin-top:16px"><button class="sub" onclick="backToStart()">タイトルへ戻る</button>'
+  h+='<div style="margin-top:16px"><button class="sub" onclick="backToStart()">🏠 タイトル</button>'
     +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
     +"</div></div>";
   return h;
 }
 function versusHtml(){
   const cd=G.challengeData;
-  let h="<h2>⚔️ デッキコード対戦(友達と勝負)</h2>"
-    +"<p>デッキコードを友達と交換しよう。初期デッキ(7枚)でも挑めるよ。<br>"
-    +"相手のコードを貼ると、そのデッキと戦えるよ。戦い方は2つ：<br>"
-    +"🤖 <b>自動バトル</b>：両者とも一番賢いAIが操作する<b>10勝先取</b>(先行・後攻は1戦ごとに交代)。<br>"
-    +"🎮 <b>手動で戦う</b>：自分で操作する通常対戦。敵は一番賢いAIが操作する。体力は両者♥20。</p>"
+  let h=(G.screen==="versus"?"":"<h2>⚔️ デッキコード対戦</h2>")
     +(G.vsMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.vsMsg)+"</p>":"")
     +'<div style="margin:12px 0"><input id="vsCodeInput" class="codeInput" '
-    +'placeholder="相手のデッキコードを貼ってね(CL1-…)" '
+    +'placeholder="相手のコード(CL1-…)" '
     +'value="'+esc(G.vsCodeInput)+'" oninput="G.vsCodeInput=this.value"></div>'
-    +'<div class="choiceRow"><button style="background:#1565c0" onclick="loadVsOpponent()">📥 相手デッキを読み込む</button></div>';
+    +'<div class="choiceRow"><button style="background:#1565c0" onclick="loadVsOpponent()">📥 読み込む</button></div>';
   if(G.vsOpp){
     h+='<div class="challengeDeckRow"><span class="cdName">👹 相手「'+esc(G.vsOpp.name)+"」</span>"
-      +'<button class="sub" onclick="viewVsOpponentDeck()">デッキ確認</button>'
+      +'<button class="sub" onclick="viewVsOpponentDeck()">🃏 確認</button>'
       +'<span class="cdMeta">'+G.vsOpp.deck.length+"枚・"
       +esc(curveLabel(G.vsOpp.deck))+"</span></div>";
   }
   const own=vsOwnDeckChoice();
-  h+="<h2>自分のデッキを選ぶ</h2>"
+  h+="<h2>🃏 自分のデッキ</h2>"
     +'<div class="choiceRow">';
   {
     const sel=own&&own.name==="初期デッキ";
@@ -3934,17 +3866,16 @@ function versusHtml(){
       +(sel?"✅ ":"")+"🃏 直近のクリアデッキ("+cd.lastClearDeck.length+"枚)</button>";
   }
   h+="</div>"
-    +(cd.decks.length||cd.lastClearDeck?""
-      :"<p>ラスボスを倒してデッキを保存すると、自分のデッキでも挑めるようになるよ。</p>");
+    ;
   const canStart=!!(own&&G.vsOpp);
   h+='<div style="margin-top:16px"><button style="font-size:19px;padding:15px 40px;background:#c62828" '
-    +'onclick="startVersus()"'+(canStart?"":" disabled")+'>🤖 自動バトル(10勝先取)で対戦開始</button></div>';
+    +'onclick="startVersus()"'+(canStart?"":" disabled")+'>🤖 自動バトル 10勝先取</button></div>';
   // 手動対戦: 先行・後攻・交互を選んで開始
   const fm=G.vsFirstMode||"alternate";
   const fmBtn=(m,label)=>'<button class="'+(fm===m?"selDeck":"sub")
     +'" onclick="setVsFirstMode(\''+m+'\')">'+(fm===m?"✅ ":"")+label+"</button>";
   h+='<div style="margin-top:14px"><div class="choiceRow">'
-    +'<span style="font-weight:bold">手動対戦の先行・後攻：</span>'
+    +'<span style="font-weight:bold">🎮 先行・後攻</span>'
     +fmBtn("first","先行")+fmBtn("second","後攻")+fmBtn("alternate","交互")
     +"</div>"
     +'<button style="font-size:19px;padding:15px 40px;background:#2e7d32;margin-top:8px" '
@@ -3952,7 +3883,7 @@ function versusHtml(){
   // 累計記録
   const records=Object.values(cd.vsRecords||{})
     .sort((a,b)=>(b.updated||0)-(a.updated||0));
-  h+="<h2>📊 デッキコード対戦の累計記録</h2>";
+  h+="<h2>📊 自動バトル記録</h2>";
   if(records.length){
     const byMine={};
     for(const r of records){
@@ -3961,21 +3892,21 @@ function versusHtml(){
       byMine[k].wins+=r.wins;byMine[k].losses+=r.losses;
     }
     for(const [name,agg] of Object.entries(byMine)){
-      h+='<div class="vsRecordRow"><span>🃏「'+esc(name)+"」の通算</span>"
+      h+='<div class="vsRecordRow"><span>🃏「'+esc(name)+"」</span>"
         +'<span class="vrScore">'+vsRecordLabel(agg)+"</span></div>";
     }
     for(const r of records){
       h+='<div class="vsRecordRow"><span>「'+esc(r.myName)+"」vs「"+esc(r.oppName)+"」</span>"
         +'<span class="vrScore">'+vsRecordLabel(r)+"</span></div>";
     }
-    h+='<div style="margin-top:10px"><button class="warn" onclick="resetVsRecords()">累計記録をリセット</button></div>';
+    h+='<div style="margin-top:10px"><button class="warn" onclick="resetVsRecords()">記録リセット</button></div>';
   }else{
-    h+="<p>まだ記録がないよ。対戦すると、ここにずっと記録されていく。</p>";
+    h+='<div class="statChips"><span class="chip">記録 0</span></div>';
   }
   // 手動対戦の累計は自動バトルと分けて表示
   const mRecords=Object.values(cd.vsManualRecords||{})
     .sort((a,b)=>(b.updated||0)-(a.updated||0));
-  h+="<h2>🎮 手動対戦の累計記録</h2>";
+  h+="<h2>🎮 手動記録</h2>";
   if(mRecords.length){
     const byMineM={};
     for(const r of mRecords){
@@ -3984,15 +3915,15 @@ function versusHtml(){
       byMineM[k].wins+=r.wins;byMineM[k].losses+=r.losses;
     }
     for(const [name,agg] of Object.entries(byMineM)){
-      h+='<div class="vsRecordRow"><span>🃏「'+esc(name)+"」の通算(手動)</span>"
+      h+='<div class="vsRecordRow"><span>🃏「'+esc(name)+"」</span>"
         +'<span class="vrScore">'+vsRecordLabel(agg)+"</span></div>";
     }
     for(const r of mRecords){
-      h+='<div class="vsRecordRow"><span>「'+esc(r.myName)+"」vs「"+esc(r.oppName)+"」(手動)</span>"
+      h+='<div class="vsRecordRow"><span>「'+esc(r.myName)+"」vs「"+esc(r.oppName)+"」</span>"
         +'<span class="vrScore">'+vsRecordLabel(r)+"</span></div>";
     }
   }else{
-    h+="<p>まだ手動対戦の記録がないよ。</p>";
+    h+='<div class="statChips"><span class="chip">記録 0</span></div>';
   }
   return h;
 }
@@ -4005,11 +3936,10 @@ function viewSavedDeck(id){
 }
 function mulliganHtml(){
   let h='<div class="overlay"><div class="panel"><h1>🔀 マリガン</h1>'
-    +"<p>初期手札。引き直したいカードをタップで選んでね(複数可)。"
+    +'<div class="statChips"><span class="chip">引き直すカードをタップ</span>'
     +(G.mode==="manual"&&G.ch
-      ?"<br>手動対戦「"+esc(G.ch.deckName)+"」vs「"+esc(G.ch.oppName)+"」。先行は"
-       +(G.ch.firstIsMe?"あなた":"相手")+"だよ。":"")
-    +"</p>"
+      ?'<span class="chip">先行 '+(G.ch.firstIsMe?"あなた":"相手")+"</span>":"")
+    +"</div>"
     +'<div class="mulliganCards">';
   for(const c of G.p.hand){
     const sel=G.mulliganSel.includes(c.id);
@@ -4019,7 +3949,7 @@ function mulliganHtml(){
   h+="</div>"
     +'<div class="choiceRow">'
     +'<button style="font-size:18px;padding:14px 32px" onclick="confirmMulligan(true)"'
-    +(G.mulliganSel.length?"":" disabled")+">選んだ"+G.mulliganSel.length+"枚を引き直す</button>"
+    +(G.mulliganSel.length?"":" disabled")+">🔀 "+G.mulliganSel.length+"枚引き直す</button>"
     +'<button style="font-size:18px;padding:14px 32px;background:#2e7d32" onclick="confirmMulligan(false)">そのまま開始</button>'
     +deckButtonHtml()
     +"</div></div></div>";
@@ -4028,9 +3958,11 @@ function mulliganHtml(){
 function rewardHtml(){
   const next=G.battle+1;
   let h='<div class="overlay"><div class="panel"><h1>🎉 第'+G.battle+"戦 勝利！</h1>"
-    +"<p>勝利ゴールド <b>+"+G.lastGoldGain+"G</b>　"+goldHtml()+"</p>"
-    +"<p>報酬カードを1枚選ぶと、デッキに追加される(現在"+G.myDeck.length+"枚→"+(G.myDeck.length+1)+"枚)。"
-    +(shopBeforeBattle(next)?"<br>このあと第"+next+"戦の前にショップに行けるよ。":"")+"</p>"
+    +'<div class="statChips"><span class="chip">💰 +'+G.lastGoldGain+'G</span>'
+    +'<span class="chip">'+goldHtml()+'</span>'
+    +'<span class="chip">🃏 '+G.myDeck.length+'→'+(G.myDeck.length+1)+'枚</span>'
+    +(shopBeforeBattle(next)?'<span class="chip">🛒 次はショップ</span>':"")
+    +"</div>"
     +'<div class="rewardCards">';
   G.rewardChoices.forEach((t,i)=>{
     const m=makeCard(cloneTmpl(t));m.id=-(i+1);
@@ -4039,20 +3971,20 @@ function rewardHtml(){
   });
   h+='</div><div class="choiceRow">'+deckButtonHtml()
     +'<button class="sub" onclick="rerollReward()"'
-    +(G.rewardTickets>0?"":" disabled")+">🎫 報酬リロール券で引き直す(残り"
+    +(G.rewardTickets>0?"":" disabled")+">🎫 引き直す(残り"
     +G.rewardTickets+"枚)</button>"
-    +'<button class="sub" onclick="skipReward()">スキップして'
+    +'<button class="sub" onclick="skipReward()">スキップ ▶'
     +(shopBeforeBattle(next)?"ショップへ":"次の戦闘へ")+"</button></div></div></div>";
   return h;
 }
 function deckPickHtml(){
   // 50勝特典: 全プールから好きなカードを1枚選んで初期デッキに追加
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
-    +"<h1>🃏 チャレンジ50勝特典</h1>"
-    +"<p>初期デッキ(現在"+G.myDeck.length+"枚)に、好きなカードを1枚追加できるよ。<br>"
-    +"選んだら無料ショップへ進む。選ばずに進むこともできる。</p>"
+    +"<h1>🃏 50勝報酬</h1>"
+    +'<div class="statChips"><span class="chip">🃏 '+G.myDeck.length+'枚</span>'
+    +'<span class="chip">好きなカード +1枚</span></div>'
     +'<div class="choiceRow"><button class="sub" onclick="skipDeckPick()">'
-    +"選ばずに無料ショップへ ▶</button>"+deckButtonHtml()+"</div>";
+    +"スキップ ▶</button>"+deckButtonHtml()+"</div>";
   for(let arch=0;arch<ARCH_NAMES.length;arch++){
     const rows=POOL.filter(r=>archetypeOfName(r[0])===arch&&!isCardLocked(r[0]))
       .slice().sort((a,b)=>a[2]-b[2]||poolIndexByName(a[0])-poolIndexByName(b[0]));
@@ -4068,22 +4000,23 @@ function deckPickHtml(){
     h+="</div>";
   }
   h+='<div style="margin-top:16px"><button class="sub" onclick="skipDeckPick()">'
-    +"選ばずに無料ショップへ ▶</button></div></div></div>";
+    +"スキップ ▶</button></div></div></div>";
   return h;
 }
 function freeShopHtml(){
   const sh=G.shop;
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
     +"<h1>🎁 無料ショップ</h1>"
-    +"<p>冒険の始まりに、通常ショップと同じ品揃えの中から<b>どれか1つだけ無料</b>で選べるよ。<br>"
-    +"選んだらショップは終わって第1戦へ。デッキ "+G.myDeck.length+"枚"
-    +(G.gold>0?"　"+goldHtml():"")+"</p>"
+    +'<div class="statChips"><span class="chip">🎁 1つだけ無料</span>'
+    +'<span class="chip">🃏 '+G.myDeck.length+'枚</span>'
+    +(G.gold>0?'<span class="chip">'+goldHtml()+'</span>':"")
+    +"</div>"
     +'<div style="margin:8px 0">'+deckButtonHtml()
     +' <button class="sub" onclick="rerollShop()"'
-    +(G.shopTickets>0?"":" disabled")+">🎟️ ショップリロール券でカードを引き直す(残り"
+    +(G.shopTickets>0?"":" disabled")+">🎟️ 引き直す(残り"
     +G.shopTickets+"枚)</button></div>"
     +(sh&&sh.msg?'<p style="color:#ffd76a;font-weight:bold">'+esc(sh.msg)+"</p>":"")
-    +"<h2>カード(6枚・展開号令)</h2>"
+    +"<h2>🃏 カード</h2>"
     +'<div class="shopCards">';
   if(sh)sh.cards.forEach((c,i)=>{
     const m=makeCard(cloneTmpl(c.tmpl));m.id=-(200+i);
@@ -4091,10 +4024,10 @@ function freeShopHtml(){
       +cardHtml(m,{preview:true})
       +rarityHtml(c.tmpl)
       +'<button class="priceBtn" onclick="buyShopCard('+i+')">'
-      +"<s>"+c.price+"G</s> → 無料で選ぶ</button>"
+      +"<s>"+c.price+"G</s> → 無料</button>"
       +"</div>";
   });
-  h+="</div><h2>アイテム(全"+ITEMS.length+"種)</h2>"
+  h+="</div><h2>🎁 アイテム</h2>"
     +'<div class="shopCards">';
   for(const it of ITEMS){
     h+='<div class="shopSlot">'
@@ -4103,21 +4036,21 @@ function freeShopHtml(){
       +"<p>"+esc(it.desc)+"</p>"
       +(hasItem(it.id)
         ?'<button class="sub" disabled>所持済み</button>'
-        :'<button class="priceBtn" onclick="pickFreeItem(\''+it.id+'\')">無料で選ぶ</button>')
+        :'<button class="priceBtn" onclick="pickFreeItem(\''+it.id+'\')">無料</button>')
       +"</div>";
   }
-  h+='</div><h2>デッキ調整</h2>'
+  h+='</div><h2>🔀 デッキ調整</h2>'
     +'<div class="shopServices">'
     +'<button class="'+(sh&&sh.mode==="transform"?"sel":"")+'" onclick="setShopMode(\'transform\')">'
-    +"🔀 カードをランダムに変化 <s>"+SHOP_TRANSFORM_PRICE+"G</s> → 無料</button>"
+    +"🔀 変化 <s>"+SHOP_TRANSFORM_PRICE+"G</s> → 無料</button>"
     +'<button class="'+(sh&&sh.mode==="delete"?"sel":"")+'" onclick="setShopMode(\'delete\')"'
     +(G.myDeck.length<=MIN_DECK_SIZE?" disabled":"")
-    +">🗑️ カードを削除 <s>"+SHOP_DELETE_PRICE+"G</s> → 無料</button>"
+    +">🗑️ 削除 <s>"+SHOP_DELETE_PRICE+"G</s> → 無料</button>"
     +"</div>";
   if(sh&&sh.mode){
-    h+="<p>"+(sh.mode==="transform"
-      ?"変化させるデッキのカードをクリック(レアリティ抽選し直し)。選ぶと無料ショップは終わるよ"
-      :"削除するデッキのカードをクリック。選ぶと無料ショップは終わるよ")+"</p>"
+    h+='<div class="statChips"><span class="chip">'
+      +(sh.mode==="transform"?"🔀 変化するカード":"🗑️ 削除するカード")
+      +"</span></div>"
       +'<div class="deckList">';
     G.myDeck.forEach((t,i)=>{
       const m=makeCard(cloneTmpl(t));m.id=-(300+i);
@@ -4127,22 +4060,23 @@ function freeShopHtml(){
   }
   h+=unlockShopHtml();
   h+='<div style="margin-top:16px">'
-    +'<button class="sub" onclick="skipFreeShop()">選ばずに第1戦へ ▶</button>'
+    +'<button class="sub" onclick="skipFreeShop()">スキップ ▶ 第1戦</button>'
     +"</div></div></div>";
   return h;
 }
 function shopHtml(){
   const sh=G.shop;if(!sh)return "";
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
-    +"<h1>🛒 ショップ(第"+sh.act+"セット・第"+G.battle+"戦の前)</h1>"
-    +"<p>"+goldHtml()+"　デッキ "+G.myDeck.length+"枚</p>"
+    +"<h1>🛒 ショップ</h1>"
+    +'<div class="statChips"><span class="chip">'+goldHtml()+'</span>'
+    +'<span class="chip">🃏 '+G.myDeck.length+'枚</span></div>'
     +'<div style="margin:8px 0">'+deckButtonHtml()
     +' <button class="sub" onclick="rerollShop()"'
-    +(G.shopTickets>0?"":" disabled")+">🎟️ ショップリロール券でカードを引き直す(残り"
+    +(G.shopTickets>0?"":" disabled")+">🎟️ 引き直す(残り"
     +G.shopTickets+"枚)</button></div>"
     +(G.items.length?"<p>"+itemsHtml()+"</p>":"")
     +'<p style="color:#ffd76a;font-weight:bold">'+esc(sh.msg)+"</p>"
-    +"<h2>カード("+sh.cards.length+"枚・うち1枚は80%割引セール／展開号令)</h2>"
+    +"<h2>🃏 カード</h2>"
     +'<div class="shopCards">';
   sh.cards.forEach((c,i)=>{
     const m=makeCard(cloneTmpl(c.tmpl));m.id=-(200+i);
@@ -4159,7 +4093,7 @@ function shopHtml(){
   });
   h+="</div>";
   // 永続アイテム
-  h+="<h2>アイテム</h2>";
+  h+="<h2>🎁 アイテム</h2>";
   if(sh.itemId){
     const it=itemById(sh.itemId);
     h+='<div class="shopItem"><div style="font-size:20px;font-weight:bold">'
@@ -4167,22 +4101,22 @@ function shopHtml(){
       +(sh.itemSold?'<button class="sub" disabled>購入済み</button>'
         :'<button class="priceBtn" onclick="buyShopItem()"'
           +(G.gold<sh.itemPrice?" disabled":"")+">"+sh.itemPrice+"G で買う</button>")
-      +'<p><small>※カードを買ったり変化させたりすると、だいたい買えなくなる値段だよ</small></p></div>';
-  }else h+="<p>アイテムは全部そろっているよ。</p>";
+      +"</div>";
+  }else h+='<div class="statChips"><span class="chip">🎉 全所持</span></div>';
   // 変化・削除
-  h+="<h2>デッキ調整</h2>"
+  h+="<h2>🔀 デッキ調整</h2>"
     +'<div class="shopServices">'
     +'<button class="'+(sh.mode==="transform"?"sel":"")+'" onclick="setShopMode(\'transform\')"'
     +((sh.transformUsed||G.gold<SHOP_TRANSFORM_PRICE)?" disabled":"")
-    +">🔀 カードをランダムに変化 "+SHOP_TRANSFORM_PRICE+"G"+(sh.transformUsed?"(使用済み)":"")+"</button>"
+    +">🔀 変化 "+SHOP_TRANSFORM_PRICE+"G"+(sh.transformUsed?"(使用済み)":"")+"</button>"
     +'<button class="'+(sh.mode==="delete"?"sel":"")+'" onclick="setShopMode(\'delete\')"'
     +((sh.deleteUsed||G.gold<SHOP_DELETE_PRICE||G.myDeck.length<=MIN_DECK_SIZE)?" disabled":"")
-    +">🗑️ カードを削除 "+SHOP_DELETE_PRICE+"G"+(sh.deleteUsed?"(使用済み)":"")+"</button>"
+    +">🗑️ 削除 "+SHOP_DELETE_PRICE+"G"+(sh.deleteUsed?"(使用済み)":"")+"</button>"
     +"</div>";
   if(sh.mode){
-    h+="<p>"+(sh.mode==="transform"
-      ?"変化させるデッキのカードをクリック(レアリティ抽選し直し)"
-      :"削除するデッキのカードをクリック")+"</p>"
+    h+='<div class="statChips"><span class="chip">'
+      +(sh.mode==="transform"?"🔀 変化するカード":"🗑️ 削除するカード")
+      +"</span></div>"
       +'<div class="deckList">';
     G.myDeck.forEach((t,i)=>{
       const m=makeCard(cloneTmpl(t));m.id=-(300+i);
@@ -4191,7 +4125,7 @@ function shopHtml(){
     h+="</div>";
   }
   h+=unlockShopHtml();
-  h+='<div style="margin-top:16px"><button style="font-size:19px;padding:14px 40px;background:#2e7d32" onclick="leaveShop()">ショップを出て第'
+  h+='<div style="margin-top:16px"><button style="font-size:19px;padding:14px 40px;background:#2e7d32" onclick="leaveShop()">▶ 第'
     +G.battle+"戦へ ▶</button></div></div></div>";
   return h;
 }
@@ -4201,14 +4135,14 @@ function overHtml(){
     return '<div class="overlay"><div class="panel"><h1>'
       +(G.won?"🎉 勝利！":"💀 敗北…")+"</h1>"
       +'<div class="vsScore">手動対戦 第'+ch.battles+"戦："+ch.wins+"勝 - "+ch.losses+"敗</div>"
-      +"<p>「"+esc(ch.deckName)+"」vs「"+esc(ch.oppName)+"」(敵は一番賢いAI)<br>"
+      +'<div class="statChips"><span class="chip">「'+esc(ch.deckName)+'」 vs 「'+esc(ch.oppName)+'」</span>'
       +(ch.firstMode==="alternate"
-        ?"次の戦闘は先行・後攻が交代して、"+(ch.firstIsMe?"相手":"あなた")+"が先行だよ。<br>":"")
-      +(rec?"この組み合わせの手動対戦の累計：<b>"+vsRecordLabel(rec)+"</b>":"")
-      +'</p><div class="choiceRow" style="margin-top:18px">'
-      +'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="manualRematch()">🎮 再戦する</button>'
-      +'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="quitVersus()">デッキコード対戦へ戻る</button>'
-      +'<button class="sub" onclick="backToStart()">タイトルへ戻る</button>'
+        ?'<span class="chip">次は先行 '+(ch.firstIsMe?"相手":"あなた")+"</span>":"")
+      +(rec?'<span class="chip">📊 '+vsRecordLabel(rec)+"</span>":"")
+      +'</div><div class="choiceRow" style="margin-top:18px">'
+      +'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="manualRematch()">🎮 再戦</button>'
+      +'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="quitVersus()">⚔️ 戻る</button>'
+      +'<button class="sub" onclick="backToStart()">🏠 タイトル</button>'
       +"</div></div></div>";
   }
   if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus"){
@@ -4220,20 +4154,20 @@ function overHtml(){
         +'<div class="vsScore">「'+esc(ch.deckName)+"」 "+ch.wins+"勝 - "
         +ch.losses+'敗 「'+esc(ch.oppName)+"」</div>"
         +'<div class="tauntBox">'+esc(ch.taunt)+"</div>"
-        +(rec?'<p>この組み合わせの累計：<b>'+vsRecordLabel(rec)+"</b></p>":"")
+        +(rec?'<div class="statChips"><span class="chip">📊 '+vsRecordLabel(rec)+'</span></div>':"")
         +'<div class="choiceRow" style="margin-top:18px">'
-        +'<button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="challengeRetry()">もう一度10勝勝負</button>'
-        +'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="quitVersus()">デッキコード対戦へ戻る</button>'
-        +'<button class="sub" onclick="backToStart()">タイトルへ戻る</button>'
+        +'<button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="challengeRetry()">🔁 もう一度</button>'
+        +'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="quitVersus()">⚔️ 戻る</button>'
+        +'<button class="sub" onclick="backToStart()">🏠 タイトル</button>'
         +"</div></div></div>";
     }
     return '<div class="overlay"><div class="panel"><h1>'
       +(G.won?"🎉 第"+ch.battles+"戦 勝利！":"💀 第"+ch.battles+"戦 敗北…")+"</h1>"
       +'<div class="vsScore">'+ch.wins+"勝 - "+ch.losses+"敗</div>"
-      +"<p>「"+esc(ch.deckName)+"」vs「"+esc(ch.oppName)+"」(10勝先取)<br>"
-      +"次の戦闘は先行・後攻が交代して、"+(ch.firstIsMe?"相手":"あなた")+"が先行だよ。"
-      +(rec?"<br>この組み合わせの累計：<b>"+vsRecordLabel(rec)+"</b>":"")
-      +'</p><div class="choiceRow" style="margin-top:18px">'
+      +'<div class="statChips"><span class="chip">「'+esc(ch.deckName)+'」 vs 「'+esc(ch.oppName)+'」</span>'
+      +'<span class="chip">次は先行 '+(ch.firstIsMe?"相手":"あなた")+"</span>"
+      +(rec?'<span class="chip">📊 '+vsRecordLabel(rec)+"</span>":"")
+      +'</div><div class="choiceRow" style="margin-top:18px">'
       +'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="challengeNextNow()">次の戦闘へ ▶</button>'
       +'<button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="versusAutoToEnd()">⏩ 10回勝つまで自動で進む</button>'
       // 結果画面でも自動進行を止められるようにする
@@ -4247,48 +4181,37 @@ function overHtml(){
     const ch=G.ch,dead=ch.lives<=0;
     return '<div class="overlay"><div class="panel"><h1>'
       +(dead?"🏁 チャレンジ終了":G.won?"🎉 第"+ch.battles+"戦 勝利！":"💀 第"+ch.battles+"戦 敗北…")
-      +"</h1><p>「"+esc(ch.deckName)+"」　<b>"+ch.wins+"勝</b>・ライフ "
-      +"♥".repeat(ch.lives)+"♡".repeat(Math.max(0,3-ch.lives))
-      +"<br>通算の最高記録："+G.challengeData.best+"勝(表示用)"
-      +"<br>"+(ch.firstAttempt
-        ?"この挑戦は初回記録の対象だよ(現在の初回記録 "+ch.wins+"勝)"
-        :"このデッキは2回目以降の挑戦なので、特典判定には反映しないよ")
-      +"<br>特典対象の最大記録(初回挑戦のみ)："+challengePerkBest()+"勝"
-      +(challengePerks(challengePerkBest()).next
-        ?"<br>次の特典は初回記録"+challengePerks(challengePerkBest()).next.wins
-          +"勝で「"+esc(challengePerks(challengePerkBest()).next.label)
-          +"」(あと"+challengePerks(challengePerkBest()).next.remain+"勝)"
-        :"<br>持ち込み特典は全解放済み！")
-      +(ch.ticketMsg?"<br>"+esc(ch.ticketMsg):"")
-      +(dead?"<br>3回負けたのでここまで。記録は"+ch.wins+"勝！":
-        "<br>次の戦闘の相手は体力♥"+(20+ch.battles)
-        +"(1戦ごとに+1・デッキは生成し直し)。準備ができたらボタンで進んでね")
-      +'</p><div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
+      +'</h1><div class="vsScore">'+ch.wins+"勝</div>"
+      +'<div class="statChips"><span class="chip">「'+esc(ch.deckName)+'」</span>'
+      +'<span class="chip">'+("♥".repeat(ch.lives)+"♡".repeat(Math.max(0,3-ch.lives)))+"</span>"
+      +(ch.firstAttempt?'<span class="chip">⭐初回</span>':"")
+      +(dead?"":'<span class="chip">👹♥'+(20+ch.battles)+"</span>")
+      +"</div>"
+      +challengeNextRewardHtml()
+      +(ch.ticketMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(ch.ticketMsg)+"</p>":"")
+      +'<div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
       +(dead
-        ?'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="challengeRetry()">もう一度挑戦</button>'
-         +'<button style="font-size:18px;padding:14px 36px" onclick="quitChallenge()">タイトルへ戻る</button>'
+        ?'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="challengeRetry()">🔁 もう一度</button>'
+         +'<button style="font-size:18px;padding:14px 36px" onclick="quitChallenge()">🏠 タイトル</button>'
         :'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="challengeNextNow()">次の戦闘へ ▶</button>'
-         +'<button class="sub" onclick="quitChallenge()">チャレンジをやめる</button>')
+         +'<button class="sub" onclick="quitChallenge()">やめる</button>')
       +"</div></div></div>";
   }
   const clear=G.won&&G.battle>=9;
   let h='<div class="overlay"><div class="panel"><h1>'
-    +(clear?"🏆 全9戦クリア！":G.won?"🎉 勝利！":"💀 敗北…")+"</h1><p>"
-    +(clear?"ラスボスを倒して完全制覇！チャレンジモードが解放されたよ！":
-      G.won?"相手リーダーを倒した！":"第"+G.battle+"戦で倒れた…タイトルの「つづきから」で再挑戦できるよ。")
-    +(clear?"<br>最終ゴールド 💰"+G.gold+"G／デッキ"+G.myDeck.length+"枚":"")
-    +"</p>";
+    +(clear?"🏆 全9戦クリア！":G.won?"🎉 勝利！":"💀 敗北…")+"</h1>"
+    +(clear?'<div class="statChips"><span class="chip">💰 '+G.gold+'G</span>'
+      +'<span class="chip">🃏 '+G.myDeck.length+'枚</span></div>':"");
   if(clear){
-    h+="<h2>🏆 クリアデッキを保存</h2>"
-      +"<p>名前をつけて保存すると、チャレンジモードで使えるよ(複数保存OK)。</p>"
+    h+="<h2>💾 デッキ保存</h2>"
       +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
       +'<div style="margin:12px 0"><input id="saveDeckName" class="nameInput" maxlength="24" '
-      +'placeholder="デッキ名(空なら自動で命名)"></div>'
-      +'<div class="choiceRow"><button style="background:#b8860b" onclick="saveClearDeck()">💾 名前をつけて保存</button>'
-      +'<button style="background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジモードへ</button></div>';
+      +'placeholder="デッキ名"></div>'
+      +'<div class="choiceRow"><button style="background:#b8860b" onclick="saveClearDeck()">💾 保存</button>'
+      +'<button style="background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジへ</button></div>';
   }
   h+='<div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
-    +'<button style="font-size:18px;padding:14px 36px" onclick="backToStart()">タイトルへ戻る</button></div></div></div>';
+    +'<button style="font-size:18px;padding:14px 36px" onclick="backToStart()">🏠 タイトル</button></div></div></div>';
   return h;
 }
 
@@ -4298,7 +4221,7 @@ function overHtml(){
    戦闘中もデッキ全体の構成だけを見せ、山札の残り順は伏せる。 */
 function deckButtonHtml(label){
   return '<button class="sub deckViewBtn" onclick="openDeckViewer()">'
-    +(label||"🃏 デッキ確認")+"</button>";
+    +(label||"🃏 デッキ")+"</button>";
 }
 function deckViewerSections(){
   if((G.screen==="challenge"||G.screen==="versus")&&G.challengeViewDeck)
@@ -4306,16 +4229,16 @@ function deckViewerSections(){
   if(G.screen==="start"){
     const sections=[];
     if(G.savedRun&&Array.isArray(G.savedRun.myDeck)){
-      sections.push({title:"つづきからのデッキ（第"+G.savedRun.battle+"戦）",
+      sections.push({title:"つづき（第"+G.savedRun.battle+"戦）",
         deck:G.savedRun.myDeck});
     }
-    sections.push({title:sections.length?"最初から始める場合の初期デッキ":"初期デッキ",
+    sections.push({title:"初期デッキ",
       deck:starterDeckTemplates()});
     return sections;
   }
   return [{title:((G.mode==="challenge"&&G.ch&&G.ch.kind==="versus")||G.mode==="manual")
-      ?"自分のデッキ「"+G.ch.deckName+"」"
-      :G.mode==="challenge"?"使用中の保存デッキ":"現在のデッキ構成",
+      ?"「"+G.ch.deckName+"」"
+      :G.mode==="challenge"?"保存デッキ":"デッキ",
     deck:G.myDeck||[]}];
 }
 function groupedDeck(deck){
@@ -4366,11 +4289,7 @@ function deckViewerHtml(){
   let h='<div class="deckPanel" role="dialog" aria-modal="true" aria-label="自分のデッキ">'
     +'<div class="deckPanelHead"><h1>🃏 自分のデッキ</h1>'
     +'<button class="deckCloseBtn" onclick="closeDeckViewer()">閉じる</button></div>'
-    +'<p class="deckNote">コスト順に表示しています。同じカードはまとめて ×N で表示します。'
-    +(G.screen==="battle"||G.screen==="mulligan"
-      ?"戦闘中もデッキ全体の構成だけを表示し、山札の残り順は伏せています。"
-      :"")
-    +"</p>";
+    ;
   for(const section of sections)h+=deckSectionHtml(section);
   h+='<div style="text-align:center;margin-top:18px">'
     +'<button class="deckCloseBtn" onclick="closeDeckViewer()">閉じる</button></div></div>';
