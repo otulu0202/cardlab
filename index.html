@@ -481,12 +481,47 @@ function rollRarity(rates){
   for(let i=0;i<4;i++){acc+=rates[i];if(r<acc)return keys[i];}
   return "legend";
 }
+/* ================= カードアンロック =================
+   最初はコストごとに2枚ずつロックされていて、ショップで解放チケット
+   5枚と交換して1枚ずつアンロックできる(2026-12-20)。
+   7・8コストは1種ずつしかないので、その分4・6コストで3枚ずつ、計16枚。
+   選定: 強くて面白いカード(全体ダメージ・破壊・サーチ・レジェンド等)を中心に、
+   各コストの基本カード(集う兵士・旗手・トーテム・義勇兵・総進軍など)は残した。
+   ロック中カードは報酬・ショップ・変化・敵置換・ボス完成形・チャレンジ相手生成に
+   出ない。ラスボスの固定20枚デッキと、デッキコードで受け取った友達のデッキ、
+   既に自分のデッキに入っている分はそのまま使える(没収しない)。 */
+const UNLOCK_TICKET_COST=5;
+const LOCKED_CARDS=[
+  "妖精使い","妖精の案内人",          // 1コスト
+  "宝探しの案内人","御者の娘",        // 2コスト
+  "分裂するスライム","炎弾の魔術師",  // 3コスト
+  "炎の雨","鍛冶の見習い","親子の義勇兵", // 4コスト(3枚)
+  "女王の号令","暗殺者",              // 5コスト
+  "大火炎","増援の隊長","水晶の獅子",  // 6コスト(3枚)
+  "総攻撃の将軍",                      // 7コスト
+  "双頭の疾走竜"                       // 8コスト
+];
+function isCardLocked(name){
+  return LOCKED_CARDS.includes(name)&&
+    !(G.challengeData.unlockedCards||[]).includes(name);
+}
+function lockedCardNames(){return LOCKED_CARDS.filter(n=>isCardLocked(n));}
+function unlockTickets(){return G.challengeData.unlockTickets||0;}
 function randomPoolCard(rarity,excludeNames,arch){
   const inArch=r=>arch===undefined||arch===null||archetypeOfName(r[0])===arch;
-  const rows=POOL.filter(r=>rarityOfName(r[0])===rarity&&inArch(r)&&
-    !(excludeNames&&excludeNames.includes(r[0])));
-  const src=rows.length?rows:POOL.filter(r=>rarityOfName(r[0])===rarity&&inArch(r));
-  return tmplFromRow(weightedPickRow(src)); // 偏重アイテムで重み付け
+  // ロック中カードは出ない。対象レアリティが全部ロック中なら
+  // 1段階下のレアリティに落として抽選する(例: レジェンド全ロック中はエピック)
+  const order=["legend","epic","rare","normal"];
+  let idx=order.indexOf(rarity);if(idx<0)idx=order.length-1;
+  for(;idx<order.length;idx++){
+    let rows=POOL.filter(r=>rarityOfName(r[0])===order[idx]&&inArch(r)&&
+      !isCardLocked(r[0])&&!(excludeNames&&excludeNames.includes(r[0])));
+    if(!rows.length)rows=POOL.filter(r=>rarityOfName(r[0])===order[idx]&&
+      inArch(r)&&!isCardLocked(r[0]));
+    if(rows.length)return tmplFromRow(weightedPickRow(rows)); // 偏重アイテムで重み付け
+  }
+  const rows=POOL.filter(r=>inArch(r)&&!isCardLocked(r[0]));
+  return tmplFromRow(weightedPickRow(rows.length?rows:POOL));
 }
 // 勝利ゴールド(戦闘ごと)。ショップは第2・5・8戦の勝利後(報酬の後)の3回。
 // 累計の目安: 1回目ショップ前90〜110G / 2回目までに+185〜225G / 3回目までに+225〜275G。
@@ -555,7 +590,14 @@ function completedDeckTemplates(){
   add("集う兵士",2);add("御者の娘",2);add("旗手",2);add("妖精の案内人",2);add("妖精使い");
   add("戦場のトーテム");add("三人組の義勇兵",2);add("軍曹",2);add("総進軍",2);
   add("不死の軍団長");add("女王の号令");
-  return d;
+  // ロック中カードはボス完成形にも出さない(同コストのバニラに置換。
+  // アンロックすれば完成形にも入るようになる)
+  const stats={1:[1,2],2:[2,2],3:[2,3],4:[3,4],5:[4,4],6:[4,5],7:[5,5],8:[6,6]};
+  return d.map(t=>{
+    if(!isCardLocked(t.name))return t;
+    const st=stats[Math.min(8,Math.max(1,t.cost))];
+    return vanilla(t.cost,st[0],st[1]);
+  });
 }
 /* ================= デッキ =================
    初期デッキは7枚で確定。デッキがなくなったら捨て札をシャッフルして
@@ -795,7 +837,7 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{}},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockedCards:[]},
   challengeViewDeck:null,challengeMsg:"",
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
@@ -979,6 +1021,12 @@ function checkFinished(){
         const rec=(G.challengeData.firstRecords||{})[G.ch.deckKey];
         if(rec){rec.wins=G.ch.wins;rec.updated=Date.now();
           if(G.ch.lives<=0)rec.finished=true;}
+        // 初回記録の最大値が節目(5の倍数以外の勝数)に到達したら解放チケット付与
+        const granted=syncUnlockTickets();
+        if(granted>0)
+          G.ch.ticketMsg="🎟️ 初回記録の節目に到達！解放チケットを"+granted
+            +"枚もらった！(所持"+unlockTickets()+"枚／"+UNLOCK_TICKET_COST
+            +"枚でショップでカードを1枚アンロックできるよ)";
       }
       saveChallengeData();
     }else if(G.won){
@@ -1389,7 +1437,7 @@ function buildOpponentTemplates(){
   const deck=enemySwapTemplates(G.myDeck);
   const n=Math.min(deck.length,BATTLE_REPLACE[G.battle]||0);
   const idx=shuffle(deck.map((_,i)=>i)).slice(0,n);
-  const rows=POOL.filter(r=>archetypeOfName(r[0])===0);
+  const rows=POOL.filter(r=>archetypeOfName(r[0])===0&&!isCardLocked(r[0]));
   for(const i of idx)deck[i]=tmplFromRow(rows[Math.floor(Math.random()*rows.length)]);
   G.oppDeckLabel="自分のデッキ+展開号令"+n+"枚置換";
   return deck;
@@ -1592,6 +1640,27 @@ const CHALLENGE_PERKS=[
   {wins:45,kind:"gold",label:"💰 開始時に+100G"},
   {wins:50,kind:"deck",label:"🃏 初期デッキに好きなカード1枚追加"}
 ];
+/* 解放チケットの節目: 特典段階(5の倍数)以外の全ての勝数段階の報酬。
+   初回記録の最大値が1・2・3・4・6・7・8・9…勝に到達するごとに
+   解放チケットを1枚もらえる(50勝で打ち止め・累計最大40枚)。
+   例: 初回記録9勝なら1,2,3,4,6,7,8,9の8枚分。5枚でカード1枚アンロック。 */
+const UNLOCK_TICKET_MILESTONES=Array.from({length:50},(_,i)=>i+1)
+  .filter(w=>w%5!==0);
+function unlockTicketMilestonesReached(best){
+  return UNLOCK_TICKET_MILESTONES.filter(w=>(best||0)>=w).length;
+}
+function syncUnlockTickets(){
+  // 初回記録の最大値で到達済みの節目の数だけチケットを付与する(累計)。
+  // 付与済み枚数(unlockTicketsEarned)で二重付与を防ぐ。戻り値は新規付与枚数。
+  const cd=G.challengeData;
+  const target=unlockTicketMilestonesReached(challengePerkBest());
+  const earned=cd.unlockTicketsEarned||0;
+  if(target<=earned)return 0;
+  cd.unlockTickets=(cd.unlockTickets||0)+(target-earned);
+  cd.unlockTicketsEarned=target;
+  saveChallengeData();
+  return target-earned;
+}
 function challengePerks(best){
   const b=Math.max(0,Math.floor(best||0));
   const p={rewardTickets:0,shopTickets:0,startGold:0,deckPick:false,
@@ -1629,7 +1698,46 @@ function finalizeFirstRecord(){
   if(rec&&!rec.finished){
     rec.wins=ch.wins;rec.finished=true;rec.updated=Date.now();
     saveChallengeData();
+    syncUnlockTickets(); // 節目到達分のチケットを反映(通常は勝利時点で付与済み)
   }
+}
+function unlockCard(name){
+  // ショップ(無料・通常どちらでも)で解放チケット5枚と交換して1枚アンロック。
+  // 無料ショップで解放しても「1つだけ無料」の権利は消費しない(別通貨のため)。
+  if(G.screen!=="shop"&&G.screen!=="freeshop")return;
+  const sh=G.shop;if(!sh)return;
+  if(!isCardLocked(name))return;
+  if(unlockTickets()<UNLOCK_TICKET_COST){
+    sh.msg="解放チケットが足りないよ("+UNLOCK_TICKET_COST+"枚必要／所持"
+      +unlockTickets()+"枚)。チャレンジ初回記録が5の倍数以外の勝数に届くごとにもらえるよ";
+    SFX.button();render();return;
+  }
+  G.challengeData.unlockTickets=unlockTickets()-UNLOCK_TICKET_COST;
+  if(!G.challengeData.unlockedCards)G.challengeData.unlockedCards=[];
+  G.challengeData.unlockedCards.push(name);
+  saveChallengeData();
+  sh.msg="🔓 「"+name+"」をアンロックした！報酬・ショップ・変化・敵デッキに出るようになるよ"
+    +"(解放チケット残り"+unlockTickets()+"枚)";
+  SFX.win();saveGame();render();
+}
+function unlockShopHtml(){
+  // ショップ内のカード解放コーナー(ロック中カード一覧+解放ボタン)
+  const locked=lockedCardNames();
+  let h="<h2>🔓 カード解放(解放チケット "+unlockTickets()+"枚)</h2>"
+    +"<p>解放チケット"+UNLOCK_TICKET_COST+"枚で、ロック中のカードを1枚アンロックできるよ。"
+    +"チケットはチャレンジ初回記録の最大値が5の倍数以外の勝数(1・2・3・4・6…勝)に届くごとにもらえる。</p>";
+  if(!locked.length)return h+"<p>ロック中のカードは全部アンロック済みだよ！🎉</p>";
+  h+='<div class="shopCards">';
+  locked.slice().sort((a,b)=>poolByName(a).cost-poolByName(b).cost||
+    poolIndexByName(a)-poolIndexByName(b)).forEach((name,i)=>{
+    const t=poolByName(name);
+    const m=makeCard(cloneTmpl(t));m.id=-(700+i);
+    h+='<div class="shopSlot">'+cardHtml(m,{preview:true})+rarityHtml(t)
+      +'<button class="priceBtn" onclick="unlockCard(\''+name+'\')"'
+      +(unlockTickets()<UNLOCK_TICKET_COST?" disabled":"")
+      +">🔒 解放チケット"+UNLOCK_TICKET_COST+"枚でアンロック</button></div>";
+  });
+  return h+"</div>";
 }
 function challengePerkSummary(perks){
   const parts=[];
@@ -1670,12 +1778,28 @@ function challengePerksHtml(){
         +"」(あと"+perks.next.remain+"勝)"
       :"<br>全特典解放済み！")+"</p>"
     +'<div style="text-align:left;max-width:520px;margin:0 auto">';
-  for(const perk of CHALLENGE_PERKS){
+  // 特典段階(5の倍数)と、その間のチケット節目(5の倍数以外の各勝数)を並べる
+  for(let block=0;block<10;block++){
+    const lo=block*5+1,hi=block*5+4;
+    const gotTickets=Math.max(0,Math.min(hi,pb)-lo+1);
+    h+='<div style="padding:3px 8px;color:'+(gotTickets?"#a5d6a7":"#889")+'">'
+      +(gotTickets===4?"✅":gotTickets?"🎟️":"🔒")
+      +" 初回記録"+lo+"〜"+hi+"勝：🎟️ 解放チケット各勝数で+1"
+      +"("+gotTickets+"/4枚)</div>";
+    const perk=CHALLENGE_PERKS[block];
     const got=pb>=perk.wins;
     h+='<div style="padding:3px 8px;color:'+(got?"#a5d6a7":"#889")+'">'
       +(got?"✅":"🔒")+" 初回記録"+perk.wins+"勝："+esc(perk.label)+"</div>";
   }
-  h+="</div>";
+  h+="</div>"
+    +"<p>🎟️ 解放チケット：<b>"+unlockTickets()+"枚</b>"
+    +"（初回記録の最大値が5の倍数以外の勝数に届くごとに1枚・最大40枚／"
+    +UNLOCK_TICKET_COST+"枚でショップでカードを1枚アンロック）<br>"
+    +"🔒 ロック中のカード：<b>"+lockedCardNames().length+"枚</b>"
+    +(lockedCardNames().length
+      ?"（"+lockedCardNames().map(esc).join("・")+"）"
+      :"（全部アンロック済み！）")
+    +"<br>ロック中カードは報酬・ショップ・変化・敵デッキ・チャレンジ相手に出ないよ。</p>";
   const recs=Object.values(cd.firstRecords||{})
     .sort((a,b)=>(b.updated||0)-(a.updated||0));
   if(recs.length){
@@ -1713,7 +1837,7 @@ function openDeckPick(){
 }
 function pickStarterCard(name){
   if(G.screen!=="deckpick")return;
-  if(poolIndexByName(name)<0)return;
+  if(poolIndexByName(name)<0||isCardLocked(name))return;
   G.myDeck.push(poolByName(name));
   SFX.win();
   openFreeShop();
@@ -1734,8 +1858,9 @@ function makeShopCards(count,withSale){
     const rarity=rollRarity([0.55,0.28,0.12,0.05]);
     const tmpl=randomPoolCard(rarity,usedNames,playerArch());
     usedNames.push(tmpl.name);
-    const range=RARITIES[rarity].price;
-    cards.push({tmpl:tmpl,rarity:rarity,price:randInt(range[0],range[1]),
+    const actualRarity=rarityOfName(tmpl.name); // ロック中レアリティは格下げ抽選される
+    const range=RARITIES[actualRarity].price;
+    cards.push({tmpl:tmpl,rarity:actualRarity,price:randInt(range[0],range[1]),
       sale:false,sold:false});
   }
   if(withSale)cards[Math.floor(Math.random()*count)].sale=true;
@@ -1818,8 +1943,23 @@ function loadChallengeData(){
             wins:Math.max(0,Math.floor(v.wins)),
             finished:!!v.finished,
             updated:typeof v.updated==="number"?v.updated:0}]))
-        :{}
+        :{},
+      // 解放チケットとアンロック済みカード
+      unlockTickets:(typeof d.unlockTickets==="number"&&d.unlockTickets>=0)
+        ?Math.floor(d.unlockTickets):0,
+      unlockTicketsEarned:(typeof d.unlockTicketsEarned==="number"&&d.unlockTicketsEarned>=0)
+        ?Math.floor(d.unlockTicketsEarned):0,
+      unlockedCards:Array.isArray(d.unlockedCards)
+        ?[...new Set(d.unlockedCards.filter(n=>LOCKED_CARDS.includes(n)))]:[]
     };
+    // 初回挑戦の途中で閉じた記録は、その時点の勝数で確定する
+    // (チャレンジのラン自体は再開できないため)
+    let settled=false;
+    for(const rec of Object.values(G.challengeData.firstRecords)){
+      if(!rec.finished){rec.finished=true;settled=true;}
+    }
+    if(settled)saveChallengeData();
+    syncUnlockTickets(); // 既存の初回記録で到達済みの節目分も反映
     if(G.challengeData.lastClearDeck&&
        (G.challengeData.lastClearDeck.length<5||G.challengeData.lastClearDeck.length>60))
       G.challengeData.lastClearDeck=null;
@@ -2582,7 +2722,7 @@ function makeRewardChoices(){
   const count=hasItem("compass")?4:3;
   const choices=[],usedNames=[];
   // 出現プールはリーダースキルの型のみ
-  const rows=POOL.filter(x=>archetypeOfName(x[0])===playerArch());
+  const rows=POOL.filter(x=>archetypeOfName(x[0])===playerArch()&&!isCardLocked(x[0]));
   let guard=0;
   while(choices.length<count&&guard++<200){
     const row=weightedPickRow(rows); // 偏重アイテムで重み付け
@@ -2679,7 +2819,7 @@ function shopDeckCardClick(i){
     if(!sh.free)G.gold-=SHOP_TRANSFORM_PRICE;
     sh.transformUsed=true;sh.mode=null;
     G.myDeck[i]=nt;
-    sh.msg="「"+old.name+"」が「"+nt.name+"」("+RARITIES[rarity].label+")に変化した！";
+    sh.msg="「"+old.name+"」が「"+nt.name+"」("+RARITIES[rarityOfName(nt.name)].label+")に変化した！";
     SFX.skill();
     if(sh.free){finishFreeShop();return;}
     saveGame();render();
@@ -2729,10 +2869,12 @@ function leaveShop(){
    永続アイテムは持ち込まない(デッキのみ)。 */
 const CHALLENGE_CURVE=[0.13,0.23,0.23,0.18,0.10,0.06,0.04,0.03]; // 1〜8コストの割合
 function challengePoolTemplates(){
-  const arch=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
+  const arch=POOL.filter(r=>archetypeOfName(r[0])===0&&!isCardLocked(r[0]))
+    .map(tmplFromRow);
   const seen=new Set(arch.map(t=>t.name));
   // 火花の射手は展開号令プールと敵初期デッキの両方にあるので重複を除く
-  return arch.concat(enemyStarterDeckTemplates().filter(t=>!seen.has(t.name)));
+  return arch.concat(enemyStarterDeckTemplates()
+    .filter(t=>!seen.has(t.name)&&!isCardLocked(t.name)));
 }
 function curveCounts(n){
   const raw=CHALLENGE_CURVE.map(w=>w*n);
@@ -2750,7 +2892,12 @@ function generateChallengeDeck(n){
   const deck=[];
   counts.forEach((count,ci)=>{
     const cost=ci+1;
-    const candidates=pool.filter(t=>t.cost===cost);
+    // そのコストが全部ロック中なら、近い下のコストで代用する
+    // (例: 7・8コストは将軍/双頭がロック中の間は5コストで埋める)
+    let candidates=pool.filter(t=>t.cost===cost);
+    for(let cc=cost-1;!candidates.length&&cc>=1;cc--)
+      candidates=pool.filter(t=>t.cost===cc);
+    if(!candidates.length)candidates=pool;
     for(let k=0;k<count;k++){
       let cand=candidates.filter(t=>(used[t.name]||0)<2);
       if(!cand.length)cand=candidates;
@@ -2877,7 +3024,7 @@ function startChallengeBattle(){
   const ch=G.ch;
   if(!ch)return;
   if(ch.autoNextTimer){clearTimeout(ch.autoNextTimer);ch.autoNextTimer=null;}
-  ch.battles++;ch.skip=false;ch.paused=false;
+  ch.battles++;ch.skip=false;ch.paused=false;ch.ticketMsg="";
   cleanupTransientFx();
   G.screen="battle";G.phase="auto";G.animating=true;G.pending=null;G.mulliganSel=[];
   G.selected=null;G.queue=[];G.processingQueue=false;
@@ -3666,6 +3813,7 @@ function startHtml(){
       ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">▶ つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・💰'+(G.savedRun.gold||0)+'G)</button></div>'
        +'<div style="margin-top:8px"><button class="sub" onclick="clearSaveBtn()">セーブを消す</button></div>'
       :"")
+    +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
     +'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px" onclick="startRun()">'+(G.savedRun?"最初から始める":"▶ ゲーム開始")+'</button></div>'
     +(cd.unlocked
       ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジモード(最高'+cd.best+'勝)</button></div>'
@@ -3895,7 +4043,7 @@ function deckPickHtml(){
     +'<div class="choiceRow"><button class="sub" onclick="skipDeckPick()">'
     +"選ばずに無料ショップへ ▶</button>"+deckButtonHtml()+"</div>";
   for(let arch=0;arch<ARCH_NAMES.length;arch++){
-    const rows=POOL.filter(r=>archetypeOfName(r[0])===arch)
+    const rows=POOL.filter(r=>archetypeOfName(r[0])===arch&&!isCardLocked(r[0]))
       .slice().sort((a,b)=>a[2]-b[2]||poolIndexByName(a[0])-poolIndexByName(b[0]));
     if(!rows.length)continue;
     h+="<h2>"+ARCH_NAMES[arch]+"型</h2>"+'<div class="shopCards">';
@@ -3966,6 +4114,7 @@ function freeShopHtml(){
     });
     h+="</div>";
   }
+  h+=unlockShopHtml();
   h+='<div style="margin-top:16px">'
     +'<button class="sub" onclick="skipFreeShop()">選ばずに第1戦へ ▶</button>'
     +"</div></div></div>";
@@ -4030,6 +4179,7 @@ function shopHtml(){
     });
     h+="</div>";
   }
+  h+=unlockShopHtml();
   h+='<div style="margin-top:16px"><button style="font-size:19px;padding:14px 40px;background:#2e7d32" onclick="leaveShop()">ショップを出て第'
     +G.battle+"戦へ ▶</button></div></div></div>";
   return h;
@@ -4098,6 +4248,7 @@ function overHtml(){
           +"勝で「"+esc(challengePerks(challengePerkBest()).next.label)
           +"」(あと"+challengePerks(challengePerkBest()).next.remain+"勝)"
         :"<br>持ち込み特典は全解放済み！")
+      +(ch.ticketMsg?"<br>"+esc(ch.ticketMsg):"")
       +(dead?"<br>3回負けたのでここまで。記録は"+ch.wins+"勝！":
         "<br>次の戦闘の相手は体力♥"+(20+ch.battles)
         +"(1戦ごとに+1・デッキは生成し直し)。準備ができたらボタンで進んでね")
