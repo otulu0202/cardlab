@@ -486,7 +486,7 @@ function randomPoolCard(rarity,excludeNames,arch){
   const rows=POOL.filter(r=>rarityOfName(r[0])===rarity&&inArch(r)&&
     !(excludeNames&&excludeNames.includes(r[0])));
   const src=rows.length?rows:POOL.filter(r=>rarityOfName(r[0])===rarity&&inArch(r));
-  return tmplFromRow(src[Math.floor(Math.random()*src.length)]);
+  return tmplFromRow(weightedPickRow(src)); // 偏重アイテムで重み付け
 }
 // 勝利ゴールド(戦闘ごと)。ショップは第2・5・8戦の勝利後(報酬の後)の3回。
 // 累計の目安: 1回目ショップ前90〜110G / 2回目までに+185〜225G / 3回目までに+225〜275G。
@@ -494,15 +494,55 @@ function randomPoolCard(rarity,excludeNames,arch){
 // カードを1枚買うとだいたい買えなくなる」水準に合わせてある。
 const GOLD_BY_BATTLE={1:[35,45],2:[55,65],3:[75,90],4:[45,55],5:[65,80],6:[90,110],7:[55,70],8:[80,95],9:[90,110]};
 function randInt(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1));}
+/* アイテムは試合ではなくデッキ構築に影響するものだけ(2026-12-20見直し)。
+   偏重アイテムは報酬・ショップ・変化の提示で対象カテゴリの重みを2倍にする
+   (複数所持で重なったら最大4倍まで)。 */
 const ITEMS=[
+ {id:"compass",emoji:"🧭",name:"選択の羅針盤",desc:"勝利報酬の選択肢が4枚になる"},
  {id:"flag",emoji:"🚩",name:"軍旗",desc:"ショップに提示されるカードが1枚増える(7枚)"},
- {id:"horn",emoji:"📯",name:"号令の角笛",desc:"自分が出す1/1トークンが2/1になる"},
- {id:"amulet",emoji:"🧿",name:"聖盾の護符",desc:"各試合、最初に召喚したモンスターに聖なる盾"},
- {id:"hammer",emoji:"🔨",name:"鍛冶屋の槌",desc:"初期手札全体+1/+0(マリガン後)"},
- {id:"boots",emoji:"👢",name:"疾風のブーツ",desc:"各試合、最初に召喚したモンスターに疾走"},
- {id:"heart",emoji:"❤️",name:"生命の宝玉",desc:"リーダー体力+5(25で開始)"},
- {id:"compass",emoji:"🧭",name:"選択の羅針盤",desc:"勝利報酬の選択肢が4枚になる"}
+ {id:"biasLow",emoji:"🪶",name:"羽根の行軍靴",desc:"報酬・ショップ・変化で2コスト以下のカードが出やすくなる",bias:"low"},
+ {id:"biasHigh",emoji:"🐲",name:"竜の呼び笛",desc:"報酬・ショップ・変化で5コスト以上のカードが出やすくなる",bias:"high"},
+ {id:"biasGuard",emoji:"🧱",name:"城壁の紋章",desc:"報酬・ショップ・変化で守護のカードが出やすくなる",bias:"guard"},
+ {id:"biasDamage",emoji:"💥",name:"火薬袋",desc:"報酬・ショップ・変化でダメージ・破壊系のカードが出やすくなる",bias:"damage"},
+ {id:"biasSummon",emoji:"🌀",name:"召喚の渦巻き",desc:"報酬・ショップ・変化で召喚系のカードが出やすくなる",bias:"summon"},
+ {id:"biasBuff",emoji:"🌟",name:"星の加護",desc:"報酬・ショップ・変化で味方強化(バフ)系のカードが出やすくなる",bias:"buff"}
 ];
+const BIAS_WEIGHT=2; // 偏重アイテム1個あたりの出現重み
+const DAMAGE_ABILITIES=["pingMonster","pingAny","aoe2","aoe3","destroyMonster",
+  "sniperCard","finalDragon","weaken","premonition","sweepKnight"];
+const SUMMON_ABILITIES=["token1","lastToken","token2","corpse","undeadLord",
+  "queenOrder","fairyTamer","splitSlime","familyTokens","fillTokens","generalAssault"];
+const BUFF_ABILITIES=["banner","totem","sergeant","march","smuggler","tailor",
+  "forgeMaster","gemTech","forgeLord","forgeGod","handBuffAll","generalAssault",
+  "doubleBuff","shieldPriest","sanctuary","bell","shieldGiant"];
+function cardBiasCats(t){
+  // t: テンプレート or POOL行([名前,絵文字,コスト,攻撃,体力,能力キー,テキスト])
+  const cost=Array.isArray(t)?t[2]:t.cost;
+  const ability=Array.isArray(t)?(t[5]||""):(t.ability||"");
+  const text=Array.isArray(t)?(t[6]||""):(t.text||"");
+  const cats=[];
+  if(cost<=2)cats.push("low");
+  if(cost>=5)cats.push("high");
+  if(ability==="guard"||ability==="totem"||text.includes("守護"))cats.push("guard");
+  if(DAMAGE_ABILITIES.includes(ability))cats.push("damage");
+  if(SUMMON_ABILITIES.includes(ability))cats.push("summon");
+  if(BUFF_ABILITIES.includes(ability))cats.push("buff");
+  return cats;
+}
+function cardWeight(t){
+  const cats=cardBiasCats(t);
+  let w=1;
+  for(const it of ITEMS)
+    if(it.bias&&cats.includes(it.bias)&&hasItem(it.id))w*=BIAS_WEIGHT;
+  return Math.min(w,4);
+}
+function weightedPickRow(rows){
+  let total=0;
+  const ws=rows.map(r=>{const w=cardWeight(r);total+=w;return w;});
+  let x=Math.random()*total;
+  for(let i=0;i<rows.length;i++){x-=ws[i];if(x<0)return rows[i];}
+  return rows[rows.length-1];
+}
 function itemById(id){return ITEMS.find(x=>x.id===id);}
 function hasItem(id){return G.items.includes(id);}
 function tmplFromRow(r){return{name:r[0],emoji:r[1],cost:r[2],attack:r[3],hp:r[4],ability:r[5]||"",text:r[6]||"",isSpell:!!r[7]};}
@@ -1012,7 +1052,7 @@ function summonTokens(opp,count){
   const summoned=[];
   for(let i=0;i<count;i++){const slot=firstEmpty(opp);if(slot<0)break;
     const t=makeCard({name:"兵士",emoji:"🪖",cost:0,
-      attack:(!opp&&hasItem("horn"))?2:1,hp:1,ability:"",text:""});
+      attack:1,hp:1,ability:"",text:""});
     placeMonster(t,opp,slot,0,false);summoned.push(t);}
   return summoned;
 }
@@ -1020,7 +1060,7 @@ function summonCustomTokens(opp,specs){
   const summoned=[];
   for(const sp of specs){const slot=firstEmpty(opp);if(slot<0)break;
     const t=makeCard({name:sp[2]||"兵士",emoji:sp[3]||"🪖",cost:0,
-      attack:(!opp&&hasItem("horn")&&sp[0]===1&&sp[1]===1)?2:sp[0],
+      attack:sp[0],
       hp:sp[1],ability:"",text:""});
     placeMonster(t,opp,slot,0,false);summoned.push(t);}
   return summoned;
@@ -1036,12 +1076,6 @@ function placeMonster(m,opp,slot,playedBefore,fromEdge){
   if(hasStorm(m,opp,playedBefore)){s.sick.delete(m.id);s.rushOnly.delete(m.id);}
   else if(m.ability==="charge"){s.sick.delete(m.id);s.rushOnly.add(m.id);}
   else s.sick.add(m.id);
-  // 永続アイテム: 各試合の初回召喚(デッキのカード。トークン・フェアリーは除く)
-  if(!opp&&m.inDeck&&!G.itemFirstSummonUsed){
-    G.itemFirstSummonUsed=true;
-    if(hasItem("amulet"))m.shield=true;
-    if(hasItem("boots")){s.sick.delete(m.id);s.rushOnly.delete(m.id);}
-  }
   G.summonedId=m.id;
   // summonedクラスを残し続けると再描画のたびにsummonPopが再生され点滅するので、
   // アニメーション終了後に外す(クラス除去自体は再描画を伴わない直接操作)
@@ -1373,7 +1407,6 @@ function startBattle(){
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
   G.shop=null;G.itemFirstSummonUsed=false;
   G.p=newSide();G.e=newSide();
-  if(hasItem("heart"))G.p.leaderHP+=5;
   G.playerSkill=0;G.enemySkill=0;
   const mkDeck=tmpls=>tmpls.map(t=>{const c=makeCard(cloneTmpl(t));c.inDeck=true;return c;});
   G.p.deck=shuffle(mkDeck(G.myDeck));
@@ -1410,10 +1443,6 @@ function confirmMulligan(redraw){
     SFX.button();
     G.message="そのまま開始！あなたのターン。PP"+G.p.pp+"で召喚しよう";
   }
-  if(hasItem("hammer")){
-    for(const c of G.p.hand)c.attack+=1;
-    G.message+=" 鍛冶屋の槌で初期手札+1/+0！";
-  }
   cleanupTransientFx();
   G.mulliganSel=[];G.screen="battle";
   if(G.mode==="manual"&&G.ch&&!G.ch.firstIsMe){
@@ -1438,7 +1467,8 @@ function saveGame(){
   if(!G.myDeck||G.myDeck.length<5)return;
   storageSet(SAVE_KEY,JSON.stringify({
     battle:G.battle,myDeck:G.myDeck,gold:G.gold,items:G.items,poolV:3,
-    atShop:!!(G.screen==="shop"&&G.shop),shop:G.screen==="shop"?G.shop:null}));
+    atShop:!!(G.screen==="shop"&&G.shop),shop:G.screen==="shop"?G.shop:null,
+    atFreeShop:G.screen==="freeshop"}));
   G.savedRun=loadSave();
 }
 const REMOVED_CARDS=["先陣の剣士","連携の斥候","二の太刀","怒れる獣","交戦の記録係",
@@ -1487,6 +1517,7 @@ function loadSave(){
     if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))){
       sv.atShop=false;sv.shop=null;
     }
+    sv.atFreeShop=!!sv.atFreeShop&&sv.battle===1&&!sv.atShop;
     return sv;
   }catch(e){return null;}
 }
@@ -1500,6 +1531,7 @@ function resumeRun(){
   G.myDeck=sv.myDeck.map(cloneTmpl);
   G.battle=sv.battle;
   G.gold=sv.gold||0;G.items=(sv.items||[]).slice();
+  if(sv.atFreeShop){openFreeShop();return;}
   if(sv.atShop&&sv.shop){
     cleanupTransientFx();
     G.shop=sv.shop;G.screen="shop";G.phase="shop";G.p=null;G.e=null;
@@ -1523,7 +1555,27 @@ function startRun(){
   G.mode="run";G.playerSkill=0;G.enemySkill=0;
   G.myDeck=starterDeckTemplates();
   G.gold=0;G.items=[];G.shop=null;G.lastGoldGain=0;
-  G.battle=1;startBattle();
+  G.battle=1;openFreeShop(); // 一番最初に全て無料のショップへ
+}
+/* ================= 開始時の無料ショップ =================
+   新規ゲーム開始時(第1戦の前)に全アイテムを提示し、1つだけ無料で選べる。
+   選んだら(または選ばずに進んだら)ショップは終わって第1戦へ。 */
+function openFreeShop(){
+  cleanupTransientFx();
+  G.screen="freeshop";G.phase="shop";G.shop=null;G.p=null;G.e=null;
+  SFX.reward();saveGame();render();
+}
+function pickFreeItem(id){
+  if(G.screen!=="freeshop")return;
+  const it=itemById(id);if(!it||hasItem(id))return;
+  G.items.push(id);
+  SFX.win();
+  startBattle();
+}
+function skipFreeShop(){
+  if(G.screen!=="freeshop")return;
+  SFX.button();
+  startBattle();
 }
 /* ================= チャレンジモードの保存 =================
    解放状態・保存デッキ(複数)・最高記録・直近クリアデッキをlocalStorageに保存。
@@ -2331,7 +2383,7 @@ function makeRewardChoices(){
   const rows=POOL.filter(x=>archetypeOfName(x[0])===playerArch());
   let guard=0;
   while(choices.length<count&&guard++<200){
-    const row=rows[Math.floor(Math.random()*rows.length)];
+    const row=weightedPickRow(rows); // 偏重アイテムで重み付け
     if(usedNames.includes(row[0]))continue;
     usedNames.push(row[0]);choices.push(tmplFromRow(row));
   }
@@ -2404,7 +2456,7 @@ function buyShopItem(){
   G.gold-=sh.itemPrice;sh.itemSold=true;
   G.items.push(sh.itemId);
   const it=itemById(sh.itemId);
-  sh.msg="永続アイテム「"+it.name+"」を手に入れた！"+it.desc;
+  sh.msg="アイテム「"+it.name+"」を手に入れた！"+it.desc;
   SFX.win();saveGame();render();
 }
 function setShopMode(mode){
@@ -3193,7 +3245,7 @@ function rarityHtml(t){
 function goldHtml(){return '<span class="goldBox">💰 '+G.gold+"G</span>";}
 function itemsHtml(){
   if(!G.items.length)return "";
-  return '<span class="itemBox">永続アイテム：'+G.items.map(id=>{
+  return '<span class="itemBox">アイテム：'+G.items.map(id=>{
     const it=itemById(id);return it?it.emoji+it.name:"";}).join("　")+"</span>";
 }
 function ppBoxHtml(opp){
@@ -3372,7 +3424,8 @@ function startHtml(){
     +"各セットは雑魚→エリート→ボス。リーダースキルは自分も敵も「号令」(2PP：味方全体+1攻撃)。<br>"
     +"デッキがなくなったら捨て札をシャッフルして戻す循環ルール。戦闘開始時にマリガンできる。<br>"
     +"勝つと展開号令の報酬カードがデッキに追加され、ゴールドももらえる。<br>"
-    +"ショップはエリート戦の勝利後(第2・5・8戦の後・全3回)に寄れて、カード購入・変化・削除・永続アイテムが買える。<br>"
+    +"最初に無料ショップでアイテムを1つ選べる。アイテムはデッキ構築に影響するものだけ。<br>"
+    +"ショップはエリート戦の勝利後(第2・5・8戦の後・全3回)に寄れて、カード購入・変化・削除・アイテムが買える。<br>"
     +"第9戦のラスボスを倒すとチャレンジモードが解放されるよ。</p>"
     +(G.savedRun
       ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">▶ つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・💰'+(G.savedRun.gold||0)+'G)</button></div>'
@@ -3585,6 +3638,26 @@ function rewardHtml(){
     +(shopBeforeBattle(next)?"ショップへ":"次の戦闘へ")+"</button></div></div></div>";
   return h;
 }
+function freeShopHtml(){
+  let h='<div class="overlay"><div class="panel" style="max-width:980px">'
+    +"<h1>🎁 無料ショップ</h1>"
+    +"<p>冒険の始まりに、アイテムを<b>1つだけ無料</b>で選べるよ。選んだらショップは終わって第1戦へ。<br>"
+    +"アイテムは試合そのものではなく、デッキ構築(報酬・ショップ・変化で出るカード)に影響する。</p>"
+    +'<div style="margin:8px 0">'+deckButtonHtml()+"</div>"
+    +'<div class="shopCards">';
+  for(const it of ITEMS){
+    h+='<div class="shopSlot">'
+      +'<div style="font-size:34px">'+it.emoji+"</div>"
+      +'<div style="font-size:17px;font-weight:bold">'+esc(it.name)+"</div>"
+      +"<p>"+esc(it.desc)+"</p>"
+      +'<button class="priceBtn" onclick="pickFreeItem(\''+it.id+'\')">無料で選ぶ</button>'
+      +"</div>";
+  }
+  h+='</div><div style="margin-top:16px">'
+    +'<button class="sub" onclick="skipFreeShop()">選ばずに第1戦へ ▶</button>'
+    +"</div></div></div>";
+  return h;
+}
 function shopHtml(){
   const sh=G.shop;if(!sh)return "";
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
@@ -3610,7 +3683,7 @@ function shopHtml(){
   });
   h+="</div>";
   // 永続アイテム
-  h+="<h2>永続アイテム</h2>";
+  h+="<h2>アイテム</h2>";
   if(sh.itemId){
     const it=itemById(sh.itemId);
     h+='<div class="shopItem"><div style="font-size:20px;font-weight:bold">'
@@ -3619,7 +3692,7 @@ function shopHtml(){
         :'<button class="priceBtn" onclick="buyShopItem()"'
           +(G.gold<sh.itemPrice?" disabled":"")+">"+sh.itemPrice+"G で買う</button>")
       +'<p><small>※カードを買ったり変化させたりすると、だいたい買えなくなる値段だよ</small></p></div>';
-  }else h+="<p>永続アイテムは全部そろっているよ。</p>";
+  }else h+="<p>アイテムは全部そろっているよ。</p>";
   // 変化・削除
   h+="<h2>デッキ調整</h2>"
     +'<div class="shopServices">'
@@ -3913,6 +3986,7 @@ function render(){
   if(G.screen==="start"){morphApp(startHtml());refreshAttackArrow();return;}
   if(G.screen==="challenge"){morphApp(challengeHtml());refreshAttackArrow();return;}
   if(G.screen==="versus"){morphApp(versusScreenHtml());refreshAttackArrow();return;}
+  if(G.screen==="freeshop"){morphApp(freeShopHtml());refreshAttackArrow();return;}
   if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
   let h=battleHtml();
   if(G.screen==="mulligan")h+=mulliganHtml();
