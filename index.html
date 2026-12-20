@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CardLab PC版</title>
+<title>デッキデザインバトル</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:linear-gradient(160deg,#1a2340,#0d1226 60%,#1c1030);color:#eef;min-height:100vh;padding:10px}
@@ -3737,7 +3737,7 @@ function battleHtml(){
   const isCh=G.mode==="challenge"&&G.ch;
   const isVs=isCh&&G.ch.kind==="versus";
   const isManual=G.mode==="manual"&&G.ch;
-  let h='<div id="topbar"><span class="title">🃏 CardLab PC版</span>';
+  let h='<div id="topbar"><span class="title">🃏 デッキデザインバトル</span>';
   if(isManual){
     h+='<span id="battleInfo">⚔️手動対戦 第'+G.ch.battles+"戦　"
       +G.ch.wins+"勝"+G.ch.losses+"敗　先行："
@@ -3819,7 +3819,7 @@ function battleHtml(){
 }
 function startHtml(){
   const cd=G.challengeData;
-  let h='<div class="overlay"><div class="panel"><h1>🃏 CardLab PC版</h1>'
+  let h='<div class="overlay"><div class="panel"><h1>🃏 デッキデザインバトル</h1>'
     +"<p>対CPU・先行。初期デッキ7枚から始めて、9戦(3戦×3セット)を勝ち抜こう。<br>"
     +"各セットは雑魚→エリート→ボス。リーダースキルは自分も敵も「号令」(2PP：味方全体+1攻撃)。<br>"
     +"デッキがなくなったら捨て札をシャッフルして戻す循環ルール。戦闘開始時にマリガンできる。<br>"
