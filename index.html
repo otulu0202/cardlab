@@ -1268,14 +1268,15 @@ body::after{content:none;display:none}
 }
 </style>
 <style id="popup-dock-fix">
-/* ポップアップ重なり対策(2026-12-20):
-   カード/アイテム詳細ポップアップは画面左上に固定表示されるため、
-   そのままでは報酬・ショップ等のカードに重なって隠してしまう。
-   表示中は上部にポップアップ分の専用エリアを確保し、コンテンツ側を
-   下へずらして重ならないようにする(--popupDockHはJSが実測して設定。
-   切替で短くなっても縮めないので、次々にタップしても跳ねない)。
-   戦闘画面だけは盤面と手札を同時に見たいのでずらさず、
-   ポップアップを半透明にして後ろが見える処置にする。 */
+/* ポップアップ重なり対策(2026-12-20、塩梅調整も同日):
+   優先順位は「スクロール不要」>「重ならない」>「半透明で重なる」。
+   ずらして1画面に収まる場合だけコンテンツを下へずらす(ドック)。
+   ずらすとスクロールが必要になる画面ではずらさず、ポップアップを
+   半透明オーバーレイにする(body.popupDockOverlay、JSが実測判定)。
+   ショップ等の長い画面もドックせず半透明オーバーレイ。
+   ドック時はポップアップとパネルを詰め、マリガンは4枚横並びにして
+   スマホ実寸(ブラウザUI分を引いた高さ)でも確定ボタンまで収める。
+   戦闘画面は盤面と手札を同時に見たいのでずらさず半透明処置。 */
 :root{--popupDockH:0px}
 /* オーバーレイ自体をポップアップの下から始める。スクロールしても
    カードやボタンがポップアップの下に潜り込まない */
@@ -1288,13 +1289,37 @@ body.popupDockOpen #cardPopup{
     transparent calc(var(--popupDockH) + 20px))}
 body.popupDockBattle #cardPopup{background:none}
 body.popupDockOpen .deckPanel{max-height:calc(100vh - var(--popupDockH) - 64px)}
-/* ドック確保で縦が狭くなる分、パネルを少し詰めてボタンまで収める */
-body.popupDockOpen .panel{padding-top:14px;padding-bottom:16px}
-body.popupDockOpen .panel h1{font-size:22px}
-body.popupDockOpen .mulliganCards .card{width:min(116px,calc(50% - 12px))}
-/* 戦闘中はオーバーレイが無いのでコンテンツはそのまま、半透明で後ろを見せる */
+/* ドック時はポップアップとパネルを詰めて、確定ボタンまで1画面に収める */
+body.popupDockOpen .cardDetailPanel{padding:7px 9px 8px}
+body.popupDockOpen .cardDetailHead{grid-template-columns:26px minmax(0,1fr) 38px 24px;gap:6px}
+body.popupDockOpen .itemDetailHead{grid-template-columns:minmax(0,1fr) 38px 24px;gap:6px}
+body.popupDockOpen .cardDetailArt,body.popupDockOpen .itemDetailArt{width:38px;height:38px}
+body.popupDockOpen .cardDetailArt .pxArt{width:33px;height:33px}
+body.popupDockOpen .itemDetailArt .pxIcon{width:30px;height:30px}
+body.popupDockOpen .cardDetailCost,body.popupDockOpen .cardDetailStats .cdStat{
+  width:25px;height:25px;font-size:14px}
+body.popupDockOpen .cardDetailName{font-size:14px}
+body.popupDockOpen .cardDetailStats{margin-top:5px;min-height:25px}
+body.popupDockOpen .cardDetailText{margin-top:5px;padding:6px 8px;font-size:13px;line-height:1.45}
+body.popupDockOpen .cardDetailNote{margin-top:5px;padding:4px 8px;font-size:12.5px}
+body.popupDockOpen .cardDetailButtons{margin-top:6px}
+body.popupDockOpen .cardDetailButtons button{font-size:13px;padding:6px 8px}
+body.popupDockOpen .itemDetailPrice{margin-top:5px}
+body.popupDockOpen .panel{padding-top:10px;padding-bottom:12px}
+body.popupDockOpen .panel h1{font-size:20px;padding-bottom:8px;margin-bottom:8px}
+body.popupDockOpen .mulliganCards{gap:8px;margin:10px 0;flex-wrap:nowrap}
+body.popupDockOpen .mulliganCards .card{width:min(116px,calc(25% - 6px))}
+body.popupDockOpen .mulliganCards .card .name{left:24px;font-size:9px}
+body.popupDockOpen .mulliganCards .card .emoji .pxArt{width:44px;height:44px}
+body.popupDockOpen .rewardCards{gap:7px;margin:10px 0}
+body.popupDockOpen .rewardCards .card.pickCard{min-height:118px;padding:18px 3px 14px}
+body.popupDockOpen .rewardCards .card .emoji .pxArt{width:46px;height:46px}
+body.popupDockOpen .rewardSlot button{padding:7px 8px}
+/* ずらすとスクロールが必要になる画面(ショップ等)と戦闘画面は
+   コンテンツを動かさず、ポップアップを半透明にして後ろを見せる。
+   濃さは効果文がはっきり読める範囲で透ける程度(.84) */
 .cardDetailPanel{background:linear-gradient(180deg,rgba(28,36,71,.95) 0 30%,rgba(16,22,44,.95) 30% 100%)}
-body.popupDockBattle .cardDetailPanel{
+body.popupDockBattle .cardDetailPanel,body.popupDockOverlay .cardDetailPanel{
   background:linear-gradient(180deg,rgba(28,36,71,.84) 0 30%,rgba(16,22,44,.84) 30% 100%)}
 /* 能力詳細(キーワード)は意図的なモーダルだが、後ろが分かるよう薄くする */
 #kwPopup{background:rgba(2,4,14,.5)}
@@ -4788,28 +4813,51 @@ function registerItemDetail(it,opts){
   }
   return token;
 }
-/* ポップアップ表示中は上部に専用エリアを確保してコンテンツを下へずらし、
-   カードやボタンに重ならないようにする。戦闘画面だけは盤面と手札を
-   同時に見たいのでずらさず半透明処置(body.popupDockBattle)。 */
+/* ポップアップ重なりの塩梅: 優先順位は
+   「スクロール不要」>「重ならない」>「半透明で重なる」。
+   まず詰めた状態でコンテンツを下へずらしてみて(ドック)、
+   確定ボタンまで含めて1画面に収まる場合だけそのままにする。
+   収まらない画面(ショップ等の長い画面・マリガンが収まらない
+   小さい画面)と戦闘画面は、ずらさず半透明オーバーレイにする。 */
 function syncPopupDock(){
   const el=document.getElementById("cardPopup");
   const panel=el&&!el.hidden?el.querySelector(".cardDetailPanel"):null;
+  const body=document.body;
   if(!panel){
-    document.body.classList.remove("popupDockOpen","popupDockBattle");
+    body.classList.remove("popupDockOpen","popupDockBattle","popupDockOverlay");
     document.documentElement.style.removeProperty("--popupDockH");
     return;
   }
   const deckViewer=document.getElementById("deckViewer");
-  const battle=G.screen==="battle"&&!document.querySelector(".overlay")
+  const overlay=document.querySelector(".overlay");
+  const battle=G.screen==="battle"&&!overlay
     &&(!deckViewer||deckViewer.hidden);
-  document.body.classList.add("popupDockOpen");
-  document.body.classList.toggle("popupDockBattle",battle);
-  // 実測した高さ分だけ確保。切替で短くなっても縮めない(跳ね防止)
-  const cur=parseFloat(getComputedStyle(document.documentElement)
-    .getPropertyValue("--popupDockH"))||0;
-  if(panel.offsetHeight>cur)
+  if(battle){
+    body.classList.add("popupDockOpen","popupDockBattle");
+    body.classList.remove("popupDockOverlay");
     document.documentElement.style.setProperty("--popupDockH",panel.offsetHeight+"px");
+    return;
+  }
+  const target=overlay||(deckViewer&&!deckViewer.hidden?deckViewer:null);
+  if(!target){
+    body.classList.remove("popupDockOpen","popupDockBattle");
+    body.classList.add("popupDockOverlay");
+    document.documentElement.style.removeProperty("--popupDockH");
+    return;
+  }
+  // ドックを試して実測する(詰めCSS込みの現在のポップアップ高さで判定)
+  body.classList.remove("popupDockBattle","popupDockOverlay");
+  body.classList.add("popupDockOpen");
+  document.documentElement.style.setProperty("--popupDockH",panel.offsetHeight+"px");
+  const fits=target.scrollHeight<=target.clientHeight+1
+    &&panel.getBoundingClientRect().bottom<=window.innerHeight+1;
+  if(!fits){
+    body.classList.remove("popupDockOpen");
+    body.classList.add("popupDockOverlay");
+    document.documentElement.style.removeProperty("--popupDockH");
+  }
 }
+window.addEventListener("resize",function(){syncPopupDock();});
 function showCardDetail(token){
   const d=CARD_DETAIL_REGISTRY.get(token);
   const el=document.getElementById("cardPopup");
