@@ -1187,6 +1187,19 @@ body::after{content:none;display:none}
 .cardDetailButtons{display:flex;gap:8px;margin-top:8px}
 .cardDetailButtons button{flex:1 1 0;font-size:14px;padding:8px 10px}
 .cardDetailAction{background:#265c31!important}
+/* アイテム詳細: カード詳細と同じ小さなパネル。タップで開き、
+   表示中でも他のアイテム/カードをタップして次々に切り替えられる */
+.itemTap{cursor:pointer}
+.itemDetailPanel{border-color:#c9a45c}
+.itemDetailHead{display:grid;grid-template-columns:minmax(0,1fr) 46px 26px;gap:7px;align-items:center}
+.itemDetailArt{width:46px;height:46px;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(201,164,92,.6);background:#3a2a08}
+.itemDetailArt .pxIcon{width:36px;height:36px}
+.itemDetailPrice{display:inline-flex;align-items:center;gap:5px;margin-top:7px;
+  background:rgba(90,65,0,.45);border:1px solid rgba(201,164,92,.6);
+  padding:2px 9px;font-size:13px;color:#ffe9a8}
+.itemDetailPrice .pxIcon{width:15px;height:15px}
+.ownedItemTap{cursor:pointer;text-decoration:underline dotted rgba(255,233,168,.7);text-underline-offset:3px}
 @media (max-width:640px){
   .card{padding:20px 3px 16px}
   .card .name{left:25px;right:3px;top:3px;font-size:9.5px}
@@ -1556,14 +1569,22 @@ function randInt(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1));}
    偏重アイテムは報酬・ショップ・変化の提示で対象カテゴリの重みを2倍にする
    (複数所持で重なったら最大4倍まで)。 */
 const ITEMS=[
- {id:"compass",icon:"compass",name:"選択の羅針盤",desc:"報酬 4択"},
- {id:"flag",icon:"flag",name:"軍旗",desc:"ショップ +1枚"},
- {id:"biasLow",icon:"feather",name:"羽根の行軍靴",desc:"2コスト以下 ↑",bias:"low"},
- {id:"biasHigh",icon:"horn",name:"竜の呼び笛",desc:"5コスト以上 ↑",bias:"high"},
- {id:"biasGuard",icon:"brick",name:"城壁の紋章",desc:"守護 ↑",bias:"guard"},
- {id:"biasDamage",icon:"bomb",name:"火薬袋",desc:"ダメージ ↑",bias:"damage"},
- {id:"biasSummon",icon:"swirl",name:"召喚の渦巻き",desc:"召喚 ↑",bias:"summon"},
- {id:"biasBuff",icon:"sparkle",name:"星の加護",desc:"バフ ↑",bias:"buff"}
+ {id:"compass",icon:"compass",name:"選択の羅針盤",desc:"報酬 4択",
+  detail:"戦闘後のカード報酬が3択から4択になる。欲しいカードを引きやすくなる。"},
+ {id:"flag",icon:"flag",name:"軍旗",desc:"ショップ +1枚",
+  detail:"ショップに並ぶカードが1枚増える。買うカードの選択肢が増える。"},
+ {id:"biasLow",icon:"feather",name:"羽根の行軍靴",desc:"2コスト以下 ↑",bias:"low",
+  detail:"報酬・ショップ・変化で、2コスト以下のカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasHigh",icon:"horn",name:"竜の呼び笛",desc:"5コスト以上 ↑",bias:"high",
+  detail:"報酬・ショップ・変化で、5コスト以上のカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasGuard",icon:"brick",name:"城壁の紋章",desc:"守護 ↑",bias:"guard",
+  detail:"報酬・ショップ・変化で、守護を持つカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasDamage",icon:"bomb",name:"火薬袋",desc:"ダメージ ↑",bias:"damage",
+  detail:"報酬・ショップ・変化で、ダメージや破壊の効果を持つカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasSummon",icon:"swirl",name:"召喚の渦巻き",desc:"召喚 ↑",bias:"summon",
+  detail:"報酬・ショップ・変化で、味方を召喚するカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasBuff",icon:"sparkle",name:"星の加護",desc:"バフ ↑",bias:"buff",
+  detail:"報酬・ショップ・変化で、味方を強化するカードが出やすくなる（出現の重み2倍）。"}
 ];
 const BIAS_WEIGHT=2; // 偏重アイテム1個あたりの出現重み
 const DAMAGE_ABILITIES=["pingMonster","pingAny","aoe2","aoe3","destroyMonster",
@@ -4647,7 +4668,7 @@ const CARD_DETAIL_REGISTRY=new Map();
 let cardDetailSeq=0;
 function registerCardDetail(m,opts){
   opts=opts||{};
-  const token=++cardDetailSeq;
+  const token="c"+(++cardDetailSeq);
   CARD_DETAIL_REGISTRY.set(token,{
     name:m.name,cost:opts.cost!==undefined?opts.cost:m.cost,
     attack:opts.attack!==undefined?opts.attack:m.attack,
@@ -4665,10 +4686,43 @@ function registerCardDetail(m,opts){
   }
   return token;
 }
+function registerItemDetail(it,opts){
+  opts=opts||{};
+  const token="i"+(++cardDetailSeq);
+  CARD_DETAIL_REGISTRY.set(token,{
+    kind:"item",name:it.name,icon:it.icon,desc:it.desc,
+    detail:it.detail||it.desc,priceLabel:opts.priceLabel||"",
+    owned:!!opts.owned,
+    actionLabel:opts.actionLabel||"",action:opts.action||null,
+    actionDisabled:!!opts.actionDisabled
+  });
+  while(CARD_DETAIL_REGISTRY.size>600){
+    CARD_DETAIL_REGISTRY.delete(CARD_DETAIL_REGISTRY.keys().next().value);
+  }
+  return token;
+}
 function showCardDetail(token){
   const d=CARD_DETAIL_REGISTRY.get(token);
   const el=document.getElementById("cardPopup");
   if(!d||!el)return;
+  if(d.kind==="item"){
+    el.innerHTML='<div class="cardDetailPanel itemDetailPanel" role="dialog" aria-label="'+esc(d.name)+'">'
+      +'<div class="itemDetailHead">'
+      +'<div><div class="cardDetailName">'+esc(d.name)+'</div>'
+      +'<div class="cardDetailMeta">アイテム'+(d.owned?"・所持中":"")+'</div></div>'
+      +'<div class="itemDetailArt">'+px(d.icon)+'</div>'
+      +'<button class="cardDetailClose" onclick="closeCardDetail()" aria-label="閉じる">×</button></div>'
+      +(d.priceLabel?'<div class="itemDetailPrice">'+px("gold")+" "+esc(d.priceLabel)+"</div>":"")
+      +'<div class="cardDetailText">'+keywordHtml(d.detail)+"</div>"
+      +(d.action?'<div class="cardDetailButtons">'
+        +'<button class="cardDetailAction" onclick="runCardDetailAction(\''+token+'\')"'
+        +(d.actionDisabled?" disabled":"")+">"+esc(d.actionLabel||"買う")
+        +"</button></div>":"")
+      +"</div>";
+    el.hidden=false;
+    SFX.button();
+    return;
+  }
   // 戦闘中の対象選択・攻撃確定など、タップ自体に意味がある場面は
   // tapハンドラ側で処理してポップアップを開かないことがある
   if(d.tap&&d.tap()===false)return;
@@ -4696,7 +4750,7 @@ function showCardDetail(token){
       +"</div>":"")
     +'<div class="cardDetailText">'+(d.text?keywordHtml(d.text):"能力なし")+"</div>"
     +(d.action?'<div class="cardDetailButtons">'
-      +'<button class="cardDetailAction" onclick="runCardDetailAction('+token+')"'
+      +'<button class="cardDetailAction" onclick="runCardDetailAction(\''+token+'\')"'
       +(d.actionDisabled?" disabled":"")+">"+esc(d.actionLabel||"選ぶ")
       +"</button></div>":"")
     +"</div>";
@@ -4712,7 +4766,7 @@ document.addEventListener("click",function(ev){
   const el=document.getElementById("cardPopup");
   if(!el||el.hidden)return;
   const t=ev.target;
-  if(t.closest&&t.closest("#cardPopup,.card,.deckRow,#kwPopup"))return;
+  if(t.closest&&t.closest("#cardPopup,.card,.deckRow,.itemTap,.ownedItemTap,#kwPopup"))return;
   closeCardDetail();
 });
 function runCardDetailAction(token){
@@ -4772,7 +4826,7 @@ function cardHtml(m,opts){
     actionDisabled:opts.actionDisabled,tap:opts.tap});
   const fieldAttr=opts.fieldPos?' data-field="'+opts.fieldPos+'"':"";
   return '<div class="'+cls+'" data-mid="'+m.id+'"'+fieldAttr
-    +' onclick="showCardDetail('+token+')" title="'+esc(m.name)+'">'
+    +' onclick="showCardDetail(\''+token+'\')" title="'+esc(m.name)+'">'
     +'<div class="cost">'+cost+"</div>"
     +(badges?'<div class="badges">'+badges+"</div>":"")+stateBadge+guardBadge+deathBadge
     +'<div class="name">'+esc(m.name)+"</div>"
@@ -4790,7 +4844,10 @@ function goldHtml(){return '<span class="goldBox">'+px("gold")+" "+G.gold+"G</sp
 function itemsHtml(){
   if(!G.items.length)return "";
   return '<span class="itemBox">アイテム：'+G.items.map(id=>{
-    const it=itemById(id);return it?px(it.icon)+it.name:"";}).join("　")+"</span>";
+    const it=itemById(id);if(!it)return "";
+    const token=registerItemDetail(it,{owned:true});
+    return '<span class="ownedItemTap" onclick="showCardDetail(\''+token+'\')">'
+      +px(it.icon)+esc(it.name)+"</span>";}).join("　")+"</span>";
 }
 function ppBoxHtml(opp){
   const s=side(opp);let dots="";
@@ -5252,13 +5309,16 @@ function freeShopHtml(){
   ITEMS.forEach((it,idx)=>{
     // 羅針盤・軍旗の次に説明文、その後に偏重アイテム6種
     if(idx===2)h+='<div class="itemNote">カードの出現傾向が変わるよ</div>';
-    h+='<div class="shopSlot">'
+    const itToken=registerItemDetail(it,{priceLabel:"無料",owned:hasItem(it.id),
+      actionLabel:hasItem(it.id)?"所持済み":"無料で選ぶ",
+      action:()=>pickFreeItem(it.id),actionDisabled:hasItem(it.id)});
+    h+='<div class="shopSlot itemTap" onclick="showCardDetail(\''+itToken+'\')">'
       +'<div>'+px(it.icon,"pxBig")+"</div>"
       +'<div style="font-size:17px;font-weight:bold">'+esc(it.name)+"</div>"
       +"<p>"+esc(it.desc)+"</p>"
       +(hasItem(it.id)
         ?'<button class="sub" disabled>所持済み</button>'
-        :'<button class="priceBtn" onclick="pickFreeItem(\''+it.id+'\')">無料</button>')
+        :'<button class="priceBtn" onclick="event.stopPropagation();pickFreeItem(\''+it.id+'\')">無料</button>')
       +"</div>";
   });
   h+='</div><h2>'+px("shuffle")+' デッキ調整</h2>'
@@ -5319,11 +5379,17 @@ function shopHtml(){
   h+="<h2>"+px("gift")+" アイテム</h2>";
   if(sh.itemId){
     const it=itemById(sh.itemId);
-    h+='<div class="shopItem"><div style="font-size:20px;font-weight:bold">'
+    const itToken=registerItemDetail(it,{priceLabel:sh.itemPrice+"G",
+      owned:sh.itemSold,
+      actionLabel:sh.itemSold?"購入済み":sh.itemPrice+"Gで買う",
+      action:()=>buyShopItem(),
+      actionDisabled:sh.itemSold||G.gold<sh.itemPrice});
+    h+='<div class="shopItem itemTap" onclick="showCardDetail(\''+itToken+'\')">'
+      +'<div style="font-size:20px;font-weight:bold">'
       +px(it.icon,"pxMid")+" "+esc(it.name)+"</div><p>"+esc(it.desc)+"</p>"
       +(it.bias?'<p class="itemNote">カードの出現傾向が変わるよ</p>':"")
       +(sh.itemSold?'<button class="sub" disabled>購入済み</button>'
-        :'<button class="priceBtn" onclick="buyShopItem()"'
+        :'<button class="priceBtn" onclick="event.stopPropagation();buyShopItem()"'
           +(G.gold<sh.itemPrice?" disabled":"")+">"+sh.itemPrice+"G で買う</button>")
       +"</div>";
   }else h+='<div class="statChips"><span class="chip">'+px("party")+' 全所持</span></div>';
@@ -5495,7 +5561,7 @@ function deckSectionHtml(section){
   for(const row of groupedDeck(deck)){
     const t=row.tmpl;
     const detailToken=registerCardDetail(t,{});
-    h+='<div class="deckRow" onclick="showCardDetail('+detailToken+')" title="'+esc(t.name)+'">'
+    h+='<div class="deckRow" onclick="showCardDetail(\''+detailToken+'\')" title="'+esc(t.name)+'">'
       +'<div class="dCost">'+t.cost+"</div>"
       +'<div class="dName">'+cardArt(t.name)+" "+esc(t.name)
       +(row.count>1?' <span class="dCount">×'+row.count+"</span>":"")+"</div>"
