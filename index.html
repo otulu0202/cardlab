@@ -1158,30 +1158,30 @@ body::after{content:none;display:none}
 .cardDetailPanel.r-rare{border-color:#4a86c8;box-shadow:inset 0 0 0 1px rgba(190,225,255,.6),0 0 0 2px rgba(90,160,255,.45),5px 6px 0 rgba(0,0,0,.55)}
 .cardDetailPanel.r-epic{border-color:#9a5fc0;box-shadow:inset 0 0 0 1px rgba(235,210,255,.6),0 0 0 2px rgba(190,120,255,.5),5px 6px 0 rgba(0,0,0,.55)}
 .cardDetailPanel.r-legend{border-color:#d8a92e;box-shadow:inset 0 0 0 1px rgba(255,240,190,.7),0 0 0 3px rgba(255,205,80,.55),5px 6px 0 rgba(0,0,0,.55)}
-.cardDetailHead{display:grid;grid-template-columns:30px minmax(0,1fr) 46px 26px;gap:7px;align-items:center}
-.cardDetailCost,.cardDetailStats .cdStat{width:28px;height:28px;display:flex;align-items:center;
-  justify-content:center;color:#fff;font-size:16px;text-shadow:2px 2px 0 rgba(0,0,0,.65);
+.cardDetailHead{display:flex;gap:5px;align-items:center}
+.cardDetailTitle{flex:1 1 auto;min-width:0}
+.cardDetailCost,.cardDetailPanel .cdStat{flex:none;width:26px;height:26px;display:flex;align-items:center;
+  justify-content:center;color:#fff;font-size:15px;text-shadow:2px 2px 0 rgba(0,0,0,.65);
   clip-path:polygon(25% 0,75% 0,75% 12%,88% 12%,88% 25%,100% 25%,100% 75%,88% 75%,88% 88%,75% 88%,75% 100%,25% 100%,25% 88%,12% 88%,12% 75%,0 75%,0 25%,12% 25%,12% 12%,25% 12%);
   filter:drop-shadow(2px 2px 0 rgba(0,0,0,.55))}
 .cardDetailCost{background:linear-gradient(180deg,#9fd8ff 0 26%,#2a7fd4 26% 72%,#124a8a 72% 100%)}
-.cardDetailName{font-size:15px;line-height:1.3;color:#f7ecd2;overflow-wrap:anywhere}
-.cardDetailMeta{font-size:10.5px;color:#aab4d8;margin-top:1px}
-.cardDetailClose{width:26px;height:26px;padding:0;font-size:16px;line-height:1;background:#4a3420!important}
-.cardDetailArt{width:46px;height:46px;display:flex;align-items:center;justify-content:center;
+.cardDetailName{font-size:14px;line-height:1.3;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f7ecd2;overflow-wrap:anywhere}
+.cardDetailMeta{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#aab4d8;margin-top:1px}
+.cardDetailClose{flex:none;width:24px;height:24px;padding:0;font-size:16px;line-height:1;background:#4a3420!important}
+.cardDetailArt{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;
   border:1px solid rgba(201,164,92,.6);
   background:linear-gradient(180deg,#274b73 0 34%,#4a7ba6 34% 58%,#c98d5a 58% 82%,#8a5a34 82% 100%)}
 .cardDetailPanel.enemy .cardDetailArt{background:linear-gradient(180deg,#3a2a5e 0 34%,#7a4460 34% 58%,#c96a4a 58% 82%,#7a3a26 82% 100%)}
 .cardDetailPanel.spell .cardDetailArt{background:linear-gradient(180deg,#2a2a6e 0 34%,#5a4a9e 34% 58%,#9a7ac8 58% 82%,#5a447e 82% 100%)}
-.cardDetailArt .pxArt{width:40px;height:40px}
-.cardDetailStats{display:flex;align-items:center;gap:6px;margin-top:7px;min-height:28px}
-.cardDetailStats .cdAtk{background:linear-gradient(180deg,#ffcf8a 0 26%,#f07a1e 26% 72%,#9a4405 72% 100%)}
-.cardDetailStats .cdHp{background:linear-gradient(180deg,#ffb3ab 0 26%,#d93a30 26% 72%,#7e140e 72% 100%)}
-.cardDetailStats .cdHp.hurt{background:linear-gradient(180deg,#8a2a22 0 26%,#5c0f0a 26% 72%,#380604 72% 100%);color:#ffd54f}
-.cardDetailStatus{display:flex;gap:4px;flex-wrap:wrap;margin-left:2px}
+.cardDetailArt .pxArt{width:34px;height:34px}
+.cardDetailPanel .cdAtk{background:linear-gradient(180deg,#ffcf8a 0 26%,#f07a1e 26% 72%,#9a4405 72% 100%)}
+.cardDetailPanel .cdHp{background:linear-gradient(180deg,#ffb3ab 0 26%,#d93a30 26% 72%,#7e140e 72% 100%)}
+.cardDetailPanel .cdHp.hurt{background:linear-gradient(180deg,#8a2a22 0 26%,#5c0f0a 26% 72%,#380604 72% 100%);color:#ffd54f}
+.cardDetailStatus{float:right;display:flex;gap:4px;flex-wrap:wrap;margin:0 0 4px 8px}
 .cardDetailStatus span{background:rgba(255,250,230,.12);border:1px solid rgba(201,164,92,.5);
   padding:1px 6px;font-size:11px;color:#f7ecd2}
 .cardDetailStatus .pxIcon{width:13px;height:13px;vertical-align:-2px}
-.cardDetailText{margin-top:7px;padding:8px 10px;background:rgba(6,8,20,.75);color:#f7ecd2;
+.cardDetailText{overflow:hidden;margin-top:7px;padding:8px 10px;background:rgba(6,8,20,.75);color:#f7ecd2;
   border:1px solid rgba(201,164,92,.55);font-size:14px;line-height:1.55;text-align:left}
 .cardDetailText .kw{color:#ffd76a}
 .cardDetailNote{margin-top:7px;padding:5px 10px;background:rgba(255,90,78,.18);border:1px solid rgba(255,90,78,.65);color:#ffd9d4;font-size:13px;text-align:center}
@@ -1192,13 +1192,13 @@ body::after{content:none;display:none}
    表示中でも他のアイテム/カードをタップして次々に切り替えられる */
 .itemTap{cursor:pointer}
 .itemDetailPanel{border-color:#c9a45c}
-.itemDetailHead{display:grid;grid-template-columns:minmax(0,1fr) 46px 26px;gap:7px;align-items:center}
-.itemDetailArt{width:46px;height:46px;display:flex;align-items:center;justify-content:center;
+.itemDetailHead{display:flex;gap:5px;align-items:center}
+.itemDetailArt{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;
   border:1px solid rgba(201,164,92,.6);background:#3a2a08}
-.itemDetailArt .pxIcon{width:36px;height:36px}
-.itemDetailPrice{display:inline-flex;align-items:center;gap:5px;margin-top:7px;
+.itemDetailArt .pxIcon{width:32px;height:32px}
+.itemDetailPrice{flex:none;display:inline-flex;align-items:center;gap:4px;
   background:rgba(90,65,0,.45);border:1px solid rgba(201,164,92,.6);
-  padding:2px 9px;font-size:13px;color:#ffe9a8}
+  padding:2px 7px;font-size:12.5px;color:#ffe9a8;white-space:nowrap}
 .itemDetailPrice .pxIcon{width:15px;height:15px}
 .ownedItemTap{cursor:pointer;text-decoration:underline dotted rgba(255,233,168,.7);text-underline-offset:3px}
 @media (max-width:640px){
@@ -1291,20 +1291,16 @@ body.popupDockBattle #cardPopup{background:none}
 body.popupDockOpen .deckPanel{max-height:calc(100vh - var(--popupDockH) - 64px)}
 /* ドック時はポップアップとパネルを詰めて、確定ボタンまで1画面に収める */
 body.popupDockOpen .cardDetailPanel{padding:7px 9px 8px}
-body.popupDockOpen .cardDetailHead{grid-template-columns:26px minmax(0,1fr) 38px 24px;gap:6px}
-body.popupDockOpen .itemDetailHead{grid-template-columns:minmax(0,1fr) 38px 24px;gap:6px}
 body.popupDockOpen .cardDetailArt,body.popupDockOpen .itemDetailArt{width:38px;height:38px}
 body.popupDockOpen .cardDetailArt .pxArt{width:33px;height:33px}
 body.popupDockOpen .itemDetailArt .pxIcon{width:30px;height:30px}
-body.popupDockOpen .cardDetailCost,body.popupDockOpen .cardDetailStats .cdStat{
+body.popupDockOpen .cardDetailCost,body.popupDockOpen .cardDetailPanel .cdStat{
   width:25px;height:25px;font-size:14px}
 body.popupDockOpen .cardDetailName{font-size:14px}
-body.popupDockOpen .cardDetailStats{margin-top:5px;min-height:25px}
 body.popupDockOpen .cardDetailText{margin-top:5px;padding:6px 8px;font-size:13px;line-height:1.45}
 body.popupDockOpen .cardDetailNote{margin-top:5px;padding:4px 8px;font-size:12.5px}
 body.popupDockOpen .cardDetailButtons{margin-top:6px}
 body.popupDockOpen .cardDetailButtons button{font-size:13px;padding:6px 8px}
-body.popupDockOpen .itemDetailPrice{margin-top:5px}
 body.popupDockOpen .panel{padding-top:10px;padding-bottom:12px}
 body.popupDockOpen .panel h1{font-size:20px;padding-bottom:8px;margin-bottom:8px}
 body.popupDockOpen .mulliganCards{gap:8px;margin:10px 0;flex-wrap:nowrap}
@@ -1404,17 +1400,17 @@ body.popupDockBattle .cardDetailPanel,body.popupDockOverlay .cardDetailPanel{
    画面が低くて確保するとスクロールが必要になる場合だけ、
    body.popupNoReserve で確保をやめ半透明オーバーレイにする(JS判定)。 */
 .overlay:has(.mulliganCards),.overlay:has(.rewardCards){
-  top:206px;align-items:flex-start;overflow:auto;overflow-anchor:none}
+  top:178px;align-items:flex-start;overflow:auto;overflow-anchor:none}
 .overlay:has(.mulliganCards)::before,.overlay:has(.rewardCards)::before{
   content:"カードをタップすると効果が出るよ";position:fixed;top:10px;left:10px;
-  width:min(292px,78vw);height:186px;box-sizing:border-box;
+  width:min(292px,78vw);height:158px;box-sizing:border-box;
   display:flex;align-items:center;justify-content:center;text-align:center;
   padding:12px;color:rgba(220,228,255,.55);font-size:13px;line-height:1.6;
   border:2px dashed rgba(201,164,92,.45);background:#10162c;
   pointer-events:none;z-index:1}
 /* 確保エリアの後ろの戦闘画面を暗くして案内枠/ポップアップを見やすく */
 .overlay:has(.mulliganCards)::after,.overlay:has(.rewardCards)::after{
-  content:"";position:fixed;top:0;left:0;right:0;height:206px;
+  content:"";position:fixed;top:0;left:0;right:0;height:178px;
   background:#040612;pointer-events:none;z-index:0}
 body.popupNoReserve .overlay:has(.mulliganCards)::after,
 body.popupNoReserve .overlay:has(.rewardCards)::after{display:none}
@@ -1437,23 +1433,18 @@ body.popupNoReserve .cardDetailPanel{
 .mulliganCards .card.mulliganSel{transform:none}
 /* ポップアップも詰めた固定高さ(案内枠と同寸) */
 body:has(.mulliganCards) .cardDetailPanel,
-body:has(.rewardCards) .cardDetailPanel{height:186px;padding:7px 9px 8px}
-body:has(.mulliganCards) .cardDetailHead,
-body:has(.rewardCards) .cardDetailHead{
-  grid-template-columns:26px minmax(0,1fr) 38px 24px;gap:6px}
+body:has(.rewardCards) .cardDetailPanel{height:158px;padding:7px 9px 8px}
 body:has(.mulliganCards) .cardDetailArt,
 body:has(.rewardCards) .cardDetailArt{width:38px;height:38px}
 body:has(.mulliganCards) .cardDetailArt .pxArt,
 body:has(.rewardCards) .cardDetailArt .pxArt{width:33px;height:33px}
 body:has(.mulliganCards) .cardDetailCost,
 body:has(.rewardCards) .cardDetailCost,
-body:has(.mulliganCards) .cardDetailStats .cdStat,
-body:has(.rewardCards) .cardDetailStats .cdStat{
+body:has(.mulliganCards) .cardDetailPanel .cdStat,
+body:has(.rewardCards) .cardDetailPanel .cdStat{
   width:25px;height:25px;font-size:14px}
 body:has(.mulliganCards) .cardDetailName,
 body:has(.rewardCards) .cardDetailName{font-size:14px}
-body:has(.mulliganCards) .cardDetailStats,
-body:has(.rewardCards) .cardDetailStats{margin-top:5px;min-height:25px}
 body:has(.mulliganCards) .cardDetailText,
 body:has(.rewardCards) .cardDetailText{
   margin-top:5px;padding:6px 8px;font-size:13px;line-height:1.45}
@@ -1679,7 +1670,7 @@ const POOL=[
 ["分裂するスライム","",3,1,1,"splitSlime","破壊されたとき、1/1を2体召喚"],
 ["親子の義勇兵","",4,2,3,"familyTokens","登場時、1/2と1/1を1体ずつ召喚"],
 ["猛進の騎兵","",4,4,3,"charge","突進"],
-["鍛冶の見習い","",4,1,1,"handBuffAll","登場時、手札のモンスター全体+1/+1"],
+["鍛冶の見習い","",3,1,1,"handBuffAll","登場時、手札のモンスター全体+1/+1"],
 ["炎の雨","",4,0,0,"aoe2","相手のモンスター全体に2ダメージ",1],
 ["暗殺者","",5,2,1,"destroyMonster","登場時、相手のモンスター1体を破壊"],
 ["大火炎","",6,0,0,"aoe3","相手のモンスター全体に3ダメージ",1],
@@ -1765,7 +1756,7 @@ function rollRarity(rates){
 /* ================= カードアンロック =================
    最初はコストごとに2枚ずつロックされていて、ショップで解放チケット
    5枚と交換して1枚ずつアンロックできる(2026-12-20)。
-   7・8コストは1種ずつしかないので、その分4・6コストで3枚ずつ、計16枚。
+   7・8コストは1種ずつしかないので、その分3・6コストで3枚ずつ、計16枚。
    選定: 強くて面白いカード(全体ダメージ・破壊・サーチ・レジェンド等)を中心に、
    各コストの基本カード(集う兵士・旗手・トーテム・義勇兵・総進軍など)は残した。
    ロック中カードはプレイヤー側の報酬・ショップ・変化・50勝カード選択に
@@ -1777,8 +1768,8 @@ const UNLOCK_TICKET_COST=5;
 const LOCKED_CARDS=[
   "妖精使い","妖精の案内人",          // 1コスト
   "宝探しの案内人","御者の娘",        // 2コスト
-  "分裂するスライム","炎弾の魔術師",  // 3コスト
-  "炎の雨","鍛冶の見習い","親子の義勇兵", // 4コスト(3枚)
+  "分裂するスライム","炎弾の魔術師","鍛冶の見習い", // 3コスト(3枚)
+  "炎の雨","親子の義勇兵",            // 4コスト
   "女王の号令","暗殺者",              // 5コスト
   "大火炎","増援の隊長","水晶の獅子",  // 6コスト(3枚)
   "総攻撃の将軍",                      // 7コスト
@@ -5030,11 +5021,11 @@ function showCardDetail(token){
   if(d.kind==="item"){
     el.innerHTML='<div class="cardDetailPanel itemDetailPanel" role="dialog" aria-label="'+esc(d.name)+'">'
       +'<div class="itemDetailHead">'
-      +'<div><div class="cardDetailName">'+esc(d.name)+'</div>'
+      +'<div class="cardDetailTitle"><div class="cardDetailName">'+esc(d.name)+'</div>'
       +'<div class="cardDetailMeta">アイテム'+(d.owned?"・所持中":"")+'</div></div>'
+      +(d.priceLabel?'<div class="itemDetailPrice">'+px("gold")+" "+esc(d.priceLabel)+"</div>":"")
       +'<div class="itemDetailArt">'+px(d.icon)+'</div>'
       +'<button class="cardDetailClose" onclick="closeCardDetail()" aria-label="閉じる">×</button></div>'
-      +(d.priceLabel?'<div class="itemDetailPrice">'+px("gold")+" "+esc(d.priceLabel)+"</div>":"")
       +'<div class="cardDetailText">'+keywordHtml(d.detail)+"</div>"
       +(d.action?'<div class="cardDetailButtons">'
         +'<button class="cardDetailAction" onclick="runCardDetailAction(\''+token+'\')"'
@@ -5060,18 +5051,17 @@ function showCardDetail(token){
   el.innerHTML='<div class="cardDetailPanel r-'+rarity+(d.opp?" enemy":"")+(d.isSpell?" spell":"")
     +'" role="dialog" aria-label="'+esc(d.name)+'">'
     +'<div class="cardDetailHead"><div class="cardDetailCost">'+d.cost+'</div>'
-    +'<div><div class="cardDetailName">'+esc(d.name)+'</div>'
+    +'<div class="cardDetailTitle"><div class="cardDetailName">'+esc(d.name)+'</div>'
     +'<div class="cardDetailMeta">'+esc(meta)+'</div></div>'
+    +(d.isSpell?"":'<div class="cdStat cdAtk">'+d.attack
+      +'</div><div class="cdStat cdHp'+(d.hp<d.maxHP?" hurt":"")+'">'
+      +Math.max(0,d.hp)+"</div>")
     +'<div class="cardDetailArt">'+cardArt(d.name)+'</div>'
     +'<button class="cardDetailClose" onclick="closeCardDetail()" aria-label="閉じる">×</button></div>'
-    +((!d.isSpell||status.length)?'<div class="cardDetailStats">'
-      +(d.isSpell?"":'<div class="cdStat cdAtk">'+d.attack
-        +'</div><div class="cdStat cdHp'+(d.hp<d.maxHP?" hurt":"")+'">'
-        +Math.max(0,d.hp)+"</div>")
-      +(status.length?'<div class="cardDetailStatus">'
-        +status.map(x=>"<span>"+x+"</span>").join("")+"</div>":"")
-      +"</div>":"")
-    +'<div class="cardDetailText">'+(d.text?keywordHtml(d.text):"能力なし")+"</div>"
+    +'<div class="cardDetailText">'
+    +(status.length?'<div class="cardDetailStatus">'
+      +status.map(x=>"<span>"+x+"</span>").join("")+"</div>":"")
+    +(d.text?keywordHtml(d.text):"能力なし")+"</div>"
     +((d.noteFn?d.noteFn():d.note)?'<div class="cardDetailNote">'+esc(d.noteFn?d.noteFn():d.note)+"</div>":"")
     +(d.action?'<div class="cardDetailButtons">'
       +'<button class="cardDetailAction" onclick="runCardDetailAction(\''+token+'\')"'
