@@ -730,9 +730,9 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{}},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{}},
   challengeViewDeck:null,challengeMsg:"",
-  vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null, // デッキコード対戦の相手・入力・選択中デッキ
+  vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
   myDeck:[],oppDeckLabel:"",
   phase:"player",message:"",animating:false,
@@ -763,9 +763,11 @@ function tier(){return G.mode==="challenge"?5:TIERS[Math.min(8,Math.max(0,G.batt
 function aiLevelFor(opp){
   if(G.aiLevels&&G.aiLevels[opp?"e":"p"])return G.aiLevels[opp?"e":"p"];
   if(G.mode==="challenge")return 6;
+  if(G.mode==="manual")return 6; // 手動対戦の敵は一番賢いAI(level6)
   return opp?tier():6;
 }
 function enemyName(){
+  if(G.mode==="manual"&&G.ch)return G.ch.oppName;
   if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus")return G.ch.oppName;
   if(G.mode==="challenge")return "チャレンジ相手";
   return BATTLE_NAMES[Math.min(8,Math.max(0,G.battle-1))];
@@ -887,7 +889,11 @@ function checkFinished(){
     G.message=G.won?"相手リーダーを倒した！":"自分のリーダーが倒れた…";
     G.queue=[];G.selected=null;G.pending=null;
     cleanupDragGhosts();
-    if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus"){
+    if(G.mode==="manual"&&G.ch){
+      G.lastGoldGain=0;
+      if(G.won)G.ch.wins++;else G.ch.losses++;
+      recordVsManualBattle(G.won); // 手動対戦の累計は自動バトルと分けて記録
+    }else if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus"){
       G.lastGoldGain=0;
       if(G.won)G.ch.wins++;else G.ch.losses++;
       recordVsBattle(G.won); // 累計記録は1戦ごとに保存(途中終了でも残る)
@@ -911,7 +917,7 @@ function checkFinished(){
       ?(G.ch.skip?250:G.ch.speed==="fast"?600:1300):1100;
     setTimeout(()=>{if(G.phase!=="finished")return;
       if(G.won)SFX.win();else SFX.lose();
-      if(G.mode==="challenge"){G.screen="over";}
+      if(G.mode==="challenge"||G.mode==="manual"){G.screen="over";}
       else if(G.won&&G.battle>=9){clearSave();G.screen="over";}
       else if(G.won){G.rewardChoices=makeRewardChoices();G.screen="reward";}
       else G.screen="over";
@@ -1281,7 +1287,16 @@ function confirmMulligan(redraw){
     G.message+=" 鍛冶屋の槌で初期手札+1/+0！";
   }
   cleanupTransientFx();
-  G.mulliganSel=[];G.screen="battle";G.phase="player";
+  G.mulliganSel=[];G.screen="battle";
+  if(G.mode==="manual"&&G.ch&&!G.ch.firstIsMe){
+    // 手動対戦で後攻: 相手(一番賢いAI)の先行ターンから始まる
+    G.phase="enemy";G.animating=true;
+    G.message="相手が先行。"+enemyName()+"のターン…";
+    render();
+    sleep(900).then(()=>{if(G.mode==="manual"&&G.screen==="battle")manualCpuTurn(true);});
+    return;
+  }
+  G.phase="player";
   render();
 }
 /* ================= セーブ(localStorage、使えない環境でも落ちない) ================= */
@@ -1291,7 +1306,7 @@ function storageGet(k){try{return window.localStorage.getItem(k);}catch(e){retur
 function storageSet(k,v){try{window.localStorage.setItem(k,v);}catch(e){}}
 function storageRemove(k){try{window.localStorage.removeItem(k);}catch(e){}}
 function saveGame(){
-  if(G.mode==="challenge")return; // チャレンジは本編セーブを上書きしない
+  if(G.mode!=="run")return; // チャレンジ/手動対戦は本編セーブを上書きしない
   if(!G.myDeck||G.myDeck.length<5)return;
   storageSet(SAVE_KEY,JSON.stringify({
     battle:G.battle,myDeck:G.myDeck,gold:G.gold,items:G.items,poolV:3,
@@ -1404,6 +1419,16 @@ function loadChallengeData(){
       lastClearDeck:Array.isArray(d.lastClearDeck)?sanitizeDeck(d.lastClearDeck):null,
       vsRecords:(d.vsRecords&&typeof d.vsRecords==="object"&&!Array.isArray(d.vsRecords))
         ?Object.fromEntries(Object.entries(d.vsRecords)
+          .filter(([,v])=>v&&typeof v==="object"&&
+            typeof v.wins==="number"&&typeof v.losses==="number")
+          .map(([k,v])=>[k,{myName:String(v.myName||"自分のデッキ").slice(0,24),
+            oppName:String(v.oppName||"相手のデッキ").slice(0,24),
+            wins:Math.max(0,Math.floor(v.wins)),
+            losses:Math.max(0,Math.floor(v.losses)),
+            updated:typeof v.updated==="number"?v.updated:0}]))
+        :{},
+      vsManualRecords:(d.vsManualRecords&&typeof d.vsManualRecords==="object"&&!Array.isArray(d.vsManualRecords))
+        ?Object.fromEntries(Object.entries(d.vsManualRecords)
           .filter(([,v])=>v&&typeof v==="object"&&
             typeof v.wins==="number"&&typeof v.losses==="number")
           .map(([k,v])=>[k,{myName:String(v.myName||"自分のデッキ").slice(0,24),
@@ -1714,6 +1739,7 @@ async function endTurn(){
   G.phase="enemy";G.animating=true;
   G.message=enemyName()+"のターン…";render();
   await sleep(850);
+  if(G.mode==="manual"){await manualCpuTurn(false);return;}
   await cpuTurn();
 }
 async function cpuTurn(){
@@ -1781,6 +1807,7 @@ function aiSkillDecision(opp,stage,level){
   return ready.length>=2&&foe.leaderHP<=12;
 }
 async function aiSkillSmart(opp,level){
+  if(!(G.phase==="enemy"||G.phase==="auto"))return;
   const s=side(opp);
   if(G.phase==="finished"||!aiSkillDecision(opp,"post",level))return;
   G.message=sideName(opp)+"が号令を使う！";render();await sleep(500);
@@ -2768,6 +2795,102 @@ async function versusBattleLoop(runId){
     if(oppTurn===!ch.firstIsMe)G.turnCount++;
   }
 }
+/* ================= 手動対戦(デッキコード対戦・通常対戦) =================
+   友達のデッキと、自分で操作して1戦ずつ戦う通常対戦モード。
+   操作は本編と同じ(マリガン・ドラッグ召喚・矢印攻撃・号令・エンハンス・
+   対象選択・中央リーダー)。敵はチャレンジ専用の一番賢いAI(level6)。
+   先行・後攻は「先行/後攻/交互」から選べる(交互は再戦のたびに入れ替え)。
+   勝敗の累計は自動バトル(10勝先取)と分けて手動対戦の記録に保存する。 */
+function setVsFirstMode(m){G.vsFirstMode=m;SFX.select();render();}
+function startVersusManual(){
+  const own=vsOwnDeckChoice();
+  if(!own){G.vsMsg="⚠️ 自分の保存デッキがないよ。ラスボスを倒して保存しよう";render();return;}
+  if(!G.vsOpp){G.vsMsg="⚠️ 相手のデッキコードを読み込んでね";render();return;}
+  SFX.button();
+  G.mode="manual";
+  G.ch={kind:"versusManual",wins:0,losses:0,battles:0,
+    deckName:own.name,deck:own.deck.map(cloneTmpl),
+    oppName:G.vsOpp.name,oppDeck:G.vsOpp.deck.map(cloneTmpl),
+    myCode:encodeDeckCode(own.name,own.deck),oppCode:G.vsOpp.code,
+    firstMode:G.vsFirstMode||"alternate",firstIsMe:true,
+    speed:"normal",skip:false,paused:false,autoNext:false,
+    runId:(G.ch?G.ch.runId+1:1),autoNextTimer:null};
+  G.myDeck=own.deck.map(cloneTmpl);
+  G.items=[];G.gold=0;G.shop=null;
+  startManualBattle();
+}
+function startManualBattle(){
+  const ch=G.ch;
+  if(!ch||ch.kind!=="versusManual")return;
+  ch.battles++;
+  ch.firstIsMe=ch.firstMode==="first"?true
+    :ch.firstMode==="second"?false:(ch.battles%2===1);
+  cleanupTransientFx();
+  G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;
+  G.mulliganSel=[];G.selected=null;G.enhanceChoice=null;G.queue=[];
+  G.processingQueue=false;G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
+  G.shop=null;G.itemFirstSummonUsed=false;
+  G.myDeck=ch.deck.map(cloneTmpl);
+  G.p=newSide();G.e=newSide(); // 体力は両者♥20固定
+  G.playerSkill=0;G.enemySkill=0;
+  const mkDeck=tmpls=>tmpls.map(t=>{const c=makeCard(cloneTmpl(t));c.inDeck=true;return c;});
+  G.p.deck=shuffle(mkDeck(ch.deck));
+  G.e.deck=shuffle(mkDeck(ch.oppDeck));
+  G.oppDeckLabel="「"+ch.oppName+"」"+ch.oppDeck.length+"枚";
+  for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
+  aiMulligan(true,6); // 相手は一番賢いAIが自動マリガン
+  const first=ch.firstIsMe?G.p:G.e,second=ch.firstIsMe?G.e:G.p;
+  first.maxPP=1;first.pp=1;second.maxPP=0;second.pp=0;
+  G.message="⚔️手動対戦 第"+ch.battles+"戦「"+ch.deckName+"」vs「"+ch.oppName
+    +"」。先行は"+(ch.firstIsMe?"あなた":"相手")
+    +"。敵は一番賢いAIが操作するよ。マリガン：引き直したいカードを選んでね";
+  SFX.turn();render();
+}
+function manualRematch(){
+  const ch=G.ch;
+  if(!ch||ch.kind!=="versusManual")return;
+  SFX.button();
+  startManualBattle();
+}
+// 手動対戦の敵ターン: 一番賢いAI(level6)の判断をそのまま使う
+async function manualCpuTurn(firstTurn){
+  if(G.mode!=="manual"||!G.ch)return;
+  G.p.deathsThisTurn=0;G.e.deathsThisTurn=0;
+  const e=G.e;
+  if(!firstTurn){
+    e.maxPP=Math.min(10,e.maxPP+1);
+    e.pp=Math.max(0,e.maxPP-e.overload);e.overload=0;
+    drawCard(true);render();
+    if(G.phase==="finished"){G.animating=false;render();return;}
+  }else e.pp=e.maxPP;
+  e.played=0;e.skillUsed=false;e.attacksUsed={};
+  for(const m of e.field)if(m){e.sick.delete(m.id);e.rushOnly.delete(m.id);}
+  onTurnStartAbilities(true);
+  G.message=enemyName()+"のターン(PP"+e.pp+")。一番賢いAIが操作中…";
+  render();await sleep(800);
+  if(G.phase==="finished"||G.mode!=="manual")return;
+  await aiSmartActions(true,6);
+  if(G.phase==="finished"||G.mode!=="manual"){G.animating=false;render();return;}
+  startPlayerTurn();
+}
+function recordVsManualBattle(won){
+  const ch=G.ch;
+  if(!ch||ch.kind!=="versusManual")return;
+  if(!G.challengeData.vsManualRecords)G.challengeData.vsManualRecords={};
+  const key=vsRecordKey(ch.myCode,ch.oppCode);
+  const rec=G.challengeData.vsManualRecords[key]||
+    {myName:ch.deckName,oppName:ch.oppName,wins:0,losses:0,updated:0};
+  rec.myName=ch.deckName;rec.oppName=ch.oppName;
+  if(won)rec.wins++;else rec.losses++;
+  rec.updated=Date.now();
+  G.challengeData.vsManualRecords[key]=rec;
+  saveChallengeData();
+}
+function currentVsManualRecord(){
+  const ch=G.ch;
+  if(!ch||ch.kind!=="versusManual"||!G.challengeData.vsManualRecords)return null;
+  return G.challengeData.vsManualRecords[vsRecordKey(ch.myCode,ch.oppCode)]||null;
+}
 function pickTaunt(wins,losses){
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   if(wins>=10){
@@ -2820,8 +2943,9 @@ function currentVsRecord(){
   return G.challengeData.vsRecords[vsRecordKey(ch.myCode,ch.oppCode)]||null;
 }
 function resetVsRecords(){
-  if(!window.confirm("デッキコード対戦の累計記録を全部消す？"))return;
+  if(!window.confirm("デッキコード対戦の累計記録(自動・手動とも)を全部消す？"))return;
   G.challengeData.vsRecords={};
+  G.challengeData.vsManualRecords={};
   saveChallengeData();SFX.button();
   G.vsMsg="累計記録をリセットしたよ";render();
 }
@@ -2985,8 +3109,16 @@ function battleHtml(){
     !!(selF&&!G.pending&&canAttackNow(selF.m,false,true)&&!hasGuard(true));
   const isCh=G.mode==="challenge"&&G.ch;
   const isVs=isCh&&G.ch.kind==="versus";
+  const isManual=G.mode==="manual"&&G.ch;
   let h='<div id="topbar"><span class="title">🃏 CardLab PC版</span>';
-  if(isVs){
+  if(isManual){
+    h+='<span id="battleInfo">⚔️手動対戦 第'+G.ch.battles+"戦　"
+      +G.ch.wins+"勝"+G.ch.losses+"敗　先行："
+      +(G.ch.firstIsMe?"あなた":"相手")+"　両者♥20・号令　敵AI：一番賢いAI</span>"
+      +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
+      +G.ch.deck.length+"枚 vs 「"+esc(G.ch.oppName)+"」"
+      +G.ch.oppDeck.length+"枚</span>";
+  }else if(isVs){
     h+='<span id="battleInfo">⚔️デッキコード対戦 第'+G.ch.battles+"戦　"
       +G.ch.wins+"勝"+G.ch.losses+"敗(10勝先取)　先行："
       +(G.ch.firstIsMe?"あなた":"相手")+"　両者♥20・号令</span>"
@@ -3008,7 +3140,7 @@ function battleHtml(){
   }
   h+=deckButtonHtml()
     +'<button class="sub" style="margin-left:auto" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button>"
-    +(isVs?'<button class="sub" onclick="quitVersus()">対戦をやめる</button>'
+    +((isVs||isManual)?'<button class="sub" onclick="quitVersus()">対戦をやめる</button>'
       :isCh?'<button class="sub" onclick="quitChallenge()">チャレンジ終了</button>'
           :'<button class="sub" onclick="backToStart()">最初から</button>')
     +"</div>";
@@ -3049,7 +3181,8 @@ function battleHtml(){
   if(!G.p.hand.length)h+='<div style="color:#889;padding:40px">手札なし</div>';
   h+="</div>";
   h+='<details class="hint"><summary>操作のしかた</summary>'
-    +(isVs?"両者とも一番賢いAIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。先行・後攻は1戦ごとに交代する。"
+    +(isManual?"手動対戦。手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。相手リーダーは画面中央の👹を狙う。敵は一番賢いAIが操作するよ。"
+      :isVs?"両者とも一番賢いAIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。先行・後攻は1戦ごとに交代する。"
       :isCh?"自分の操作も一番賢いAIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。"
       :"手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。相手リーダーは画面中央の👹を狙う。"
       +"攻撃アニメーション中も次の攻撃・召喚を先行入力できます(キュー表示・対象が死んだら自動スキップ)。")
@@ -3122,7 +3255,8 @@ function challengeHtml(){
 }
 function versusScreenHtml(){
   let h='<div class="overlay"><div class="panel"><h1>⚔️ デッキコード対戦</h1>'
-    +"<p>友達のデッキコードを貼って、10勝先取のオートバトルで勝負しよう。<br>"
+    +"<p>友達のデッキコードを貼って勝負しよう。10勝先取のオートバトルと、"
+    +"自分で操作する手動対戦が選べるよ。<br>"
     +"ラスボスを倒していなくても、初期デッキ(7枚)で挑めるよ。</p>";
   h+=versusHtml();
   h+='<div style="margin-top:16px"><button class="sub" onclick="backToStart()">タイトルへ戻る</button>'
@@ -3134,8 +3268,9 @@ function versusHtml(){
   const cd=G.challengeData;
   let h="<h2>⚔️ デッキコード対戦(友達と勝負)</h2>"
     +"<p>デッキコードを友達と交換しよう。初期デッキ(7枚)でも挑めるよ。<br>"
-    +"相手のコードを貼ると、そのデッキと<b>10勝先取</b>のオートバトルで戦えるよ。<br>"
-    +"両者ともチャレンジモード専用の一番賢いAIが操作し、先行・後攻は1戦ごとに交代、体力は両者♥20。</p>"
+    +"相手のコードを貼ると、そのデッキと戦えるよ。戦い方は2つ：<br>"
+    +"🤖 <b>自動バトル</b>：両者とも一番賢いAIが操作する<b>10勝先取</b>(先行・後攻は1戦ごとに交代)。<br>"
+    +"🎮 <b>手動で戦う</b>：自分で操作する通常対戦。敵は一番賢いAIが操作する。体力は両者♥20。</p>"
     +(G.vsMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.vsMsg)+"</p>":"")
     +'<div style="margin:12px 0"><input id="vsCodeInput" class="codeInput" '
     +'placeholder="相手のデッキコードを貼ってね(CL1-…)" '
@@ -3170,7 +3305,17 @@ function versusHtml(){
       :"<p>ラスボスを倒してデッキを保存すると、自分のデッキでも挑めるようになるよ。</p>");
   const canStart=!!(own&&G.vsOpp);
   h+='<div style="margin-top:16px"><button style="font-size:19px;padding:15px 40px;background:#c62828" '
-    +'onclick="startVersus()"'+(canStart?"":" disabled")+'>⚔️ 10勝先取で対戦開始</button></div>';
+    +'onclick="startVersus()"'+(canStart?"":" disabled")+'>🤖 自動バトル(10勝先取)で対戦開始</button></div>';
+  // 手動対戦: 先行・後攻・交互を選んで開始
+  const fm=G.vsFirstMode||"alternate";
+  const fmBtn=(m,label)=>'<button class="'+(fm===m?"selDeck":"sub")
+    +'" onclick="setVsFirstMode(\''+m+'\')">'+(fm===m?"✅ ":"")+label+"</button>";
+  h+='<div style="margin-top:14px"><div class="choiceRow">'
+    +'<span style="font-weight:bold">手動対戦の先行・後攻：</span>'
+    +fmBtn("first","先行")+fmBtn("second","後攻")+fmBtn("alternate","交互")
+    +"</div>"
+    +'<button style="font-size:19px;padding:15px 40px;background:#2e7d32;margin-top:8px" '
+    +'onclick="startVersusManual()"'+(canStart?"":" disabled")+'>🎮 手動で戦う</button></div>';
   // 累計記録
   const records=Object.values(cd.vsRecords||{})
     .sort((a,b)=>(b.updated||0)-(a.updated||0));
@@ -3194,6 +3339,28 @@ function versusHtml(){
   }else{
     h+="<p>まだ記録がないよ。対戦すると、ここにずっと記録されていく。</p>";
   }
+  // 手動対戦の累計は自動バトルと分けて表示
+  const mRecords=Object.values(cd.vsManualRecords||{})
+    .sort((a,b)=>(b.updated||0)-(a.updated||0));
+  h+="<h2>🎮 手動対戦の累計記録</h2>";
+  if(mRecords.length){
+    const byMineM={};
+    for(const r of mRecords){
+      const k=r.myName;
+      byMineM[k]=byMineM[k]||{wins:0,losses:0};
+      byMineM[k].wins+=r.wins;byMineM[k].losses+=r.losses;
+    }
+    for(const [name,agg] of Object.entries(byMineM)){
+      h+='<div class="vsRecordRow"><span>🃏「'+esc(name)+"」の通算(手動)</span>"
+        +'<span class="vrScore">'+vsRecordLabel(agg)+"</span></div>";
+    }
+    for(const r of mRecords){
+      h+='<div class="vsRecordRow"><span>「'+esc(r.myName)+"」vs「"+esc(r.oppName)+"」(手動)</span>"
+        +'<span class="vrScore">'+vsRecordLabel(r)+"</span></div>";
+    }
+  }else{
+    h+="<p>まだ手動対戦の記録がないよ。</p>";
+  }
   return h;
 }
 
@@ -3205,7 +3372,11 @@ function viewSavedDeck(id){
 }
 function mulliganHtml(){
   let h='<div class="overlay"><div class="panel"><h1>🔀 マリガン</h1>'
-    +"<p>初期手札。引き直したいカードをタップで選んでね(複数可)。</p>"
+    +"<p>初期手札。引き直したいカードをタップで選んでね(複数可)。"
+    +(G.mode==="manual"&&G.ch
+      ?"<br>手動対戦「"+esc(G.ch.deckName)+"」vs「"+esc(G.ch.oppName)+"」。先行は"
+       +(G.ch.firstIsMe?"あなた":"相手")+"だよ。":"")
+    +"</p>"
     +'<div class="mulliganCards">';
   for(const c of G.p.hand){
     const sel=G.mulliganSel.includes(c.id);
@@ -3299,6 +3470,21 @@ function shopHtml(){
   return h;
 }
 function overHtml(){
+  if(G.mode==="manual"&&G.ch){
+    const ch=G.ch,rec=currentVsManualRecord();
+    return '<div class="overlay"><div class="panel"><h1>'
+      +(G.won?"🎉 勝利！":"💀 敗北…")+"</h1>"
+      +'<div class="vsScore">手動対戦 第'+ch.battles+"戦："+ch.wins+"勝 - "+ch.losses+"敗</div>"
+      +"<p>「"+esc(ch.deckName)+"」vs「"+esc(ch.oppName)+"」(敵は一番賢いAI)<br>"
+      +(ch.firstMode==="alternate"
+        ?"次の戦闘は先行・後攻が交代して、"+(ch.firstIsMe?"相手":"あなた")+"が先行だよ。<br>":"")
+      +(rec?"この組み合わせの手動対戦の累計：<b>"+vsRecordLabel(rec)+"</b>":"")
+      +'</p><div class="choiceRow" style="margin-top:18px">'
+      +'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="manualRematch()">🎮 再戦する</button>'
+      +'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="quitVersus()">デッキコード対戦へ戻る</button>'
+      +'<button class="sub" onclick="backToStart()">タイトルへ戻る</button>'
+      +"</div></div></div>";
+  }
   if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus"){
     const ch=G.ch,rec=currentVsRecord();
     if(ch.seriesDone){
@@ -3391,7 +3577,7 @@ function deckViewerSections(){
       deck:starterDeckTemplates()});
     return sections;
   }
-  return [{title:(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus")
+  return [{title:((G.mode==="challenge"&&G.ch&&G.ch.kind==="versus")||G.mode==="manual")
       ?"自分のデッキ「"+G.ch.deckName+"」"
       :G.mode==="challenge"?"使用中の保存デッキ":"現在のデッキ構成",
     deck:G.myDeck||[]}];
