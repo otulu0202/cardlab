@@ -19,6 +19,18 @@
   #battleInfo{font-size:14px;color:#ffd76a;font-weight:bold}
   #message{background:rgba(0,0,0,.55);border:1px solid #556;border-radius:12px;padding:9px 14px;font-size:16px;min-height:44px;display:flex;align-items:center;margin:8px 0}
   .leaderBar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:6px 4px}
+  /* シャドバ式: 両リーダーは両陣の間の中央に置く。スマホで相手HPまで
+     指を持っていく距離を短くするため。敵=中央上寄り、自分=中央下寄り */
+  .centerBand{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:6px 2px}
+  .centerSide{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+  .centerSide.right{align-items:flex-end;text-align:right}
+  .sideCounts{font-size:12px;color:#bbc;background:rgba(0,0,0,.4);border-radius:10px;padding:5px 10px;line-height:1.5;white-space:nowrap}
+  .leaderStack{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .leaderStack .leader{min-width:240px;justify-content:center;border-radius:999px;padding:7px 22px}
+  #enemyLeader{border-color:#a83a32;background:rgba(90,20,20,.55)}
+  #playerLeader{border-color:#7a9a5b;background:rgba(30,70,30,.55)}
+  .leaderVs{font-size:11px;color:#ffd76a;font-weight:bold;line-height:1;letter-spacing:2px}
+  #controlsBar{display:flex;gap:10px;align-items:center;padding:6px 2px;flex-wrap:wrap}
   .leader{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.5);border:2px solid #667;border-radius:14px;padding:6px 16px;font-size:17px;font-weight:bold;position:relative}
   .leader .hp{font-size:30px;color:#ff8a8a}
   .leader.targetable{border-color:#ffa726;box-shadow:0 0 16px #ffa726;cursor:pointer}
@@ -88,8 +100,9 @@
   .card.lungeDown{animation:lungeDown .55s ease-in-out;z-index:5}
   .card.shaking{animation:shake .45s}
   .card.summoned{animation:summonPop .45s}
-  /* リーダーの浮遊数字はバーの上に出し、名前・HP・山札表示に重ねない */
-  .leader .floatNum{top:-34px;left:auto;right:14px;margin-left:0;width:auto;min-width:40px;white-space:nowrap;text-align:right;font-size:26px;text-shadow:2px 2px 0 #600,-1px -1px 0 #600,0 0 10px rgba(0,0,0,.8)}
+  /* リーダーの浮遊数字は中央チップの右外に出し、名前・HPやもう一方の
+     リーダーに重ねない */
+  .leader .floatNum{top:-8px;left:auto;right:-16px;margin-left:0;width:auto;min-width:40px;white-space:nowrap;text-align:right;font-size:26px;text-shadow:2px 2px 0 #600,-1px -1px 0 #600,0 0 10px rgba(0,0,0,.8)}
   .floatNum{position:absolute;top:34%;left:50%;margin-left:-20px;width:40px;text-align:center;font-size:34px;font-weight:bold;color:#ff5252;text-shadow:2px 2px 0 #600,-1px -1px 0 #600;pointer-events:none;z-index:9;animation:floatUp .95s forwards}
   .floatNum.heal{color:#69f0ae;text-shadow:2px 2px 0 #040}
   #hand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px 6px 6px;min-height:180px}
@@ -227,6 +240,10 @@
     #battleInfo{font-size:12px}
     #message{font-size:13.5px;min-height:38px;padding:7px 10px}
     .leaderBar{gap:6px;padding:4px 0}
+    .centerBand{gap:5px;padding:5px 0}
+    .leaderStack .leader{min-width:158px;padding:5px 10px}
+    .sideCounts{font-size:9.5px;padding:4px 5px;white-space:normal;line-height:1.4}
+    #controlsBar{gap:8px;padding:5px 0}
     .leader{gap:6px;padding:4px 10px;font-size:14px}
     .leader .hp{font-size:22px}
     .leader .sub{font-size:10.5px}
@@ -254,7 +271,7 @@
     /* 狭いカードでは状態バッジはアイコンだけを下中央に置き、コスト・盾バッジと重ねない */
     .card .stateBadge{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:-10px;font-size:12px;padding:0 6px}
     .card .stateBadge .sbText{display:none}
-    .leader .floatNum{top:-28px;font-size:22px}
+    .leader .floatNum{top:-6px;right:-10px;font-size:22px}
     .card.playable:hover,.card.selected{transform:none}
     #hand{gap:6px;padding:10px 2px 4px;min-height:128px}
     #hand .card{width:calc(25% - 5px);min-height:118px}
@@ -2318,21 +2335,31 @@ function battleHtml(){
     +(isCh?'<button class="sub" onclick="quitChallenge()">チャレンジ終了</button>'
           :'<button class="sub" onclick="backToStart()">最初から</button>')
     +"</div>";
-  // 相手リーダー
-  h+='<div class="leaderBar"><div id="enemyLeader" class="leader'+(leaderTargetable?" targetable":"")
-    +'" onclick="clickEnemyLeader()"><span>👹 '+enemyName()+'</span><span class="hp">♥'+Math.max(0,G.e.leaderHP)+"</span>"
-    +floatsHtml("el")+'<span class="sub">山札 '+G.e.deck.length+"枚"
-    +" / 捨て札 "+G.e.discard.length+"枚 / 手札 "+G.e.hand.length+"枚</span></div>"
-    +ppBoxHtml(true)+"</div>";
-  h+=fieldHtml(true);
   h+='<div id="message">'+esc(G.message)+"</div>";
   h+=pendingHtml()+enhanceHtml()+queueHtml();
+  h+=fieldHtml(true);
+  // シャドバ式: 両陣の間の中央にリーダーを置く(敵=上、自分=下)。
+  // スマホでドラッグ矢印を相手HPまで持っていく距離を短くする。
+  // 左右はPPと山札・捨て札・手札の枚数
+  h+='<div class="centerBand">'
+    +'<div class="centerSide">'+ppBoxHtml(true)
+    +'<div class="sideCounts">相手 山札'+G.e.deck.length+"・捨て札"+G.e.discard.length
+    +"・手札"+G.e.hand.length+"</div></div>"
+    +'<div class="leaderStack">'
+    +'<div id="enemyLeader" class="leader'+(leaderTargetable?" targetable":"")
+    +'" onclick="clickEnemyLeader()"><span>👹 '+enemyName()+'</span><span class="hp">♥'+Math.max(0,G.e.leaderHP)+"</span>"
+    +floatsHtml("el")+"</div>"
+    +'<div class="leaderVs">⚔ VS ⚔</div>'
+    +'<div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"")+'"><span>🧑 '+(isCh?"あなた(AI操作)":"あなた")+'</span><span class="hp">♥'+Math.max(0,G.p.leaderHP)+"</span>"
+    +floatsHtml("pl")+"</div>"
+    +"</div>"
+    +'<div class="centerSide right">'+ppBoxHtml(false)
+    +'<div class="sideCounts">自分 山札'+G.p.deck.length+"・捨て札"+G.p.discard.length
+    +"・手札"+G.p.hand.length+"</div></div>"
+    +"</div>";
   h+=fieldHtml(false);
-  // 自分リーダー+操作
-  h+='<div class="leaderBar"><div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"")+'"><span>🧑 '+(isCh?"あなた(AI操作)":"あなた")+'</span><span class="hp">♥'+Math.max(0,G.p.leaderHP)+"</span>"
-    +floatsHtml("pl")+'<span class="sub">山札 '+G.p.deck.length+"枚"
-    +" / 捨て札 "+G.p.discard.length+"枚 / 手札 "+G.p.hand.length+"枚</span></div>"
-    +ppBoxHtml(false)
+  // 操作(号令・ターン終了 / チャレンジ観戦)
+  h+='<div id="controlsBar">'
     +(isCh?challengeControlsHtml()
       :'<div id="controls" style="flex:1">'+skillBtnHtml()
       +'<button id="endTurnBtn" onclick="endTurn()" '
@@ -2346,7 +2373,7 @@ function battleHtml(){
   h+="</div>";
   h+='<details class="hint"><summary>操作のしかた</summary>'
     +(isCh?"自分の操作もボス級AIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。"
-      :"手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。"
+      :"手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。相手リーダーは画面中央の👹を狙う。"
       +"攻撃アニメーション中も次の攻撃・召喚を先行入力できます(キュー表示・対象が死んだら自動スキップ)。")
     +"🛡️聖なる盾 🧱守護(いる間は守護しか攻撃できない) ❄️凍結 💤召喚酔い ✓攻撃済み</details>";
   return h;
