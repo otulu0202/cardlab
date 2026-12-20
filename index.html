@@ -1455,6 +1455,188 @@ body:has(.rewardCards) .cardDetailButtons{margin-top:6px}
 body:has(.mulliganCards) .cardDetailButtons button,
 body:has(.rewardCards) .cardDetailButtons button{font-size:13px;padding:6px 8px}
 </style>
+<style id="sakurai-fx">
+/* 桜井式演出強化(2026-12-20): 倒した報酬感・勝利報酬の開封感・
+   チャレンジ節目報酬。追加要素は全てドット絵(四角い粒子・段差の光・
+   ピクセルマップのカード裏面/NEW)。ぼかし・滑らかなグラデーション・
+   点滅は使わず、光は静止か一度きりの steps() アニメーション。 */
+/* ヒットストップ: 倒した瞬間だけ全アニメーションを一瞬止める */
+body.fxHitStop #app *,body.fxHitStop #fxLayer *{animation-play-state:paused!important}
+/* 破片: 四角いドット粒子。色は倒れたモンスターのドット絵パレットから取る */
+.fxParticle{border-radius:0}
+.fxShard{position:absolute;pointer-events:none;z-index:7;
+  outline:1px solid rgba(10,6,20,.45);
+  animation:shardFly .72s steps(11,end) forwards}
+@keyframes shardFly{
+  0%{transform:translate(-50%,-50%) rotate(0deg) scale(1);opacity:1}
+  42%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy1))) rotate(var(--rot)) scale(1);opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx2)),calc(-50% + var(--dy2))) rotate(var(--rot2)) scale(.55);opacity:0}}
+/* 倒れたゴースト: 敵は明るく金枠、自分のモンスターは地味に灰色(非対称) */
+.ghostCard.rewardGhost{border:3px solid #ffd76a;
+  box-shadow:0 0 0 3px rgba(255,215,106,.55),6px 8px 0 rgba(0,0,0,.5)}
+.ghostCard.plainGhost{background:rgba(148,156,178,.55);filter:grayscale(1);
+  border:2px solid rgba(90,100,120,.7)}
+/* 倒した側が少し光る(静止した段差フレーム+一度だけ明るくなる) */
+.card.killerGlow,.leader.killerGlow{
+  box-shadow:0 0 0 3px #fff3b0,0 0 0 6px #d99a1f,5px 6px 0 rgba(0,0,0,.5);
+  animation:killerGlowPop .72s steps(7,end)}
+@keyframes killerGlowPop{
+  0%{filter:brightness(1.65)}45%{filter:brightness(1.3)}100%{filter:brightness(1)}}
+/* 連続撃破の短い表示 */
+.fxComboTag{position:absolute;pointer-events:none;z-index:8;transform:translate(-50%,-50%);
+  color:#ffd76a;font-size:24px;text-shadow:3px 3px 0 #5a3400,-2px -2px 0 #5a3400,2px -2px 0 #5a3400,-2px 2px 0 #5a3400;
+  animation:comboPop .85s steps(8,end) forwards;white-space:nowrap}
+@keyframes comboPop{
+  0%{transform:translate(-50%,-30%) scale(.6);opacity:0}
+  22%{transform:translate(-50%,-62%) scale(1.22);opacity:1}
+  45%{transform:translate(-50%,-78%) scale(1);opacity:1}
+  100%{transform:translate(-50%,-128%) scale(1);opacity:0}}
+/* リーダー撃破: 画面全体が光って勝利の溜め(ドットの市松+段差フレーム) */
+.fxVictoryVeil{position:absolute;inset:0;pointer-events:none;z-index:9;
+  background:
+    repeating-conic-gradient(rgba(255,243,176,.20) 0 25%,transparent 0 50%) 0 0/18px 18px,
+    rgba(255,226,130,.34);
+  box-shadow:inset 0 0 0 6px rgba(255,215,106,.9),inset 0 0 0 12px rgba(217,154,31,.55),
+    inset 0 0 0 18px rgba(255,243,176,.35);
+  animation:victoryVeil .98s steps(9,end) forwards}
+@keyframes victoryVeil{
+  0%{opacity:0}14%{opacity:1}38%{opacity:.72}62%{opacity:.9}100%{opacity:0}}
+.fxVictoryStar{position:absolute;left:50%;top:42%;pointer-events:none;z-index:10;
+  transform:translate(-50%,-50%);animation:victoryStar .98s steps(9,end) forwards}
+.fxVictoryStar .pxIcon{width:118px;height:118px;
+  filter:drop-shadow(5px 5px 0 rgba(90,52,0,.65))}
+@keyframes victoryStar{
+  0%{transform:translate(-50%,-50%) scale(.35);opacity:0}
+  20%{transform:translate(-50%,-50%) scale(1.18);opacity:1}
+  42%{transform:translate(-50%,-54%) scale(1);opacity:1}
+  100%{transform:translate(-50%,-72%) scale(1.04);opacity:0}}
+/* 勝利報酬の開封: 裏向きカードが1枚ずつめくれる。
+   レアリティが高いほど、めくる前から枠の光が漏れる(静止した段差光) */
+.rewardFlip{position:relative;width:100%;display:flex;justify-content:center;
+  perspective:520px}
+.cardBack{position:absolute;top:-6px;bottom:-6px;left:calc(50% - 81px);
+  width:162px;z-index:4;pointer-events:none;
+  transform-origin:50% 50%;backface-visibility:hidden;
+  animation:cardFlipOut .34s steps(6,end) forwards}
+.cardBack .cardBackSvg{width:100%;height:100%;display:block;
+  shape-rendering:crispEdges;filter:drop-shadow(4px 5px 0 rgba(0,0,0,.5))}
+@keyframes cardFlipOut{
+  0%{transform:rotateY(0deg) scale(1);opacity:1}
+  82%{transform:rotateY(88deg) scale(1.03);opacity:1}
+  100%{transform:rotateY(90deg) scale(1.03);opacity:0;visibility:hidden}}
+.cardBack.leak-normal{background:#1c2a52}
+.cardBack.leak-rare{background:#123a52;box-shadow:0 0 0 3px rgba(127,212,255,.85),0 0 0 6px rgba(58,123,217,.45)}
+.cardBack.leak-epic{background:#341a52;box-shadow:0 0 0 3px #e8c8ff,0 0 0 6px rgba(154,95,192,.75),0 0 0 9px rgba(106,79,163,.4)}
+.cardBack.leak-legend{background:#4a1408;box-shadow:0 0 0 3px #fff3b0,0 0 0 6px #ffd76a,0 0 0 9px rgba(217,154,31,.65),0 0 0 12px rgba(201,74,58,.35)}
+.cardBack .leakSpark{position:absolute;z-index:5;opacity:0;
+  animation:leakSparkPop .5s steps(6,end) forwards}
+.cardBack .leakSpark .pxIcon{width:24px;height:24px;
+  filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6))}
+.cardBack .leakSpark.s1{left:-13px;top:-13px}
+.cardBack .leakSpark.s2{right:-13px;top:16%}
+.cardBack .leakSpark.s3{left:-11px;bottom:14%}
+.cardBack .leakSpark.s4{right:-12px;bottom:-12px}
+@keyframes leakSparkPop{
+  0%{opacity:0;transform:scale(.4)}35%{opacity:1;transform:scale(1.25)}
+  100%{opacity:1;transform:scale(1)}}
+.rewardCards .card.rewardReveal{animation:rewardRevealPop .34s steps(6,end) both}
+@keyframes rewardRevealPop{
+  0%{transform:rotateY(-72deg) scale(.96);filter:brightness(1.7)}
+  100%{transform:rotateY(0deg) scale(1);filter:brightness(1)}}
+/* めくれた瞬間のドット破片(オーバーレイ内DOM。fxLayerは下にあるため) */
+.flipBurst{position:absolute;left:50%;top:50%;z-index:5;pointer-events:none}
+.flipBurst i{position:absolute;left:0;top:0;outline:1px solid rgba(10,6,20,.4);
+  animation:burstFly .62s steps(9,end) both}
+@keyframes burstFly{
+  0%{transform:translate(-50%,-50%) rotate(0deg);opacity:0}
+  14%{opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)))
+    rotate(var(--rot));opacity:0}}
+/* ゴールドのカウントアップ */
+.goldCountChip{border-color:#ffd76a!important;background:#3a2a08!important}
+.goldCountChip .goldBox{box-shadow:0 0 0 2px rgba(255,215,106,.7)}
+/* ショップのセール品: 掘り出し物の静止した光+ドットの星 */
+.shopSlot.saleSlot{position:relative;border:3px solid #ffd76a;
+  box-shadow:0 0 0 3px rgba(217,154,31,.75),0 0 0 6px rgba(255,215,106,.3),
+    4px 5px 0 rgba(0,0,0,.5);animation:salePop .5s steps(6,end)}
+@keyframes salePop{0%{transform:scale(.96)}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+.shopSlot.saleSlot .saleSpark{position:absolute;z-index:3;pointer-events:none}
+.shopSlot.saleSlot .saleSpark .pxIcon{width:22px;height:22px;
+  filter:drop-shadow(2px 2px 0 rgba(0,0,0,.65))}
+.shopSlot.saleSlot .saleSpark.s1{left:-9px;top:-10px}
+.shopSlot.saleSlot .saleSpark.s2{right:-9px;top:-10px}
+.shopSlot.saleSlot .saleTag{color:#ffd76a}
+/* チャレンジ節目: チケットが飛んでくる+解放までの表示 */
+.ticketFxBanner{position:relative;overflow:hidden;margin:12px auto;max-width:520px;
+  padding:46px 12px 12px;background:#3a2a08;border:3px solid #ffd76a;
+  box-shadow:0 0 0 3px rgba(217,154,31,.6),4px 5px 0 rgba(0,0,0,.5);
+  font-size:19px;font-weight:bold;color:#fff3d6}
+.ticketFxBanner .ticketHint{display:block;margin-top:5px;font-size:16px;color:#ffd76a}
+.ticketFxBanner .flyTicket{position:absolute;left:-56px;top:2px;z-index:2;
+  pointer-events:none;animation:ticketFly .95s steps(12,end) both}
+.ticketFxBanner .flyTicket .pxIcon{width:46px;height:46px;
+  filter:drop-shadow(3px 3px 0 rgba(0,0,0,.6))}
+@keyframes ticketFly{
+  0%{transform:translate(0,10px) rotate(-14deg);opacity:0}
+  16%{opacity:1}
+  55%{transform:translate(46vw,-4px) rotate(10deg);opacity:1}
+  100%{transform:translate(92vw,4px) rotate(4deg) scale(.72);opacity:0}}
+.perkFxBanner{position:relative;overflow:hidden;margin:12px auto;max-width:520px;
+  padding:14px 12px;background:#2a1a4a;border:3px solid #cdb4f0;
+  box-shadow:0 0 0 3px rgba(154,95,192,.65),4px 5px 0 rgba(0,0,0,.5);
+  font-size:19px;font-weight:bold;color:#f3eaff;
+  animation:salePop .5s steps(6,end)}
+.perkFxBanner.perk50{border-color:#ffd76a;background:#4a2408;color:#fff3d6;
+  box-shadow:0 0 0 3px #d99a1f,0 0 0 7px rgba(255,215,106,.45),5px 6px 0 rgba(0,0,0,.55);
+  font-size:23px}
+.perkFxBanner .pxIcon{vertical-align:-.3em}
+.perkFxBanner .flipBurst{top:10px}
+/* 次の節目まであと◯勝を目立たせる */
+.nextReward.nextRewardBig{border:3px solid #ffd76a;background:#3a2a08;
+  box-shadow:0 0 0 3px rgba(217,154,31,.55),4px 5px 0 rgba(0,0,0,.5);
+  font-size:18px;padding:14px 16px}
+.nextReward.nextRewardBig .remain{font-size:27px;color:#ffd76a;
+  text-shadow:3px 3px 0 rgba(90,52,0,.8);white-space:nowrap}
+.nextReward.nextRewardBig>.pxIcon{width:34px;height:34px;vertical-align:-.35em}
+/* 解放できる枚数に届いたらタイトルのショップボタンが静かに光る */
+button.unlockReadyBtn{position:relative;border:3px solid #ffd76a!important;
+  box-shadow:0 0 0 3px rgba(217,154,31,.85),0 0 0 7px rgba(255,215,106,.35),
+    5px 6px 0 rgba(0,0,0,.55)!important}
+button.unlockReadyBtn .unlockBadge{display:inline-block;margin-left:8px;
+  padding:2px 9px;background:#c62828;color:#fff3d6;border:2px solid #fff3b0;
+  box-shadow:2px 2px 0 rgba(0,0,0,.55);font-size:15px;vertical-align:2px}
+button.unlockReadyBtn .unlockSpark{position:absolute;pointer-events:none}
+button.unlockReadyBtn .unlockSpark .pxIcon{width:24px;height:24px;
+  filter:drop-shadow(2px 2px 0 rgba(0,0,0,.65))}
+button.unlockReadyBtn .unlockSpark.s1{left:-13px;top:-13px}
+button.unlockReadyBtn .unlockSpark.s2{right:-13px;top:-13px}
+/* 解放したカード: ドット絵NEWと一緒に大きく見せる */
+.unlockNewPanel{position:relative;overflow:hidden;margin:14px auto;max-width:460px;
+  padding:16px 12px 14px;background:#241a3e;border:3px solid #ffd76a;
+  box-shadow:0 0 0 3px rgba(217,154,31,.65),0 0 0 7px rgba(255,215,106,.3),
+    5px 6px 0 rgba(0,0,0,.55);animation:salePop .5s steps(6,end)}
+.unlockNewPanel .newBadgeSvg{width:150px;height:auto;display:block;margin:0 auto 8px;
+  shape-rendering:crispEdges;filter:drop-shadow(4px 4px 0 rgba(0,0,0,.6))}
+.unlockNewPanel .unlockNewCard{display:flex;justify-content:center;position:relative}
+.unlockNewPanel .unlockNewCard .card{width:158px;min-height:196px;cursor:pointer;
+  box-shadow:0 0 0 3px #fff3b0,0 0 0 6px #d99a1f,6px 7px 0 rgba(0,0,0,.55)}
+.unlockNewPanel .unlockNewCard .card .emoji .pxArt{width:82px;height:82px}
+.unlockNewPanel .unlockNewName{margin-top:10px;font-size:19px;font-weight:bold;
+  color:#fff3d6}
+@media (max-width:640px){
+  .fxVictoryStar .pxIcon{width:92px;height:92px}
+  .fxComboTag{font-size:20px}
+  .cardBack{width:calc(100% + 12px);left:-6px}
+  .cardBack .leakSpark .pxIcon{width:20px;height:20px}
+  .ticketFxBanner{font-size:17px}
+  .ticketFxBanner .flyTicket .pxIcon{width:40px;height:40px}
+  .perkFxBanner.perk50{font-size:20px}
+  .nextReward.nextRewardBig{font-size:16px;padding:12px 10px}
+  .nextReward.nextRewardBig .remain{font-size:24px}
+  .unlockNewPanel .newBadgeSvg{width:128px}
+  .unlockNewPanel .unlockNewCard .card{width:146px;min-height:184px}
+}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -1982,7 +2164,22 @@ const SFX_NOTES={
   buff:[[523,523,0.09,0.45,0],[659,659,0.09,0.45,0],[784,784,0.09,0.45,0],[1046,1046,0.18,0.50,0.05]],
   reward:[[659,659,0.11,0.50,0],[784,784,0.11,0.50,0],[988,988,0.11,0.50,0],[1318,1318,0.30,0.55,0.05]],
   heal:[[659,659,0.12,0.40,0],[988,988,0.22,0.45,0]],
-  shuffle:[[330,660,0.10,0.35,0.55],[440,880,0.10,0.35,0.55],[550,1100,0.14,0.40,0.45]]
+  shuffle:[[330,660,0.10,0.35,0.55],[440,880,0.10,0.35,0.55],[550,1100,0.14,0.40,0.45]],
+  /* 桜井式演出強化(2026-12-20): 倒した音は通常ダメージ(hit)より高く・長く。
+     連続撃破では playSfx の再生速度で音程を上げる(コンボ感)。
+     自分のモンスターが倒された音は低く地味に(非対称)。 */
+  kill:[[1046,1568,0.10,0.58,0.12],[1568,2093,0.26,0.54,0.04]],
+  killPlain:[[330,196,0.22,0.38,0.30]],
+  leaderKill:[[784,784,0.10,0.55,0],[1046,1046,0.10,0.58,0],[1318,1318,0.12,0.60,0],[1568,2093,0.42,0.62,0.05]],
+  flipNormal:[[880,1174,0.09,0.34,0.15]],
+  flipRare:[[1046,1568,0.10,0.42,0.08],[1568,1568,0.14,0.42,0.04]],
+  flipEpic:[[1174,1760,0.11,0.46,0.08],[1760,2349,0.22,0.48,0.05]],
+  flipLegend:[[880,880,0.09,0.50,0],[1174,1174,0.09,0.52,0],[1568,1568,0.11,0.56,0.04],[2093,2637,0.46,0.60,0.06]],
+  coin:[[1568,1568,0.06,0.32,0],[2093,2093,0.13,0.34,0.03]],
+  coinTick:[[2093,2093,0.04,0.16,0]],
+  ticket:[[1318,1760,0.10,0.46,0.08],[1760,2349,0.24,0.50,0.04]],
+  unlockNew:[[659,659,0.09,0.50,0],[880,880,0.09,0.52,0],[1174,1174,0.11,0.56,0.04],[1568,2093,0.38,0.60,0.05]],
+  milestone50:[[523,523,0.11,0.56,0],[659,659,0.11,0.58,0],[784,784,0.11,0.60,0],[1046,1046,0.14,0.62,0],[1318,1568,0.52,0.64,0.05]]
 };
 const sfxBuffers={};
 function sfxBuffer(c,name){
@@ -2016,7 +2213,7 @@ function sfxBuffer(c,name){
   }
   sfxBuffers[name]=buf;return buf;
 }
-function playSfx(name){
+function playSfx(name,rate){
   if(muted)return;
   if(typeof G!=="undefined"&&G.mode==="challenge"&&G.ch&&G.ch.skip)return;
   const c=ac();if(!c)return;
@@ -2025,6 +2222,7 @@ function playSfx(name){
     if(muted)return;
     try{
       const src=c.createBufferSource();src.buffer=buf;
+      if(rate&&rate!==1)src.playbackRate.value=rate;
       const g=c.createGain();g.gain.value=0.85;
       src.connect(g).connect(c.destination);src.start();
     }catch(e){}
@@ -2126,14 +2324,217 @@ function screenShake(){
   document.body.classList.add("screenShake");
   setTimeout(()=>document.body.classList.remove("screenShake"),380);
 }
-function spawnGhost(rect,name){
+function spawnGhost(rect,name,kind){
   const layer=fxLayerEl();if(!layer||!rect)return;
-  const g=document.createElement("div");g.className="ghostCard";
+  const g=document.createElement("div");
+  g.className="ghostCard"+(kind==="reward"?" rewardGhost":kind==="plain"?" plainGhost":"");
   g.style.left=rect.left+"px";g.style.top=rect.top+"px";
   g.style.width=rect.width+"px";g.style.height=rect.height+"px";
   g.innerHTML=cardArt(name);
   layer.appendChild(g);setTimeout(()=>g.remove(),700);
-  spawnParticles(rect.left+rect.width/2,rect.top+rect.height/2,"#ffffff",22);
+  if(kind!=="plain"&&kind!=="reward")
+    spawnParticles(rect.left+rect.width/2,rect.top+rect.height/2,"#ffffff",22);
+}
+/* ================= 桜井式演出強化(2026-12-20) =================
+   (1)倒したときの報酬感 (2)勝利報酬の開封感 (4)チャレンジ節目報酬。
+   追加要素は全てドット絵: 破片は四角い粒子で色は倒れたモンスターの
+   ドット絵パレットから取り、カード裏面とNEWはピクセルマップで作る。
+   演出は操作を待たせない(入力キューとは競合しない)。自動バトルの
+   スキップ時は省略し、高速時は短くする。 */
+function fxSkipped(){return G.mode==="challenge"&&G.ch&&G.ch.skip;}
+function fxFast(){return G.mode==="challenge"&&G.ch&&G.ch.speed==="fast"&&!G.ch.skip;}
+let fxCombo={key:"",count:0};       // 同じターン内の連続撃破数
+let fxLastEnemyKillAt=0;
+let fxGlowIds={};                   // 倒した側の発光 {monsterId:期限}
+let fxGlowLeader=null;              // {opp,until} リーダーの発光
+let fxKiller=null;                  // 直近の攻撃者 {opp,id}(発光対象の特定用)
+function fxComboKey(killerOpp){
+  return G.turnCount+"|"+(G.phase==="enemy"?"e":G.phase==="player"?"p":"auto"+(killerOpp?"e":"p"));
+}
+function fxComboPitch(count){return Math.pow(2,Math.min(8,Math.max(0,count-1))/12);}
+/* 破片: 四角いドット粒子。大きい敵(コスト/体力が高い)ほど多い */
+function shardColors(name,plain){
+  if(plain)return ["#8b96b8","#5a6478","#aab4cc"];
+  const art=CARD_ART[name];
+  let cols=art?Object.values(art.p).filter(v=>/^#[0-9a-f]{6}$/i.test(v)):[];
+  cols=cols.filter(v=>v.toLowerCase()!=="#2a1c2e"&&v.toLowerCase()!=="#241a2e");
+  if(!cols.length)cols=["#ffd76a","#fff3b0","#ffffff"];
+  return cols.concat(["#ffd76a","#fff3b0","#ffffff"]);
+}
+function spawnShards(x,y,name,count,plain){
+  if(fxSkipped())return;
+  const layer=fxLayerEl();if(!layer)return;
+  const cols=shardColors(name,plain);
+  const n=fxFast()?Math.ceil(count/2):count;
+  for(let i=0;i<n;i++){
+    const p=document.createElement("div");p.className="fxShard";
+    const ang=Math.random()*Math.PI*2;
+    const dist=(plain?26:44)+Math.random()*(plain?52:118);
+    const dx=Math.cos(ang)*dist,dy1=Math.sin(ang)*dist*0.72-34;
+    const size=plain?4+Math.random()*5:5+Math.random()*8;
+    p.style.left=x+"px";p.style.top=y+"px";
+    p.style.width=size+"px";p.style.height=size+"px";
+    p.style.background=cols[Math.floor(Math.random()*cols.length)];
+    p.style.setProperty("--dx",dx+"px");
+    p.style.setProperty("--dy1",dy1+"px");
+    p.style.setProperty("--dx2",(dx*1.14)+"px");
+    p.style.setProperty("--dy2",(dy1+92+Math.random()*46)+"px");
+    p.style.setProperty("--rot",(Math.random()*260-130)+"deg");
+    p.style.setProperty("--rot2",(Math.random()*520-260)+"deg");
+    layer.appendChild(p);setTimeout(()=>p.remove(),780);
+  }
+}
+function shardCountFor(m){
+  // コストと最大体力が高いほど破片が多い(10〜42個)
+  return Math.min(42,10+Math.round((m.cost||0)*3+(m.maxHP||m.hp||1)*1.6));
+}
+/* 倒した側が少し光る。DOM直接付与+cardHtml/battleHtml側の期限管理で
+   差分描画(morph)のclass同期でも消えないようにする */
+function glowKiller(deadOpp){
+  if(fxSkipped())return;
+  const until=Date.now()+760;
+  let id=null;
+  if(fxKiller&&fxKiller.opp===!deadOpp&&fxKiller.id&&findOnField(fxKiller.id,!deadOpp))
+    id=fxKiller.id;
+  if(id!==null){
+    fxGlowIds[id]=until;
+    const el=cardElById(id);if(el)el.classList.add("killerGlow");
+    setTimeout(()=>{delete fxGlowIds[id];
+      const e2=cardElById(id);if(e2)e2.classList.remove("killerGlow");},780);
+  }else{
+    fxGlowLeader={opp:!deadOpp,until:until};
+    const el=document.getElementById(deadOpp?"playerLeader":"enemyLeader");
+    if(el)el.classList.add("killerGlow");
+    setTimeout(()=>{if(fxGlowLeader&&fxGlowLeader.until===until)fxGlowLeader=null;
+      const e2=document.getElementById(deadOpp?"playerLeader":"enemyLeader");
+      if(e2)e2.classList.remove("killerGlow");},780);
+  }
+}
+function spawnComboTag(x,y,count){
+  if(fxSkipped()||count<2)return;
+  const layer=fxLayerEl();if(!layer)return;
+  const d=document.createElement("div");d.className="fxComboTag";
+  d.textContent=count+"撃破！";
+  d.style.left=x+"px";d.style.top=(y-88)+"px";
+  layer.appendChild(d);setTimeout(()=>d.remove(),900);
+}
+function fxHitStop(){
+  if(fxSkipped()||typeof document==="undefined"||!document.body)return;
+  document.body.classList.add("fxHitStop");
+  setTimeout(()=>document.body.classList.remove("fxHitStop"),fxFast()?60:125);
+}
+/* リーダーを倒したときは別格: 画面全体が光って勝利の溜め */
+function spawnVictoryVeil(){
+  if(fxSkipped())return;
+  const layer=fxLayerEl();if(!layer)return;
+  const v=document.createElement("div");v.className="fxVictoryVeil";
+  layer.appendChild(v);setTimeout(()=>v.remove(),1020);
+  const st=document.createElement("div");st.className="fxVictoryStar";
+  st.innerHTML=px("trophy");
+  layer.appendChild(st);setTimeout(()=>st.remove(),1020);
+  const w=window.innerWidth,h=window.innerHeight;
+  for(let i=0;i<5;i++)
+    spawnShards(w*(0.16+0.17*i),h*(0.3+0.11*(i%3)),null,16,false);
+}
+/* カード裏面のドット絵(28x24ピクセルマップ。報酬カードの実寸比率に合わせ、
+   ドットが歪まないようにする)。
+   金の二重枠・市松の地・中央の宝石と翼。レアリティで色が変わり、
+   めくる前から光の色でレアリティが漏れる。 */
+const CARD_BACK_PALETTES={
+  normal:{k:"#191007",d:"#c9a45c",a:"#1c2a52",b:"#24366e",f:"#182650",c:"#7fa8e8",w:"#ffffff"},
+  rare:{k:"#191007",d:"#dfe8ff",a:"#123a52",b:"#1a5a7a",f:"#123f5c",c:"#7fd4ff",w:"#ffffff"},
+  epic:{k:"#191007",d:"#e8c8ff",a:"#341a52",b:"#4a2a72",f:"#3a205e",c:"#cdb4f0",w:"#ffffff"},
+  legend:{k:"#191007",d:"#ffd76a",a:"#4a1408",b:"#7a2410",f:"#5c1a0c",c:"#ffd76a",w:"#ffffff"}
+};
+const CARD_BACK_GEM=[
+".....kk.....","....kcck....","...kcccck...","..kcwwccck..",
+".kcwwccccck.","kcccccccccck",".kcccccccck.","..kcccccck..",
+"...kcccck...","....kcck....",".....kk.....",".....kk....."];
+const cardBackCache={};
+function cardBackArt(rarity){
+  if(cardBackCache[rarity])return cardBackCache[rarity];
+  const pal=CARD_BACK_PALETTES[rarity]||CARD_BACK_PALETTES.normal;
+  const W=28,H=24,grid=[];
+  for(let y=0;y<H;y++){
+    const row=[];
+    for(let x=0;x<W;x++){
+      let ch="b";
+      if(x===0||y===0||x===W-1||y===H-1)ch="k";
+      else if(x===1||y===1||x===W-2||y===H-2)ch="d";
+      else if(x===2||y===2||x===W-3||y===H-3)ch="a";
+      else if(x===3||y===3||x===W-4||y===H-4)ch="k";
+      else if((x+y)%4===0)ch="f";               // 市松の地
+      if((x===4||x===W-5)&&(y===4||y===H-5))ch="c"; // 四隅の宝石
+      row.push(ch);
+    }
+    grid.push(row);
+  }
+  // 上下中央の小さな菱形
+  for(const cy of [5,H-6]){
+    grid[cy][13]="c";grid[cy][14]="c";grid[cy-1][13]="k";grid[cy-1][14]="k";
+    grid[cy+1][13]="k";grid[cy+1][14]="k";
+  }
+  // 中央の宝石と左右の翼(金の横棒)
+  const gy=6;
+  CARD_BACK_GEM.forEach((r,dy)=>{
+    for(let x=0;x<r.length;x++){
+      const ch=r[x];if(ch!==".")grid[gy+dy][8+x]=ch;
+    }
+  });
+  for(const wy of [gy+4,gy+5]){
+    for(let x=4;x<=7;x++)grid[wy][x]="d";
+    for(let x=20;x<=23;x++)grid[wy][x]="d";
+  }
+  let rects="";
+  for(let y=0;y<H;y++){
+    let x=0;
+    while(x<W){
+      const ch=grid[y][x];let x2=x+1;
+      while(x2<W&&grid[y][x2]===ch)x2++;
+      rects+='<rect x="'+x+'" y="'+y+'" width="'+(x2-x)+'" height="1" fill="'+pal[ch]+'"/>';
+      x=x2;
+    }
+  }
+  const html='<svg class="cardBackSvg" viewBox="0 0 28 24" preserveAspectRatio="none" aria-hidden="true">'+rects+"</svg>";
+  cardBackCache[rarity]=html;return html;
+}
+/* ドット絵NEW(17x7ピクセルマップ、金文字+影) */
+const NEW_BADGE_MAP=[
+"X...X.XXXXX.X...X","XX..X.X.....X...X","X.X.X.X.....X...X",
+"X..XX.XXXX..X.X.X","X...X.X.....XX.XX","X...X.X.....X...X",
+"X...X.XXXXX.X...X"];
+function newBadgeHtml(){
+  let rects="";
+  const pass=(dx,dy,fill)=>{
+    NEW_BADGE_MAP.forEach((r,y)=>{
+      let x=0;
+      while(x<r.length){
+        if(r[x]!=="X"){x++;continue;}
+        let x2=x+1;while(x2<r.length&&r[x2]==="X")x2++;
+        rects+='<rect x="'+(x+dx)+'" y="'+(y+dy)+'" width="'+(x2-x)+'" height="1" fill="'+fill+'"/>';
+        x=x2;
+      }
+    });
+  };
+  pass(0.55,0.55,"#7a1408");pass(0,0,"#ffd76a");
+  return '<svg class="newBadgeSvg" viewBox="0 0 17.6 7.6" aria-hidden="true">'+rects+"</svg>";
+}
+/* オーバーレイ内DOM用のドット破片(報酬めくり・解放・50勝)。
+   fxLayerはオーバーレイの下にあるため、こちらはHTMLで出す */
+function burstHtml(count,colors,delayMs,seed,scale){
+  let h='<span class="flipBurst" aria-hidden="true">';
+  let s=seed||12345;
+  const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return (s>>>8)/(1<<23);};
+  for(let i=0;i<count;i++){
+    const ang=rnd()*Math.PI*2,dist=42+rnd()*74;
+    const size=Math.max(3,Math.round((5+Math.floor(rnd()*7))*(scale||1)));
+    h+='<i style="width:'+size+'px;height:'+size+'px;background:'
+      +colors[i%colors.length]
+      +';--dx:'+Math.round(Math.cos(ang)*dist)+'px;--dy:'
+      +Math.round(Math.sin(ang)*dist-26)+'px;--rot:'
+      +Math.round(rnd()*360-180)+'deg;animation-delay:'+delayMs+'ms"></i>';
+  }
+  return h+"</span>";
 }
 async function summonPresentation(card,opp){
   const layer=fxLayerEl();if(!layer)return;
@@ -2290,23 +2691,57 @@ function damageLeader(opp,amount,noFloat){
   refreshConditionals(opp);checkFinished();
 }
 function handleDeaths(){
-  let again=true;
+  let again=true,enemyKills=0,ownKills=0;
   while(again){again=false;
     for(const opp of [false,true]){
       const s=side(opp),dead=[],ghosts=[];
       s.field.forEach((m,i)=>{if(m&&m.hp<=0){dead.push(m);
         if(!(m.ability==="saint"&&!m.revived)){
           const el=cardElById(m.id);
-          if(el)ghosts.push({rect:el.getBoundingClientRect(),name:m.name});
+          ghosts.push({rect:el?el.getBoundingClientRect():null,m:m});
         }
         s.field[i]=null;
         if(!(m.ability==="saint"&&!m.revived))toDiscard(opp,m);
         s.sick.delete(m.id);s.rushOnly.delete(m.id);delete s.attacksUsed[m.id];s.buffed.delete(m.id);}});
-      if(dead.length){again=true;s.deaths+=dead.length;s.deathsThisTurn+=dead.length;SFX.death();
-        for(const g of ghosts)spawnGhost(g.rect,g.name);
+      if(dead.length){again=true;s.deaths+=dead.length;s.deathsThisTurn+=dead.length;
+        /* 倒したときの報酬感(2026-12-20): 敵を倒したらヒットストップ+
+           破片+高く長い音(連続撃破で音程上昇)+倒した側の発光。
+           自分のモンスターが倒されたときは地味に(非対称)。聖者の復活は
+           撃破として数えない。 */
+        const real=ghosts; // 復活する聖者は除かれている
+        if(real.length&&opp){
+          enemyKills+=real.length;fxLastEnemyKillAt=Date.now();
+          const key=fxComboKey(false);
+          if(fxCombo.key!==key)fxCombo={key:key,count:0};
+          fxHitStop();
+          real.forEach((g,gi)=>{
+            fxCombo.count++;
+            const pitch=fxComboPitch(fxCombo.count);
+            setTimeout(()=>playSfx("kill",pitch),gi*70);
+            if(g.rect){
+              spawnGhost(g.rect,g.m.name,"reward");
+              const cx=g.rect.left+g.rect.width/2,cy=g.rect.top+g.rect.height/2;
+              spawnShards(cx,cy,g.m.name,shardCountFor(g.m),false);
+              spawnFlash(cx,cy,"rgba(255,215,106,.95)");
+              if(gi===real.length-1)spawnComboTag(cx,cy,fxCombo.count);
+            }
+          });
+          glowKiller(true);
+        }else if(real.length){
+          ownKills+=real.length;
+          setTimeout(()=>{if(Date.now()-fxLastEnemyKillAt>160)SFX.killPlain();},90);
+          for(const g of real){
+            if(g.rect){
+              spawnGhost(g.rect,g.m.name,"plain");
+              spawnShards(g.rect.left+g.rect.width/2,
+                g.rect.top+g.rect.height/2,g.m.name,7,true);
+            }
+          }
+        }
         for(const m of dead)onDeath(m,opp);}
     }
   }
+  return {enemy:enemyKills,own:ownKills};
 }
 function onDeath(m,opp){
   if(m.ability==="lastToken")summonTokens(opp,1);
@@ -2342,6 +2777,7 @@ function checkFinished(){
       }
     }else if(G.mode==="challenge"&&G.ch){
       G.lastGoldGain=0;
+      const pbBefore=challengePerkBest(); // 節目到達の判定用(更新前の初回最高)
       if(G.won){G.ch.wins++;
         // 通算の最高記録(表示用)。特典の対象ではない
         if(G.ch.wins>G.challengeData.best)G.challengeData.best=G.ch.wins;
@@ -2353,9 +2789,14 @@ function checkFinished(){
         if(rec){rec.wins=G.ch.wins;rec.updated=Date.now();
           if(G.ch.lives<=0)rec.finished=true;}
         // 初回記録の最大値が節目(5の倍数以外の勝数)に到達したら解放チケット付与
+        const perk=CHALLENGE_PERKS.find(x=>x.wins===G.ch.wins);
+        if(G.won&&perk&&G.ch.wins>pbBefore)
+          G.ch.perkFx={wins:perk.wins,label:perk.label,kind:perk.kind};
         const granted=syncUnlockTickets();
-        if(granted>0)
+        if(granted>0){
           G.ch.ticketMsg="解放チケット +"+granted+"枚（所持"+unlockTickets()+"枚）";
+          G.ch.ticketFx={granted:granted,total:unlockTickets()};
+        }
       }
       saveChallengeData();
     }else if(G.won){
@@ -2364,13 +2805,25 @@ function checkFinished(){
       G.gold+=G.lastGoldGain;
       if(G.battle>=9)unlockChallenge(); // ラスボス撃破でチャレンジ解放+クリアデッキ保存
     }else G.lastGoldGain=0;
-    const delay=(G.mode==="challenge"&&G.ch)
-      ?(G.ch.skip?250:G.ch.speed==="fast"?600:1300):1100;
+    /* リーダーを倒したときは別格: 画面全体が光って勝利の溜めがあってから
+       結果画面へ。自分のリーダーが倒れたときは地味に短く(非対称)。
+       自動バトルのスキップ時は省略、高速時は短縮。 */
+    if(G.won){SFX.leaderKill();spawnVictoryVeil();glowKiller(true);}
+    else if(!fxSkipped()){
+      const el=document.getElementById("playerLeader");
+      if(el){const c=elCenter(el);spawnShards(c.x,c.y,null,8,true);}
+    }
+    const delay=G.won
+      ?(fxSkipped()?250:fxFast()?850:1750)
+      :(fxSkipped()?250:fxFast()?600:1000);
     setTimeout(()=>{if(G.phase!=="finished")return;
       if(G.won)SFX.win();else SFX.lose();
+      if(G.ch&&G.ch.ticketFx)setTimeout(()=>SFX.ticket(),380);
+      if(G.ch&&G.ch.perkFx){const pw=G.ch.perkFx.wins;
+        setTimeout(()=>{if(pw>=50)SFX.milestone50();else SFX.unlockNew();},380);}
       if(G.mode==="challenge"||G.mode==="manual"){G.screen="over";}
       else if(G.won&&G.battle>=9){clearSave();G.screen="over";}
-      else if(G.won){G.rewardChoices=makeRewardChoices();G.screen="reward";}
+      else if(G.won){G.rewardChoices=makeRewardChoices();G.screen="reward";startRewardFx(false);}
       else G.screen="over";
       cleanupTransientFx();
       render();
@@ -2617,6 +3070,7 @@ function onSummon(m,opp){
 }
 // 登場時ダメージ(対象モンスター)。聖盾は防ぐ
 function dealPingDamage(opp,index,amount,srcName){
+  fxKiller={opp:opp,id:null};
   const t=side(!opp).field[index];if(!t)return;
   const hadShield=t.shield,name=t.name;
   applyDamage(!opp,index,amount);
@@ -2626,12 +3080,14 @@ function dealPingDamage(opp,index,amount,srcName){
 }
 // 破壊(ダメージではないので聖盾も貫通。死亡時効果は発動する)
 function destroyMonsterAt(opp,index,srcName){
+  fxKiller={opp:opp,id:null};
   const t=side(!opp).field[index];if(!t)return;
   t.hp=0;SFX.hit();handleDeaths();
   G.message=srcName+"！"+t.name+"を破壊した";
 }
 // 全体ダメージパスペル(炎の雨/大火炎)
 function resolveAoeSpell(opp,spell,amount){
+  fxKiller={opp:opp,id:null};
   const foes=side(!opp).field;let hit=0;
   foes.forEach((x,i)=>{if(x){hit++;applyDamage(!opp,i,amount);
     addFloat((!opp?"e":"p")+i,"-"+amount);}});
@@ -3074,8 +3530,10 @@ function unlockCard(name){
   G.challengeData.unlockedCards.push(name);
   saveChallengeData();
   G.ticketShopMsg=name+" 解放！　残り"+unlockTickets()+"枚";
-  SFX.win();render();
+  G.justUnlocked={name:name,at:Date.now()};
+  SFX.unlockNew();render();
 }
+function clearJustUnlocked(){G.justUnlocked=null;SFX.button();render();}
 function unlockShopHtml(){
   // ショップ内のカード解放コーナー(数字とボタンだけ)
   const locked=lockedCardNames();
@@ -3113,17 +3571,18 @@ function challengeNextRewardHtml(){
   if(perks.unlocked.length)
     h+='<span class="chip">'+px("gift")+" "+challengePerkSummary(perks)+"</span>";
   h+="</div>";
-  // 次の1つは、特典(5の倍数)と解放チケット(それ以外の節目)の近い方
+  // 次の1つは、特典(5の倍数)と解放チケット(それ以外の節目)の近い方。
+  // 「次の節目まであと◯勝」は大きく目立たせる(2026-12-20)。
   const nextTicket=nextUnlockTicketReward(pb);
   if(nextTicket&&(!perks.next||nextTicket.wins<perks.next.wins))
-    h+='<div class="nextReward">'+px("gift")+' 次：'+nextTicket.wins+"勝で "
+    h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：'+nextTicket.wins+"勝で "
       +px("ticketGold")+"解放チケット"+nextTicket.tickets+"枚"
       +'　<span class="remain">あと'+nextTicket.remain+"勝</span></div>";
   else if(perks.next)
-    h+='<div class="nextReward">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
+    h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
       +'　<span class="remain">あと'+perks.next.remain+"勝</span></div>";
   else
-    h+='<div class="nextReward">'+px("party")+' 報酬コンプリート</div>';
+    h+='<div class="nextReward nextRewardBig">'+px("party","pxMid")+' 報酬コンプリート</div>';
   return h;
 }
 function startRun(){
@@ -3498,6 +3957,7 @@ async function performAttack(opp,attackerId,target){
   const s=side(opp),f=findOnField(attackerId,opp);
   if(!f)return;
   const attacker=f.m;
+  fxKiller={opp:opp,id:attackerId};
   s.attacksUsed[attackerId]=(s.attacksUsed[attackerId]||0)+1;
   G.animating=true;
   let defId=null,defName=opp?"あなた":"相手リーダー";
@@ -3550,7 +4010,8 @@ async function performAttack(opp,attackerId,target){
       }
     }
   }
-  handleDeaths();
+  const kills=handleDeaths();
+  if(kills.enemy>0)await sleep(125); // ヒットストップの溜め(高速/スキップではsleep側で短縮)
   G.anim=null;G.animating=false;
   checkFinished();
   if(!opp&&G.phase==="player"&&!G.queue.length&&!G.pending)
@@ -4059,19 +4520,62 @@ function makeRewardChoices(){
   }
   return choices;
 }
+/* 勝利報酬の開封感(2026-12-20): ゴールドがカウントアップし、報酬カードは
+   裏向きで出て1枚ずつめくれる。レアリティが高いほどめくる前に光が漏れ、
+   レジェンドは特別な音と光。全体1秒以内で、タップで即スキップ/選択できる。 */
+let rewardFxSeq=0;
+function startRewardFx(flipOnly){
+  const fx={id:++rewardFxSeq,done:false,timers:[],
+    goldFrom:flipOnly?G.gold:Math.max(0,G.gold-G.lastGoldGain),goldTo:G.gold};
+  G.rewardFx=fx;
+  G.rewardChoices.forEach((t,i)=>{
+    const r=rarityOfName(t.name);
+    fx.timers.push(setTimeout(()=>{
+      if(G.rewardFx===fx&&!fx.done)
+        SFX[r==="legend"?"flipLegend":r==="epic"?"flipEpic":
+            r==="rare"?"flipRare":"flipNormal"]();
+    },120+i*170+170));
+  });
+  if(!flipOnly&&fx.goldTo>fx.goldFrom){
+    SFX.coin();
+    const t0=performance.now();let lastTick=0;
+    const step=now=>{
+      if(G.rewardFx!==fx||fx.done)return;
+      const pr=Math.min(1,(now-t0)/750);
+      const el=document.getElementById("rewardGoldNum");
+      if(el)el.textContent=fx.goldFrom+Math.floor((fx.goldTo-fx.goldFrom)*pr);
+      if(now-lastTick>150&&pr<1){lastTick=now;playSfx("coinTick",1+pr*0.5);}
+      if(pr<1)requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  fx.timers.push(setTimeout(()=>{if(G.rewardFx===fx)fx.done=true;},1050));
+}
+function finishRewardFx(ev){
+  const fx=G.rewardFx;if(!fx||fx.done)return;
+  if(ev&&ev.target&&ev.target.closest&&ev.target.closest("button"))return;
+  fx.done=true;fx.timers.forEach(clearTimeout);
+  const el=document.getElementById("rewardGoldNum");
+  if(el)el.textContent=fx.goldTo;
+  render();
+}
+function clearRewardFx(){
+  if(G.rewardFx){G.rewardFx.done=true;G.rewardFx.timers.forEach(clearTimeout);}
+}
 function pickReward(i){
+  clearRewardFx(); // めくり中でもタップで即選択できる
   const t=G.rewardChoices[i];if(!t)return;
   G.myDeck.push(cloneTmpl(t)); // 入れ替えではなく追加。デッキが1枚増える
   SFX.reward();
   proceedToNextBattle();
 }
-function skipReward(){SFX.button();proceedToNextBattle();}
+function skipReward(){clearRewardFx();SFX.button();proceedToNextBattle();}
 function rerollReward(){
   // カード報酬リロール券: 提示カードを全部引き直す
   if(G.screen!=="reward"||G.rewardTickets<=0)return;
   G.rewardTickets--;
   G.rewardChoices=makeRewardChoices();
-  SFX.shuffle();render();
+  SFX.shuffle();startRewardFx(true);render();
 }
 // ショップはエリート戦の勝利後(報酬の後)に毎回: 第2・5・8戦の後、
 // つまり次がボス戦(第3・6・9戦)のとき。全3回。
@@ -4353,6 +4857,7 @@ function startChallengeBattle(){
   if(!ch)return;
   if(ch.autoNextTimer){clearTimeout(ch.autoNextTimer);ch.autoNextTimer=null;}
   ch.battles++;ch.skip=false;ch.paused=false;ch.ticketMsg="";
+  ch.ticketFx=null;ch.perkFx=null;
   cleanupTransientFx();
   G.screen="battle";G.phase="auto";G.animating=true;G.pending=null;G.mulliganSel=[];
   G.selected=null;G.queue=[];G.processingQueue=false;
@@ -5114,6 +5619,7 @@ function cardHtml(m,opts){
     if(G.anim&&G.anim.phase==="aim"&&G.anim.defId===m.id)cls+=" aimTarget";
     if(G.anim&&G.anim.defId===m.id&&G.anim.phase==="hit")cls+=" shaking";
     if(G.summonedId===m.id)cls+=" summoned";
+    if(fxGlowIds[m.id]&&fxGlowIds[m.id]>Date.now())cls+=" killerGlow";
     if(!opp&&G.phase==="player"&&canAttackNow(m,false,false))cls+=" canAttack";
     if(G.selected===m.id)cls+=" selected";
     if(queuedCount(m.id)>0)cls+=" queued";
@@ -5124,6 +5630,7 @@ function cardHtml(m,opts){
         :firstEmpty(false)>=0);
     cls+=playable?" playable":" unplayable";
   }
+  if(opts.cls)cls+=" "+opts.cls;
   if(m.guard)cls+=" guard";
   if(opts.targetable)cls+=" targetable";
   let badges="";
@@ -5143,7 +5650,8 @@ function cardHtml(m,opts){
     actionDisabled:opts.actionDisabled,tap:opts.tap,
     note:opts.note,noteFn:opts.noteFn});
   const fieldAttr=opts.fieldPos?' data-field="'+opts.fieldPos+'"':"";
-  return '<div class="'+cls+'" data-mid="'+m.id+'"'+fieldAttr
+  return '<div class="'+cls+'"'+(opts.style?' style="'+opts.style+'"':"")
+    +' data-mid="'+m.id+'"'+fieldAttr
     +' onclick="showCardDetail(\''+token+'\')" title="'+esc(m.name)+'">'
     +'<div class="cost">'+cost+"</div>"
     +(badges?'<div class="badges">'+badges+"</div>":"")+stateBadge+guardBadge+deathBadge
@@ -5304,10 +5812,12 @@ function battleHtml(){
     +"・"+px("hand")+G.e.hand.length+"</div></div>"
     +'<div class="leaderStack">'
     +'<div id="enemyLeader" class="leader'+(leaderTargetable?" targetable":"")
+    +((fxGlowLeader&&fxGlowLeader.opp&&fxGlowLeader.until>Date.now())?" killerGlow":"")
     +'" onclick="clickEnemyLeader()"><span>'+px("oni")+" "+enemyName()+'</span><span class="hp">'+px("heart")+Math.max(0,G.e.leaderHP)+"</span>"
     +floatsHtml("el")+"</div>"
     +'<div class="leaderVs">'+px("sword")+' VS '+px("sword")+'</div>'
-    +'<div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"") +'"><span>'+px("person")+" "+(isVs?esc(G.ch.deckName):isCh?"あなた(AI操作)":"あなた")+'</span><span class="hp">'+px("heart")+Math.max(0,G.p.leaderHP)+"</span>"
+    +'<div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"")
+    +((fxGlowLeader&&!fxGlowLeader.opp&&fxGlowLeader.until>Date.now())?" killerGlow":"") +'"><span>'+px("person")+" "+(isVs?esc(G.ch.deckName):isCh?"あなた(AI操作)":"あなた")+'</span><span class="hp">'+px("heart")+Math.max(0,G.p.leaderHP)+"</span>"
     +floatsHtml("pl")+"</div>"
     +"</div>"
     +'<div class="centerSide right">'+ppBoxHtml(false)
@@ -5352,7 +5862,17 @@ function startHtml(){
       :'<div style="margin-top:14px"><button class="sub" disabled>'+px("lock")+' チャレンジ</button></div>')
     // デッキコード対戦だけは最初から開いている(友達がURLを開いてすぐ対戦できる入口)
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">'+px("swords")+' デッキコード対戦</button></div>'
-    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#b8860b" onclick="openTicketShop()">'+px("cart")+' ショップ '+px("ticketGold")+unlockTickets()+'枚</button></div>'
+    +'<div style="margin-top:14px"><button'
+    +((unlockTickets()>=UNLOCK_TICKET_COST&&lockedCardNames().length)
+      ?' class="unlockReadyBtn"':"")
+    +' style="font-size:18px;padding:14px 36px;background:#b8860b" onclick="openTicketShop()">'
+    +((unlockTickets()>=UNLOCK_TICKET_COST&&lockedCardNames().length)
+      ?'<span class="unlockSpark s1">'+px("sparkle")+'</span>'
+       +'<span class="unlockSpark s2">'+px("star")+"</span>":"")
+    +px("cart")+' ショップ '+px("ticketGold")+unlockTickets()+'枚'
+    +((unlockTickets()>=UNLOCK_TICKET_COST&&lockedCardNames().length)
+      ?'<span class="unlockBadge">'+px("unlock")+' 解放できる</span>':"")
+    +'</button></div>'
     +'<div style="margin-top:14px">'+deckButtonHtml()
     +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
     +"</div></div>";
@@ -5413,14 +5933,26 @@ function versusScreenHtml(){
 function openTicketShop(){
   SFX.button();
   stopChallenge();
-  G.mode="run";G.ch=null;G.ticketShopMsg="";
+  G.mode="run";G.ch=null;G.ticketShopMsg="";G.justUnlocked=null;
   G.screen="ticketshop";G.phase="ticketshop";
   render();
 }
 function ticketShopHtml(){
   let h='<div class="overlay"><div class="panel shopPanel"><h1>'+px("cart","pxMid")+' ショップ</h1>'
-    +(G.ticketShopMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.ticketShopMsg)+"</p>":"")
-    +unlockShopHtml()
+    +(G.ticketShopMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.ticketShopMsg)+"</p>":"");
+  if(G.justUnlocked){
+    const t=poolByName(G.justUnlocked.name);
+    const m=makeCard(cloneTmpl(t));m.id=-999;
+    h+='<div class="unlockNewPanel" data-mid="unlock-'+G.justUnlocked.at+'">'+newBadgeHtml()
+      +'<div class="unlockNewCard">'
+      +cardHtml(m,{preview:true})
+      +burstHtml(16,["#ffd76a","#d99a1f","#e84a5f","#ffffff"],80,999,0.72)
+      +"</div>"
+      +'<div class="unlockNewName">'+px("unlock")+" "+esc(t.name)+" 解放！</div>"
+      +'<div style="margin-top:10px"><button class="sub" onclick="clearJustUnlocked()">'
+      +px("check")+" OK</button></div></div>";
+  }
+  h+=unlockShopHtml()
     +'<div style="margin-top:16px"><button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button>'
     +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
     +"</div></div>";
@@ -5553,18 +6085,41 @@ function mulliganHtml(){
 }
 function rewardHtml(){
   const next=G.battle+1;
-  let h='<div class="overlay"><div class="panel"><h1>'+px("party","pxMid")+' 第'+G.battle+"戦 勝利！</h1>"
+  const fx=G.rewardFx,flipping=fx&&!fx.done;
+  let h='<div class="overlay" onclick="finishRewardFx(event)"><div class="panel"><h1>'+px("party","pxMid")+' 第'+G.battle+"戦 勝利！</h1>"
     +'<div class="statChips"><span class="chip">'+px("gold")+' +'+G.lastGoldGain+'G</span>'
-    +'<span class="chip">'+goldHtml()+'</span>'
+    +(fx
+      ?'<span class="chip goldCountChip"><span class="goldBox">'+px("gold")
+        +' <span id="rewardGoldNum">'+(fx.done?fx.goldTo:fx.goldFrom)+"</span>G</span></span>"
+      :'<span class="chip">'+goldHtml()+'</span>')
     +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'→'+(G.myDeck.length+1)+'枚</span>'
     +(shopBeforeBattle(next)?'<span class="chip">'+px("cart")+' 次はショップ</span>':"")
     +"</div>"
     +'<div class="rewardCards">';
   G.rewardChoices.forEach((t,i)=>{
     const m=makeCard(cloneTmpl(t));m.id=-(i+1);
-    h+='<div class="rewardSlot">'
-      +cardHtml(m,{preview:true,actionLabel:"このカードを選ぶ",action:()=>pickReward(i)})
-      +'<button class="priceBtn" onclick="pickReward('+i+')">選ぶ</button></div>';
+    const r=rarityOfName(t.name);
+    const flipDelay=120+i*170;
+    h+='<div class="rewardSlot"><div class="rewardFlip" data-mid="rflip-'
+      +(fx?fx.id:"none")+"-"+i+'">'
+      +cardHtml(m,{preview:true,actionLabel:"このカードを選ぶ",action:()=>pickReward(i),
+        cls:flipping?"rewardReveal":"",
+        style:flipping?"animation-delay:"+(flipDelay+170)+"ms":""});
+    if(flipping){
+      const sparks=r==="legend"?4:r==="epic"?3:r==="rare"?2:0;
+      h+='<div class="cardBack leak-'+r+'" style="animation-delay:'+flipDelay+'ms">'
+        +cardBackArt(r);
+      for(let si=0;si<sparks;si++)
+        h+='<span class="leakSpark s'+(si+1)+'" style="animation-delay:'
+          +Math.max(0,flipDelay-240+si*70)+'ms">'+px("sparkle")+"</span>";
+      h+="</div>"
+        +burstHtml(r==="legend"?18:r==="epic"?12:r==="rare"?8:5,
+          r==="legend"?["#ffd76a","#fff3b0","#e84a5f","#ffffff"]:
+          r==="epic"?["#cdb4f0","#9a5fc0","#ffffff"]:
+          r==="rare"?["#7fd4ff","#dfe8ff","#ffffff"]:["#fff3d6","#ffd76a"],
+          flipDelay+170,777+i*131);
+    }
+    h+='</div><button class="priceBtn" onclick="pickReward('+i+')">選ぶ</button></div>';
   });
   h+='</div><div class="choiceRow">'+deckButtonHtml()
     +'<button class="sub" onclick="rerollReward()"'
@@ -5684,7 +6239,10 @@ function shopHtml(){
   sh.cards.forEach((c,i)=>{
     const m=makeCard(cloneTmpl(c.tmpl));m.id=-(200+i);
     const price=shopPrice(c);
-    h+='<div class="shopSlot'+(c.sold?" sold":"")+'">'
+    h+='<div class="shopSlot'+(c.sold?" sold":c.sale?" saleSlot":"")+'">'
+      +((c.sale&&!c.sold)
+        ?'<span class="saleSpark s1">'+px("sparkle")+'</span>'
+         +'<span class="saleSpark s2">'+px("star")+"</span>":"")
       +cardHtml(m,{preview:true,actionLabel:c.sold?"売り切れ":price+"Gで買う",
         action:()=>buyShopCard(i),actionDisabled:c.sold||G.gold<price})
       +(c.sold?'<button class="sub" disabled>売り切れ</button>'
@@ -5799,7 +6357,29 @@ function overHtml(){
       +(dead?"":'<span class="chip">'+px("oni")+px("heart")+(20+ch.battles)+"</span>")
       +"</div>"
       +challengeNextRewardHtml()
-      +(ch.ticketMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(ch.ticketMsg)+"</p>":"")
+      +(ch.perkFx
+        ?'<div class="perkFxBanner'+(ch.perkFx.wins>=50?" perk50":"")
+          +'" data-mid="perk-'+ch.perkFx.wins+'">'
+          +(ch.perkFx.wins>=50?px("trophy","pxMid"):px("gift","pxMid"))
+          +" "+ch.perkFx.wins+"勝報酬！ "+esc(ch.perkFx.label)
+          +(ch.perkFx.wins>=50
+            ?burstHtml(20,["#ffd76a","#fff3b0","#e84a5f","#ffffff"],60,4242):"")
+          +"</div>":"")
+      +(ch.ticketFx
+        ?'<div class="ticketFxBanner" data-mid="ticket-'+ch.wins+"-"+ch.ticketFx.total+'">'
+          +Array.from({length:Math.min(5,ch.ticketFx.granted)},(_,ti)=>
+            '<span class="flyTicket" style="animation-delay:'+(ti*130)+'ms">'
+            +px("ticketGold")+"</span>").join("")
+          +px("ticketGold","pxMid")+" 解放チケット +"+ch.ticketFx.granted
+          +"枚（所持"+ch.ticketFx.total+"枚）"
+          +'<span class="ticketHint">'
+          +(!lockedCardNames().length?px("party")+" 全カード解放済み"
+            :ch.ticketFx.total>=UNLOCK_TICKET_COST
+              ?px("unlock")+" 解放できる！ タイトルのショップへ"
+              :px("unlock")+" あと"+(UNLOCK_TICKET_COST-ch.ticketFx.total)
+                +"枚で解放できる")
+          +"</span></div>"
+        :(ch.ticketMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(ch.ticketMsg)+"</p>":""))
       +'<div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
       +(dead
         ?'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="challengeRetry()">'+px("repeat")+' もう一度</button>'
@@ -6033,7 +6613,7 @@ function render(){
   if(typeof refreshHandDragVisuals==="function")refreshHandDragVisuals();
 }
 function toggleMute(){muted=!muted;saveSettings();if(!muted)SFX.button();render();}
-function backToStart(){SFX.button();stopChallenge();G.mode="run";G.ch=null;cleanupTransientFx();G.screen="start";G.phase="player";G.queue=[];G.selected=null;G.pending=null;render();}
+function backToStart(){SFX.button();stopChallenge();G.mode="run";G.ch=null;G.justUnlocked=null;clearRewardFx();cleanupTransientFx();G.screen="start";G.phase="player";G.queue=[];G.selected=null;G.pending=null;render();}
 
 /* ================= 攻撃矢印と対象発光 =================
    攻撃者を「選んでいる」間は経路を問わず常に半透明矢印を出す:
