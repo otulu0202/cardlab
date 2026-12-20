@@ -208,6 +208,14 @@
   .card.aimTarget{box-shadow:0 0 0 4px #e53935,0 0 22px rgba(229,57,53,.85);transform:scale(1.08);z-index:6}
   .leader.aimTarget{box-shadow:0 0 0 4px #e53935,0 0 22px rgba(229,57,53,.85)}
   .hint{font-size:12.5px;color:#99a;text-align:center;margin-top:4px;line-height:1.55}
+  .nameInput{font-family:inherit;font-size:17px;padding:11px 14px;border-radius:10px;border:2px solid #5566aa;background:#121a38;color:#eef;width:min(340px,90%)}
+  .challengeDeckRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(255,255,255,.06);border:1px solid #5566aa;border-radius:14px;padding:12px 14px;margin:10px 0;text-align:left}
+  .challengeDeckRow .cdName{font-size:18px;font-weight:bold;margin-right:auto}
+  .challengeDeckRow .cdMeta{font-size:13px;color:#bbc;width:100%}
+  .challengeBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .challengeBar button{padding:11px 16px;font-size:15px}
+  .challengeBar button.sel{background:#e65100;outline:3px solid #ffd76a}
+  .livesBox{font-size:17px;font-weight:bold;color:#ff8a8a;background:rgba(90,0,0,.4);border:1px solid #a55;border-radius:12px;padding:5px 14px}
   details.hint summary{cursor:pointer;color:#aab}
 
   /* スマホ幅（iPhone等 〜430px想定）: 横スクロールなしでタップ操作 */
@@ -366,7 +374,7 @@ const STARTER=[
 ["炎の竜","🐉",5,4,4],["闇の騎士","🌑",5,4,4],["光の僧侶","✨",5,3,5],
 ["巨人","🦣",5,4,5],["古いゴーレム","🗿",5,3,6],["古龍","🐲",5,5,4]
 ];
-// 敵の初期デッキ専用(試行7枚循環): 同コストのバニラ2枚と入れ替える
+// 敵の初期デッキ専用: 石ゴーレム/聖騎士と入れ替える
 const ENEMY_SWAP_TEMPLATES={
   "守護ゴーレム":{name:"守護ゴーレム",emoji:"🗿",cost:3,attack:1,hp:4,ability:"guard",text:"守護",isSpell:false},
   "掃討の騎士":{name:"掃討の騎士",emoji:"⚔️",cost:4,attack:2,hp:2,ability:"sweepKnight",text:"登場時、敵全体に1ダメージ",isSpell:false}
@@ -381,27 +389,25 @@ function enemySwapTemplates(deck){
   }
   return out;
 }
-const DECK_NAMES=["初期","展開号令","聖盾騎士","手札強化","疾走バースト"];
-const SKILLS=[
- {name:"号令",cost:2,desc:"2PP：味方全体+1攻撃(そのターン)"},
- {name:"突撃命令",cost:2,desc:"2PP：味方1体に突進"},
- {name:"狙撃",cost:1,desc:"1PP：1ダメージ(2ターンに1回)"},
- {name:"補給",cost:2,desc:"2PP：2ドロー"}
-];
-// 進行: 15戦=5戦x3幕。各幕は雑魚系3戦 -> エリート(4戦目) -> ボス(5戦目)。
-// 幕が進むと雑魚系は雑魚・強に寄り、エリートはエリート・強になる。
-const TIERS=[1,1,2,3,5, 2,2,2,4,5, 2,2,2,4,5];
-const TIER_NAMES={1:"雑魚",2:"雑魚・強",3:"エリート",4:"エリート・強",5:"ボス"};
-const TIER_REPLACE={1:0,2:1,3:2,4:4,5:0};
+// リーダースキルは自分も敵も「号令」に固定
+const SKILLS=[{name:"号令",cost:2,desc:"2PP：味方全体+1攻撃(そのターン)"}];
+// 進行: 9戦=3戦x3セット。各セットは雑魚 -> エリート -> ボス。
+// セットが進むと雑魚/エリートのAI段階と置換枚数が上がる。
+const TIERS=[1,3,5, 2,4,5, 2,4,5]; // AIの賢さ段階(5=ボス級)
+const BATTLE_NAMES=["雑魚","エリート","ボス","雑魚・強","エリート・強","ボス","雑魚・強＋","エリート・強＋","ラスボス"];
+// 敵デッキ(自分のデッキの写し+敵初期入れ替え)から展開号令カードに置換する枚数
+const BATTLE_REPLACE={1:0,2:2,4:1,5:3,7:2,8:4};
+// ボスのリーダー体力: 第3戦は完成形を少し弱めた形+20、第6戦は完成形+22、第9戦は固定20枚+24
+const BOSS_HP={3:20,6:22,9:24};
 /* ================= レアリティ・ゴールド・永続アイテム =================
    プール50枚は4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
    手札強化13=12+虫の知らせ / 疾走バースト12)。連携連撃型は削除済み。
    系統内は ノーマル5・レア4・エピック2・レジェンド1。追加2枚はレア。
    カードは原則5コスト以下(水晶の獅子のみ6コスト)。旧6コスト以上はエンハンス(7〜10)で強化版になる。
-   出現プールはリーダースキルで決まる(SKILL_ARCH)。 */
+   出現プール(報酬・ショップ・変化・敵置換・ボス完成形)は展開号令のみ。
+   他系統のカードデータは旧セーブのデッキ互換のために残してある。 */
 const ARCH_NAMES=["展開号令","聖盾騎士","手札強化","疾走バースト"];
-const SKILL_ARCH=[0,3,1,2]; // 号令→展開 / 突撃命令→疾走 / 狙撃→聖盾 / 補給→手札
-function playerArch(){return SKILL_ARCH[G.playerSkill];}
+function playerArch(){return 0;} // 展開号令に固定
 const RARITIES={
   normal:{label:"ノーマル",shopRate:0.55,price:[45,65]},
   rare:{label:"レア",shopRate:0.28,price:[75,105]},
@@ -434,7 +440,11 @@ function randomPoolCard(rarity,excludeNames,arch){
   const src=rows.length?rows:POOL.filter(r=>rarityOfName(r[0])===rarity&&inArch(r));
   return tmplFromRow(src[Math.floor(Math.random()*src.length)]);
 }
-const GOLD_BY_TIER={1:[20,40],2:[30,50],3:[40,60],4:[60,80],5:[90,110]};
+// 勝利ゴールド(戦闘ごと)。ショップは第2・5・8戦の勝利後(報酬の後)の3回。
+// 累計の目安: 1回目ショップ前90〜110G / 2回目までに+185〜225G / 3回目までに+225〜275G。
+// 永続アイテム価格(85〜95 / 175〜195 / 230〜250G)は「貯めれば買えるが、
+// カードを1枚買うとだいたい買えなくなる」水準に合わせてある。
+const GOLD_BY_BATTLE={1:[35,45],2:[55,65],3:[75,90],4:[45,55],5:[65,80],6:[90,110],7:[55,70],8:[80,95],9:[90,110]};
 function randInt(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1));}
 const ITEMS=[
  {id:"flag",emoji:"🚩",name:"軍旗",desc:"ショップに提示されるカードが1枚増える(7枚)"},
@@ -450,22 +460,24 @@ function hasItem(id){return G.items.includes(id);}
 function tmplFromRow(r){return{name:r[0],emoji:r[1],cost:r[2],attack:r[3],hp:r[4],ability:r[5]||"",text:r[6]||"",isSpell:!!r[7],enhanceCost:r[8]||0,enhanceAtk:r[9]||0,enhanceHp:r[10]||0,enhanceText:r[11]||""};}
 function poolByName(n){const r=POOL.find(x=>x[0]===n);return tmplFromRow(r);}
 function vanilla(c,a,h){return{name:"バニラ",emoji:"🐾",cost:c,attack:a,hp:h,ability:"",text:"",isSpell:false};}
-function deckTemplates(choice){
-  if(choice===0)return STARTER.map(r=>tmplFromRow(r));
+function completedDeckTemplates(){
+  // ボス完成形(展開号令)の20枚リスト。7枚循環用にカーブ抜粋して使う
   const d=[vanilla(1,1,2),vanilla(1,1,2)];
   const add=(n,k)=>{for(let i=0;i<(k||1);i++)d.push(poolByName(n));};
-  if(choice===1){add("集う兵士",2);add("御者の娘",2);add("旗手",2);add("妖精の案内人",2);add("妖精使い");add("戦場のトーテム");add("三人組の義勇兵",2);add("軍曹",2);add("総進軍",2);add("不死の軍団長");add("女王の号令");}
-  else if(choice===2){add("祈りの鐘",2);d.push(vanilla(2,2,2),vanilla(2,2,2));add("聖盾の騎士",2);add("盾授けの僧侶",2);add("凍結の魔女",2);add("復讐の騎士",2);add("盾の守護者");add("聖盾の巨人");add("氷の女王の使者");add("血の聖騎士");add("聖域の守り手");add("復讐の聖女王");}
-  else if(choice===3){add("密輸人の走り",2);d.push(vanilla(2,2,2),vanilla(2,2,2));add("仕立屋",2);add("温める卵",2);add("捨て札の悪魔");add("虫の知らせ");add("鍛冶の親方",2);add("継承の剣士");add("選択のドルイド");add("輝石の技師");add("スペルブーストの魔女");add("大鍛冶場の主");add("万物の鍛冶神");}
-  else{d.push(vanilla(2,2,2),vanilla(2,2,2),vanilla(2,2,2),vanilla(2,2,2));add("疾風の狼",3);d.push(vanilla(3,3,2),vanilla(3,3,2));add("突撃兵");add("狙撃手");add("前借りの魔術師");add("覚醒の雛竜");add("疾走の騎兵");add("復讐の疾走者");add("全体疾走の指揮官");add("覚醒の古龍");add("終焉の疾走竜");}
+  add("集う兵士",2);add("御者の娘",2);add("旗手",2);add("妖精の案内人",2);add("妖精使い");
+  add("戦場のトーテム");add("三人組の義勇兵",2);add("軍曹",2);add("総進軍",2);
+  add("不死の軍団長");add("女王の号令");
   return d;
 }
-/* ================= ルールモード =================
-   normal: 寝坊コンセプト・20枚。 trial: 寝坊なし・7枚循環(捨て札シャッフル)。
-   G.ruleMode は下のG定義より前に参照されないよう、関数経由でのみ使う。 */
-function isTrial(){return G.ruleMode==="trial";}
-function deckSize(){return isTrial()?7:20;}
-function trialPick7(templates){
+/* ================= デッキ =================
+   初期デッキは7枚で確定。デッキがなくなったら捨て札をシャッフルして
+   戻す循環ルール(報酬・購入で枚数は増えていく)。 */
+function starterDeckTemplates(){
+  // ちびモンスター1/2、若き騎士2/2、影の狼2/2、石ゴーレム2/3、
+  // 炎の魔女3/2、聖騎士3/4、炎の竜4/4
+  return [0,3,4,7,9,11,14].map(i=>tmplFromRow(STARTER[i]));
+}
+function pickCurve7(templates){
   // 低〜中コスト中心のカーブ 1,2,2,3,3,4,5 に最も近い7枚を抜粋
   const targets=[1,2,2,3,3,4,5];
   const rest=templates.map((t,i)=>({t,i}));
@@ -478,20 +490,19 @@ function trialPick7(templates){
   }
   return picked;
 }
-function baseDeckTemplates(choice){
-  const full=deckTemplates(choice);
-  if(!isTrial())return full;
-  if(choice===0){
-    // 初期デッキのバニラから: 1コスト1/2、2コスト2/2×2、3コスト2/3・3/2、4コスト3/4、5コスト4/4
-    return [0,3,4,7,9,11,14].map(i=>tmplFromRow(STARTER[i]));
-  }
-  return trialPick7(full);
+function enemyStarterDeckTemplates(){
+  // 敵の初期デッキ: 石ゴーレム→守護ゴーレム、聖騎士→掃討の騎士
+  return enemySwapTemplates(starterDeckTemplates());
 }
-function enemyBaseDeckTemplates(choice){
-  const deck=baseDeckTemplates(choice);
-  // 敵の初期デッキ(試行7枚)は守護ゴーレム/掃討の騎士に入れ替える
-  if(isTrial()&&choice===0)return enemySwapTemplates(deck);
-  return deck;
+// ラスボス(第9戦)の固定20枚デッキ
+function finalBossDeckTemplates(){
+  const list=[["妖精の案内人",2],["妖精使い",1],["集う兵士",2],["御者の娘",2],
+    ["守護ゴーレム",2],["戦場のトーテム",1],["掃討の騎士",3],["三人組の義勇兵",1],
+    ["死体集め",2],["総進軍",1],["不死の軍団長",1],["女王の号令",1],["水晶の獅子",1]];
+  const d=[];
+  for(const [n,k] of list)for(let i=0;i<k;i++)
+    d.push(ENEMY_SWAP_TEMPLATES[n]?cloneTmpl(ENEMY_SWAP_TEMPLATES[n]):poolByName(n));
+  return d;
 }
 /* ================= 効果音(WebAudio合成) ================= */
 let audioCtx=null,muted=false;
@@ -557,7 +568,8 @@ function sfxBuffer(c,name){
   sfxBuffers[name]=buf;return buf;
 }
 function playSfx(name){
-  if(muted)return;const c=ac();if(!c)return;
+  if(muted)return;
+  if(typeof G!=="undefined"&&G.mode==="challenge"&&G.ch&&G.ch.skip)return;const c=ac();if(!c)return;
   const buf=sfxBuffer(c,name);if(!buf)return;
   const src=c.createBufferSource();src.buffer=buf;
   const g=c.createGain();g.gain.value=0.85;
@@ -594,6 +606,7 @@ function elCenter(el){if(!el)return{x:window.innerWidth/2,y:window.innerHeight/2
   const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};}
 function cardElById(id){return document.querySelector('.field .card[data-mid="'+id+'"]');}
 function spawnParticles(x,y,color,count){
+  if(G.mode==="challenge"&&G.ch&&G.ch.skip)return;
   const layer=fxLayerEl();if(!layer)return;
   for(let i=0;i<(count||26);i++){
     const p=document.createElement("div");p.className="fxParticle";
@@ -606,6 +619,7 @@ function spawnParticles(x,y,color,count){
   }
 }
 function spawnRings(x,y,color){
+  if(G.mode==="challenge"&&G.ch&&G.ch.skip)return;
   const layer=fxLayerEl();if(!layer)return;
   for(let i=0;i<3;i++){
     const r=document.createElement("div");r.className="fxRing";
@@ -615,6 +629,7 @@ function spawnRings(x,y,color){
   }
 }
 function spawnFlash(x,y,color){
+  if(G.mode==="challenge"&&G.ch&&G.ch.skip)return;
   const layer=fxLayerEl();if(!layer)return;
   const f=document.createElement("div");f.className="fxFlash";
   f.style.left=x+"px";f.style.top=y+"px";
@@ -635,6 +650,7 @@ function spawnDamageNum(x,y,amount,pink){
   layer.appendChild(d);setTimeout(()=>d.remove(),1000);
 }
 function spawnPillar(x1,y1,x2,y2){
+  if(G.mode==="challenge"&&G.ch&&G.ch.skip)return;
   const layer=fxLayerEl();if(!layer)return;
   const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy);
   const p=document.createElement("div");p.className="fxPillar";
@@ -644,6 +660,7 @@ function spawnPillar(x1,y1,x2,y2){
   spawnParticles(x2,y2,"#80ffff",10);
 }
 function screenShake(){
+  if(G.mode==="challenge"&&G.ch&&G.ch.skip)return;
   document.body.classList.remove("screenShake");
   void document.body.offsetWidth;
   document.body.classList.add("screenShake");
@@ -685,15 +702,17 @@ function landFx(id){
 /* ================= 状態 ================= */
 let nextID=1;
 const G={
-  screen:"start", // start | battle | mulligan | reward | shop | over
-  battle:1,playerSkill:0,enemySkill:0,
-  playerDeckChoice:0,opponentDeckChoice:-1, // -1=自動
-  ruleMode:"trial", // trial=寝坊なし・7枚循環 / normal=寝坊・20枚
+  screen:"start", // start | battle | mulligan | reward | shop | over | challenge
+  battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
+  mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
+  ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null},
+  challengeViewDeck:null,challengeMsg:"",
   mulliganSel:[],
   myDeck:[],oppDeckLabel:"",
   phase:"player",message:"",animating:false,
   p:null,e:null, // side state
-  pending:null,skillTargeting:false,selected:null,enhanceChoice:null,
+  pending:null,selected:null,enhanceChoice:null,
   queue:[],processingQueue:false,anim:null,floats:[],summonedId:null,
   rewardChoices:[],won:false,turnCount:1,savedRun:null,
   gold:0,items:[],shop:null,lastGoldGain:0,itemFirstSummonUsed:false,
@@ -705,10 +724,21 @@ function newSide(){return{leaderHP:20,field:[null,null,null,null,null],hand:[],d
   skillUsed:false,skillCD:0};}
 function side(opp){return opp?G.e:G.p;}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
-function tier(){return TIERS[Math.min(14,Math.max(0,G.battle-1))];}
-function enemyName(){return TIER_NAMES[tier()];}
-function actNum(){return Math.floor((G.battle-1)/5)+1;}
+function sleep(ms){
+  // チャレンジモードの速度調整: 高速=0.32倍、スキップ=ほぼ即時
+  if(G.mode==="challenge"&&G.ch){
+    if(G.ch.skip)ms=Math.min(ms,12);
+    else if(G.ch.speed==="fast")ms=Math.max(30,Math.round(ms*0.32));
+  }
+  return new Promise(r=>setTimeout(r,ms));
+}
+function tier(){return G.mode==="challenge"?5:TIERS[Math.min(8,Math.max(0,G.battle-1))];}
+function enemyName(){
+  if(G.mode==="challenge")return "チャレンジ相手";
+  return BATTLE_NAMES[Math.min(8,Math.max(0,G.battle-1))];
+}
+function setNum(){return Math.floor((Math.min(9,Math.max(1,G.battle))-1)/3)+1;}
+function sideName(opp){return opp?enemyName():(G.mode==="challenge"?"あなたのAI":"あなた");}
 function makeCard(t){return{id:nextID++,name:t.name,emoji:t.emoji,cost:t.cost,attack:t.attack,
   hp:t.hp,maxHP:t.hp,ability:t.ability||"",text:t.text||"",isSpell:!!t.isSpell,
   enhanceCost:t.enhanceCost||0,enhanceAtk:t.enhanceAtk||0,enhanceHp:t.enhanceHp||0,
@@ -818,20 +848,32 @@ function checkFinished(){
   if(G.e.leaderHP<=0||G.p.leaderHP<=0){
     G.phase="finished";G.won=G.e.leaderHP<=0;
     G.message=G.won?"相手リーダーを倒した！":"自分のリーダーが倒れた…";
-    G.queue=[];G.selected=null;G.pending=null;G.skillTargeting=false;
+    G.queue=[];G.selected=null;G.pending=null;
     cleanupDragGhosts();
-    if(G.won){
-      const range=GOLD_BY_TIER[tier()]||[20,40];
+    if(G.mode==="challenge"&&G.ch){
+      G.lastGoldGain=0;
+      if(G.won){G.ch.wins++;
+        if(G.ch.wins>G.challengeData.best){
+          G.challengeData.best=G.ch.wins;saveChallengeData();}
+      }else G.ch.lives=Math.max(0,G.ch.lives-1);
+    }else if(G.won){
+      const range=GOLD_BY_BATTLE[G.battle]||[30,50];
       G.lastGoldGain=randInt(range[0],range[1]);
       G.gold+=G.lastGoldGain;
+      if(G.battle>=9)unlockChallenge(); // ラスボス撃破でチャレンジ解放+クリアデッキ保存
     }else G.lastGoldGain=0;
+    const delay=(G.mode==="challenge"&&G.ch)
+      ?(G.ch.skip?250:G.ch.speed==="fast"?600:1300):1100;
     setTimeout(()=>{if(G.phase!=="finished")return;
-      if(G.won){SFX.win();
-        if(G.battle>=15){clearSave();G.screen="over";}
-        else{G.rewardChoices=makeRewardChoices();G.screen="reward";}
-      }else{SFX.lose();G.screen="over";}
+      if(G.won)SFX.win();else SFX.lose();
+      if(G.mode==="challenge"){G.screen="over";}
+      else if(G.won&&G.battle>=9){clearSave();G.screen="over";}
+      else if(G.won){G.rewardChoices=makeRewardChoices();G.screen="reward";}
+      else G.screen="over";
       cleanupTransientFx();
-      render();},1100);
+      render();
+      if(G.mode==="challenge")scheduleChallengeNext();
+    },delay);
   }
 }
 /* ================= ドロー・手札 ================= */
@@ -851,11 +893,11 @@ function addToHand(opp,card){
 }
 function drawCard(opp){
   const s=side(opp);
-  if(!s.deck.length&&isTrial()&&s.discard.length){
-    // 7枚循環: 捨て札を初期状態に戻してシャッフルし、デッキにする
+  if(!s.deck.length&&s.discard.length){
+    // 循環ルール: 捨て札を初期状態に戻してシャッフルし、デッキにする
     s.deck=shuffle(s.discard.map(c=>{const n=makeCard(cloneTmpl(c.baseTmpl));n.inDeck=true;return n;}));
     const n=s.deck.length;s.discard=[];s.fatigue=0;
-    G.message=(opp?enemyName()+"は":"")+"捨て札"+n+"枚をシャッフルしてデッキに戻した！";
+    G.message=(opp?enemyName()+"は":G.mode==="challenge"?"あなたのAIは":"")+"捨て札"+n+"枚をシャッフルしてデッキに戻した！";
     addFloat(opp?"el":"pl","🔀シャッフル");
     SFX.shuffle();
   }
@@ -948,19 +990,19 @@ function onSummon(m,opp){
   const a=m.ability,s=side(opp);
   switch(a){
     case "fairyTamer":for(let i=0;i<2;i++)addToHand(opp,makeCard({name:"フェアリー",emoji:"🧚‍♀️",cost:1,attack:1,hp:1,ability:"fairy",text:""}));
-      G.message=(opp?enemyName()+"が":"")+"フェアリー2枚を手札に加えた！";break;
+      G.message=sideName(opp)+"がフェアリー2枚を手札に加えた！";break;
     case "token1":summonTokens(opp,1);break;
     case "token2":summonTokens(opp,2);break;
     case "banner":buffOthers(opp,m.id,1,0);break;
     case "bounce":
-      if(opp){const t=cpuBounceIndex(true,m.id);if(t!==null)bounce(true,t);}
+      if(opp||G.mode==="challenge"){const t=cpuBounceIndex(opp,m.id);if(t!==null)bounce(opp,t);}
       else beginPending("bounce",m,G.lastPaidCost);
       break;
     case "corpse":summonTokens(opp,s.deathsThisTurn);break;
     case "undeadLord":{
       if(m.enhanced)summonTokens(opp,2); // 出した1/1にも付与するため先に召喚
       for(const x of s.field)if(x)x.deathToken=true;
-      G.message=(opp?enemyName()+"の":"")+"不死の軍団長！味方全体に「死亡時、1/1召喚」を付与";
+      G.message=sideName(opp)+"の不死の軍団長！味方全体に「死亡時、1/1召喚」を付与";
       break;}
     case "handGiant":if(m.enhanced)buffHand(opp,1,1,0);break;
     case "march":buffAll(opp,1,1);break;
@@ -980,15 +1022,15 @@ function onSummon(m,opp){
       foes.forEach((x,i)=>{if(x){hit++;applyDamage(!opp,i,1);
         addFloat((!opp?"e":"p")+i,"-1");}});
       if(hit){SFX.hit();handleDeaths();}
-      G.message=(opp?enemyName()+"の":"")+"掃討の騎士！敵全体に1ダメージ";
+      G.message=sideName(opp)+"の掃討の騎士！敵全体に1ダメージ";
       break;}
     case "shieldPriest":
-      if(opp){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&!x.shield&&x.attack>ba){ba=x.attack;best=i;}});
+      if(opp||G.mode==="challenge"){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&!x.shield&&x.attack>ba){ba=x.attack;best=i;}});
         if(best!==null)s.field[best].shield=true;else m.shield=true;}
       else beginPending("shieldPriest",m,G.lastPaidCost);
       break;
     case "freezeWitch":
-      if(opp){const t=cpuFreezeIndex();if(t!==null)G.p.field[t].frozen=true;}
+      if(opp||G.mode==="challenge"){const t=aiFreezeIndex(opp);if(t!==null)side(!opp).field[t].frozen=true;}
       else beginPending("freezeWitch",m,G.lastPaidCost);
       break;
     case "freezeAll":for(const x of side(!opp).field)if(x)x.frozen=true;break;
@@ -999,7 +1041,7 @@ function onSummon(m,opp){
     case "smuggler":buffHand(opp,1,0,0);break;
     case "tailor":buffRandomHand(opp,2,2);break;
     case "druid":
-      if(opp)druidChoice(m,true,Math.random()<0.5);
+      if(opp||G.mode==="challenge")druidChoice(m,opp,s.hand.length<=4);
       else beginPending("druid",m,G.lastPaidCost);
       break;
     case "gemTech":buffHand(opp,1,1,0);break;
@@ -1009,12 +1051,12 @@ function onSummon(m,opp){
     case "finalDragon":damageLeader(!opp,m.enhanced?5:2);break;
     case "overload":s.overload=2;break;
     case "doubleBuff":
-      if(opp){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&effAtk(x,true)>ba){ba=effAtk(x,true);best=i;}});
+      if(opp||G.mode==="challenge"){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&effAtk(x,opp)>ba){ba=effAtk(x,opp);best=i;}});
         const t=best!==null?s.field[best]:m;t.attack*=2;}
       else beginPending("doubleBuff",m,G.lastPaidCost);
       break;
     case "weaken":
-      if(opp){const t=cpuWeakenIndex();if(t!==null)G.p.field[t].hp=1;}
+      if(opp||G.mode==="challenge"){const t=aiWeakenIndex(opp);if(t!==null)side(!opp).field[t].hp=1;}
       else beginPending("weaken",m,G.lastPaidCost);
       break;
     case "stormCommander":
@@ -1031,20 +1073,25 @@ function druidChoice(m,opp,drawIt){
     G.message="選択のドルイド：+2/+2";}
 }
 function cpuBounceIndex(opp,excludeId){
-  const s=side(opp);let best=null,bs=-999;
+  // 登場時効果をもう一度使いたいカード・傷ついたカードを戻す。
+  // トークンを戻しても得がないので対象にしない。得がなければnull(効果不発)。
+  const s=side(opp);let best=null,bs=0;
   s.field.forEach((x,i)=>{if(!x||x.id===excludeId)return;let sc=0;
+    if(x.name==="兵士"||x.name==="フェアリー")sc-=6;
     if(x.hp<x.maxHP)sc+=3;
     if(s.sick.has(x.id))sc+=2;
-    if(["token1","token2","banner","shieldPriest","freezeWitch","fairyTamer","sniperCard","march","gemTech"].includes(x.ability))sc+=4;
-    sc-=x.cost;
+    if(["token1","token2","banner","shieldPriest","freezeWitch","fairyTamer",
+      "sniperCard","march","gemTech","sweepKnight","queenOrder","corpse",
+      "undeadLord","forgeLord","forgeGod","sanctuary"].includes(x.ability))sc+=4;
+    sc-=x.cost*0.5;
     if(sc>bs){bs=sc;best=i;}});
   return best;
 }
-function cpuFreezeIndex(){let best=null,ba=-1;
-  G.p.field.forEach((x,i)=>{if(x&&!x.frozen&&effAtk(x,false)>ba){ba=effAtk(x,false);best=i;}});
+function aiFreezeIndex(opp){let best=null,ba=-1;
+  side(!opp).field.forEach((x,i)=>{if(x&&!x.frozen&&effAtk(x,!opp)>ba){ba=effAtk(x,!opp);best=i;}});
   return best;}
-function cpuWeakenIndex(){let best=null,bh=1;
-  G.p.field.forEach((x,i)=>{if(x&&x.hp>bh){bh=x.hp;best=i;}});
+function aiWeakenIndex(opp){let best=null,bh=1;
+  side(!opp).field.forEach((x,i)=>{if(x&&x.hp>bh){bh=x.hp;best=i;}});
   return best;}
 function resolvePremonition(opp,spell,bounceIndex){
   const s=side(opp);
@@ -1077,62 +1124,64 @@ function onTurnEndAbilities(opp){
 }
 /* ================= 戦闘開始 ================= */
 function buildOpponentTemplates(){
-  if(G.opponentDeckChoice>=0){G.oppDeckLabel=DECK_NAMES[G.opponentDeckChoice]+"(指定)";
-    return enemyBaseDeckTemplates(G.opponentDeckChoice);}
-  if(tier()===5){ // ボス(第5・10・15戦): 完成形デッキ。幕ごとに強くなる
-    const c=1+Math.floor(Math.random()*4),act=actNum();
-    const deck=baseDeckTemplates(c);
-    if(act===1){ // 1幕ボス: 2枚を同コストのバニラに落として少し弱く
+  if(G.battle>=9){ // ラスボス: 固定20枚デッキ
+    G.oppDeckLabel="固定20枚デッキ";
+    return finalBossDeckTemplates();
+  }
+  if(tier()===5){ // ボス(第3・6戦): 展開号令の完成形7枚抜粋
+    const deck=pickCurve7(completedDeckTemplates());
+    if(G.battle===3){ // 第3戦は2枚を同コストのバニラに落として少し弱く
       const stats={1:[1,2],2:[2,2],3:[2,3],4:[3,4],5:[4,4]};
       const idx=shuffle(deck.map((t,i)=>t.ability?i:-1).filter(i=>i>=0)).slice(0,2);
       for(const i of idx){const st=stats[Math.min(5,Math.max(1,deck[i].cost))];
         deck[i]=vanilla(deck[i].cost,st[0],st[1]);}
-    }else if(act===3){ // 最終ボス: 2枚を同系統のエピック/レジェンドに差し替え
-      const rows=POOL.filter(r=>archetypeOfName(r[0])===c-1&&
-        (rarityOfName(r[0])==="epic"||rarityOfName(r[0])==="legend"));
-      const idx=shuffle(deck.map((_,i)=>i)).slice(0,2);
-      for(const i of idx)deck[i]=tmplFromRow(rows[Math.floor(Math.random()*rows.length)]);
-    }
-    G.oppDeckLabel="ボス完成形:"+DECK_NAMES[c]+(isTrial()?"(7枚抜粋)":"")
-      +(act===3?"・強化/体力25":"");
-    return deck;}
-  // 敵の初期デッキ(試行)は石ゴーレム/聖騎士を守護ゴーレム/掃討の騎士に入れ替えた形が土台
-  const deck=isTrial()?enemySwapTemplates(G.myDeck):G.myDeck.map(cloneTmpl);
-  const n=Math.min(deck.length,(TIER_REPLACE[tier()]||0)+(tier()<=2?actNum()-1:0));
+      G.oppDeckLabel="ボス完成形(展開号令・少し弱め)";
+    }else G.oppDeckLabel="ボス完成形(展開号令)";
+    return deck;
+  }
+  // 雑魚/エリート: 自分のデッキの写し(石ゴーレム/聖騎士は敵初期入れ替え)に
+  // 展開号令カードを規定枚数だけ置換。セットが進むほど置換が増える。
+  const deck=enemySwapTemplates(G.myDeck);
+  const n=Math.min(deck.length,BATTLE_REPLACE[G.battle]||0);
   const idx=shuffle(deck.map((_,i)=>i)).slice(0,n);
-  const arch=Math.floor(Math.random()*4);
-  const rows=POOL.filter(r=>archetypeOfName(r[0])===arch);
+  const rows=POOL.filter(r=>archetypeOfName(r[0])===0);
   for(const i of idx)deck[i]=tmplFromRow(rows[Math.floor(Math.random()*rows.length)]);
-  G.oppDeckLabel="自分のデッキ+報酬"+n+"枚置換";
+  G.oppDeckLabel="自分のデッキ+展開号令"+n+"枚置換";
   return deck;
 }
+// 初期手札(山札の先頭4枚)に1コストと2コストを各1枚以上保証する
+function guaranteeOpeningHand(deck){
+  const take=cost=>{
+    const i=deck.findIndex(c=>c.cost===cost);
+    return i>=0?deck.splice(i,1)[0]:null;
+  };
+  const head=[];
+  const one=take(1),two=take(2);
+  if(one)head.push(one);
+  if(two)head.push(two);
+  while(head.length<4&&deck.length)
+    head.push(deck.splice(Math.floor(Math.random()*deck.length),1)[0]);
+  return shuffle(head).concat(deck);
+}
 function startBattle(){
+  if(G.mode==="challenge"){startChallengeBattle();return;}
   cleanupTransientFx();
   G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;G.mulliganSel=[];
-  G.skillTargeting=false;G.selected=null;G.enhanceChoice=null;G.queue=[];G.processingQueue=false;
+  G.selected=null;G.enhanceChoice=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
   G.shop=null;G.itemFirstSummonUsed=false;
   G.p=newSide();G.e=newSide();
   if(hasItem("heart"))G.p.leaderHP+=5;
-  G.enemySkill=Math.floor(Math.random()*4);
+  G.playerSkill=0;G.enemySkill=0;
   const mkDeck=tmpls=>tmpls.map(t=>{const c=makeCard(cloneTmpl(t));c.inDeck=true;return c;});
-  if(isTrial()){
-    // 試行モード: 寝坊なし・7枚をそのままシャッフル
-    G.p.deck=shuffle(mkDeck(G.myDeck));
-  }else{
-    // 通常モード: 寝坊コンセプト(初期手札4+2ターン目ドローに1-2コストなし)
-    const pCards=shuffle(mkDeck(G.myDeck));
-    const low=pCards.filter(c=>c.cost<=2),high=pCards.filter(c=>c.cost>2);
-    shuffle(low);shuffle(high);
-    G.p.deck=high.slice(0,5).concat(shuffle(low.concat(high.slice(5))));
-  }
+  G.p.deck=shuffle(mkDeck(G.myDeck));
   G.e.deck=shuffle(mkDeck(buildOpponentTemplates()));
-  if(tier()===5&&actNum()===3&&G.opponentDeckChoice<0)G.e.leaderHP=25; // 最終ボスは体力25
+  if(G.battle>=9)G.e.deck=guaranteeOpeningHand(G.e.deck);
+  if(BOSS_HP[G.battle])G.e.leaderHP=BOSS_HP[G.battle];
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
   G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
-  G.message="第"+actNum()+"幕・第"+G.battle+"戦："+enemyName()+"(スキル："+SKILLS[G.enemySkill].name+")。"
-    +(isTrial()?"寝坊なし・循環ルール(デッキ"+G.myDeck.length+"枚)。":"1・2ターン目は低コストを引けないよ。")
-    +"マリガン：引き直したいカードを選んでね";
+  G.message="第"+setNum()+"セット・第"+G.battle+"戦："+enemyName()+"(スキル：号令)。"
+    +"デッキ"+G.myDeck.length+"枚・捨て札シャッフル循環。マリガン：引き直したいカードを選んでね";
   saveGame();
   SFX.turn();render();
 }
@@ -1149,21 +1198,8 @@ function confirmMulligan(redraw){
   if(sel.length){
     const returned=G.p.hand.filter(c=>sel.includes(c.id));
     const pool=shuffle(G.p.deck.concat(returned));
-    let drawn;
-    if(isTrial()){
-      drawn=pool.splice(0,sel.length);
-      G.p.deck=shuffle(pool);
-    }else{
-      // 寝坊制約を維持: 引き直しも3コスト以上から、2ターン目ドローも3コスト以上を先頭に
-      const high=shuffle(pool.filter(c=>c.cost>2));
-      const low=shuffle(pool.filter(c=>c.cost<=2));
-      drawn=high.splice(0,sel.length);
-      while(drawn.length<sel.length&&low.length)drawn.push(low.shift());
-      const rest=shuffle(high.concat(low));
-      const hi=rest.findIndex(c=>c.cost>2);
-      if(hi>0){const top=rest.splice(hi,1)[0];rest.unshift(top);}
-      G.p.deck=rest;
-    }
+    const drawn=pool.splice(0,sel.length);
+    G.p.deck=shuffle(pool);
     let di=0;
     G.p.hand=G.p.hand.map(c=>sel.includes(c.id)?drawn[di++]:c);
     SFX.shuffle();
@@ -1181,16 +1217,16 @@ function confirmMulligan(redraw){
   render();
 }
 /* ================= セーブ(localStorage、使えない環境でも落ちない) ================= */
-const SAVE_KEY="cardlab-save-v1",SETTINGS_KEY="cardlab-settings-v1";
+const SAVE_KEY="cardlab-save-v1",SETTINGS_KEY="cardlab-settings-v1",
+  CHALLENGE_KEY="cardlab-challenge-v1";
 function storageGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
 function storageSet(k,v){try{window.localStorage.setItem(k,v);}catch(e){}}
 function storageRemove(k){try{window.localStorage.removeItem(k);}catch(e){}}
 function saveGame(){
+  if(G.mode==="challenge")return; // チャレンジは本編セーブを上書きしない
   if(!G.myDeck||G.myDeck.length<5)return;
   storageSet(SAVE_KEY,JSON.stringify({
-    battle:G.battle,myDeck:G.myDeck,playerSkill:G.playerSkill,ruleMode:G.ruleMode,
-    playerDeckChoice:G.playerDeckChoice,opponentDeckChoice:G.opponentDeckChoice,
-    gold:G.gold,items:G.items,poolV:2,
+    battle:G.battle,myDeck:G.myDeck,gold:G.gold,items:G.items,poolV:3,
     atShop:!!(G.screen==="shop"&&G.shop),shop:G.screen==="shop"?G.shop:null}));
   G.savedRun=loadSave();
 }
@@ -1218,29 +1254,26 @@ function loadSave(){
     const raw=storageGet(SAVE_KEY);if(!raw)return null;
     const sv=JSON.parse(raw);
     if(!sv||!Array.isArray(sv.myDeck))return null;
-    if(sv.poolV!==2){ // 旧セーブ移行: デッキ選択の番号が変わった(連携削除)
-      const mapChoice=v=>({0:0,1:1,2:0,3:2,4:3,5:4}[v]!==undefined?{0:0,1:1,2:0,3:2,4:3,5:4}[v]:0);
-      sv.playerDeckChoice=mapChoice(sv.playerDeckChoice||0);
-      sv.opponentDeckChoice=(sv.opponentDeckChoice===undefined||sv.opponentDeckChoice<0)
-        ?-1:mapChoice(sv.opponentDeckChoice);
-    }
+    // 旧仕様(15戦・寝坊モード・スキル選択・デバッグデッキ)のセーブ互換:
+    // スキルは号令固定、デッキはそのまま引き継ぐ。第10戦以降の旧進行は
+    // 新進行(9戦)に対応付けできないので読み込まず新規開始にフォールバック。
+    if(!(sv.battle>=1&&sv.battle<=9))return null;
     sv.myDeck=sanitizeDeck(sv.myDeck);
+    if(sv.myDeck.length<5||sv.myDeck.length>60)return null;
+    if(!sv.myDeck.every(t=>t&&typeof t.name==="string"&&typeof t.cost==="number"))return null;
     if(sv.shop&&Array.isArray(sv.shop.cards)){
       sv.shop.cards=sv.shop.cards.map(c=>{
-        const t=sanitizeTmpl(c.tmpl);
-        return Object.assign({},c,{tmpl:t||randomPoolCard("normal",[],SKILL_ARCH[sv.playerSkill||0])});
+        let t=sanitizeTmpl(c.tmpl);
+        // ショップ提示は展開号令のみ(旧セーブの他系統は差し替え)
+        if(!t||archetypeOfName(t.name)!==0)t=randomPoolCard("normal",[],0);
+        return Object.assign({},c,{tmpl:t});
       });
       if(sv.shop.itemId&&!itemById(sv.shop.itemId)){sv.shop.itemId=null;sv.shop.itemSold=true;}
+      if(!(sv.shop.act>=1&&sv.shop.act<=3))sv.shop.act=1;
     }
-    const mode=sv.ruleMode==="trial"?"trial":"normal"; // 旧セーブは通常モード
-    // 報酬追加・ショップ削除でデッキ枚数は変わる(旧セーブの8枚デッキもそのまま読める)
-    if(sv.myDeck.length<5||sv.myDeck.length>60)return null;
-    sv.ruleMode=mode;
-    if(!(sv.battle>=1&&sv.battle<=15))return null;
-    if(!sv.myDeck.every(t=>t&&typeof t.name==="string"&&typeof t.cost==="number"))return null;
     sv.gold=(typeof sv.gold==="number"&&sv.gold>=0)?Math.floor(sv.gold):0;
     sv.items=Array.isArray(sv.items)?sv.items.filter(id=>itemById(id)):[];
-    if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards)&&[3,5,7,9,10,11,13,15].includes(sv.battle))){ // 10は旧仕様(ボス前ショップ)のセーブ互換
+    if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))){
       sv.atShop=false;sv.shop=null;
     }
     return sv;
@@ -1251,12 +1284,10 @@ function clearSaveBtn(){SFX.button();clearSave();render();}
 function resumeRun(){
   const sv=G.savedRun||loadSave();if(!sv)return;
   SFX.button();
-  G.ruleMode=sv.ruleMode||"normal";
+  stopChallenge();
+  G.mode="run";G.playerSkill=0;G.enemySkill=0;
   G.myDeck=sv.myDeck.map(cloneTmpl);
   G.battle=sv.battle;
-  G.playerSkill=sv.playerSkill||0;
-  G.playerDeckChoice=sv.playerDeckChoice||0;
-  G.opponentDeckChoice=(sv.opponentDeckChoice===undefined?-1:sv.opponentDeckChoice);
   G.gold=sv.gold||0;G.items=(sv.items||[]).slice();
   if(sv.atShop&&sv.shop){
     cleanupTransientFx();
@@ -1266,25 +1297,72 @@ function resumeRun(){
   startBattle();
 }
 function saveSettings(){
-  storageSet(SETTINGS_KEY,JSON.stringify({muted:muted,ruleMode:G.ruleMode}));
+  storageSet(SETTINGS_KEY,JSON.stringify({muted:muted}));
 }
 function loadSettings(){
   try{
     const raw=storageGet(SETTINGS_KEY);if(!raw)return;
     const st=JSON.parse(raw);
     if(st&&typeof st.muted==="boolean")muted=st.muted;
-    if(st&&(st.ruleMode==="trial"||st.ruleMode==="normal"))G.ruleMode=st.ruleMode;
   }catch(e){}
-}
-function setRuleMode(m){
-  if(m!=="trial"&&m!=="normal")return;
-  G.ruleMode=m;saveSettings();SFX.button();render();
 }
 function startRun(){
   SFX.button();
-  G.myDeck=baseDeckTemplates(G.playerDeckChoice);
+  stopChallenge();
+  G.mode="run";G.playerSkill=0;G.enemySkill=0;
+  G.myDeck=starterDeckTemplates();
   G.gold=0;G.items=[];G.shop=null;G.lastGoldGain=0;
   G.battle=1;startBattle();
+}
+/* ================= チャレンジモードの保存 =================
+   解放状態・保存デッキ(複数)・最高記録・直近クリアデッキをlocalStorageに保存。
+   名前を付けずにタイトルへ戻っても、直近クリアデッキで挑戦できる。 */
+function saveChallengeData(){
+  storageSet(CHALLENGE_KEY,JSON.stringify(G.challengeData));
+}
+function loadChallengeData(){
+  try{
+    const raw=storageGet(CHALLENGE_KEY);if(!raw)return;
+    const d=JSON.parse(raw);
+    if(!d||typeof d!=="object")return;
+    G.challengeData={
+      unlocked:!!d.unlocked,
+      best:(typeof d.best==="number"&&d.best>=0)?Math.floor(d.best):0,
+      decks:Array.isArray(d.decks)?d.decks
+        .filter(x=>x&&typeof x.name==="string"&&Array.isArray(x.deck))
+        .map(x=>({id:x.id||("d"+Math.random().toString(36).slice(2)),
+          name:String(x.name).slice(0,24),deck:sanitizeDeck(x.deck)}))
+        .filter(x=>x.deck.length>=5&&x.deck.length<=60):[],
+      lastClearDeck:Array.isArray(d.lastClearDeck)?sanitizeDeck(d.lastClearDeck):null
+    };
+    if(G.challengeData.lastClearDeck&&
+       (G.challengeData.lastClearDeck.length<5||G.challengeData.lastClearDeck.length>60))
+      G.challengeData.lastClearDeck=null;
+  }catch(e){}
+}
+function unlockChallenge(){
+  G.challengeMsg="";
+  G.challengeData.unlocked=true;
+  G.challengeData.lastClearDeck=G.myDeck.map(cloneTmpl);
+  saveChallengeData();
+}
+function saveClearDeck(){
+  const input=document.getElementById("saveDeckName");
+  let name=input?String(input.value||"").trim():"";
+  if(!name)name="クリアデッキ"+(G.challengeData.decks.length+1);
+  name=name.slice(0,24);
+  const deck=(G.challengeData.lastClearDeck||G.myDeck).map(cloneTmpl);
+  G.challengeData.decks.push({
+    id:"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    name:name,deck:deck});
+  G.challengeData.unlocked=true;
+  saveChallengeData();
+  G.challengeMsg="「"+name+"」を保存した！チャレンジモードで使えるよ";
+  SFX.reward();render();
+}
+function deleteSavedDeck(id){
+  G.challengeData.decks=G.challengeData.decks.filter(d=>d.id!==id);
+  saveChallengeData();SFX.button();render();
 }
 
 /* ================= プレイヤー操作 ================= */
@@ -1417,7 +1495,6 @@ function druidPick(drawIt){
 function clickOwnMonster(index){
   const m=G.p.field[index];if(!m||busyBlock())return;
   if(G.pending){if(isPendingTarget(index,false))applyPending(index,false);return;}
-  if(G.skillTargeting){skillTapMonster(m,index,false);return;}
   // 攻撃者選択(アニメーション中も可=先行入力)
   if(G.selected===m.id){G.selected=null;render();return;}
   if(canAttackNow(m,false,false)){G.selected=m.id;SFX.select();
@@ -1431,12 +1508,10 @@ function clickOwnMonster(index){
 function clickEnemyMonster(index){
   const m=G.e.field[index];if(!m||busyBlock())return;
   if(G.pending){if(isPendingTarget(index,true))applyPending(index,true);return;}
-  if(G.skillTargeting){skillTapMonster(m,index,true);return;}
   if(G.selected!==null)enqueueAttack(G.selected,{type:"monster",id:m.id});
 }
 function clickEnemyLeader(){
   if(busyBlock()||G.pending)return;
-  if(G.skillTargeting){skillTapLeader();return;}
   if(G.selected!==null)enqueueAttack(G.selected,{type:"leader"});
 }
 function enqueueAttack(attackerId,target){
@@ -1483,7 +1558,7 @@ async function performAttack(opp,attackerId,target){
   G.animating=true;
   let defId=null,defName=opp?"あなた":"相手リーダー";
   if(target.type==="monster"){const d=findOnField(target.id,!opp);defId=d?d.m.id:null;if(d)defName=d.m.name;}
-  if(opp){ // 相手の攻撃は、誰が誰を狙うかを見せてから当てる
+  if(opp||G.mode==="challenge"){ // AIの攻撃は、誰が誰を狙うかを見せてから当てる
     G.message=attacker.name+"が"+defName+"を攻撃！";
     G.anim={attackerId,defId,opp,phase:"aim"};
     render();await sleep(550);
@@ -1538,52 +1613,17 @@ async function performAttack(opp,attackerId,target){
     G.message="あなたのターン。PP"+G.p.pp+"。召喚や攻撃を続けよう(緑に光るモンスターが攻撃できるよ)";
   render();
 }
-/* ================= リーダースキル(プレイヤー) ================= */
+/* ================= リーダースキル「号令」(両者固定) ================= */
 function canUseSkill(){
   if(busyBlock()||G.animating||G.pending)return false;
-  const sk=SKILLS[G.playerSkill];
-  if(G.p.skillUsed||G.p.pp<sk.cost)return false;
-  if(G.playerSkill===2&&G.p.skillCD>0)return false;
-  if(G.playerSkill===0)return G.p.field.some(m=>m);
-  if(G.playerSkill===1)return G.p.field.some(m=>m&&G.p.sick.has(m.id)&&!cantAttack(m)&&!m.frozen&&effAtk(m,false)>0);
-  return true;
+  if(G.p.skillUsed||G.p.pp<2)return false;
+  return G.p.field.some(m=>m);
 }
 function clickSkill(){
-  if(G.skillTargeting){G.skillTargeting=false;G.message="スキルを取り消した";render();return;}
   if(!canUseSkill())return;
-  SFX.button();
-  if(G.playerSkill===0){
-    G.p.pp-=2;G.p.skillUsed=true;
-    for(const m of G.p.field)if(m){m.attack+=1;G.p.buffed.add(m.id);}
-    G.message="号令！味方全体の攻撃+1(このターンだけ)";SFX.skill();
-  }else if(G.playerSkill===3){
-    G.p.pp-=2;G.p.skillUsed=true;drawCard(false);drawCard(false);
-    G.message="補給！2枚ドロー";SFX.skill();
-  }else{
-    G.skillTargeting=true;G.selected=null;
-    G.message=G.playerSkill===2?"狙撃の対象を選んでね(相手モンスターかリーダー)":"突進させる味方を選んでね";
-  }
-  render();
-}
-function skillTapMonster(m,index,opp){
-  if(G.playerSkill===2&&opp){
-    G.p.pp-=1;G.p.skillUsed=true;G.p.skillCD=2;G.skillTargeting=false;
-    const hadShield=m.shield;
-    applyDamage(true,index,1);addFloat("e"+index,"-1");SFX.hit();handleDeaths();
-    G.message=hadShield?"狙撃！でも"+m.name+"の聖なる盾が防いだ":
-      (G.e.field[index]===null?"狙撃で"+m.name+"を倒した！":"狙撃！"+m.name+"に1ダメージ");
-    render();
-  }else if(G.playerSkill===1&&!opp&&G.p.sick.has(m.id)&&!cantAttack(m)&&!m.frozen&&effAtk(m,false)>0){
-    G.p.pp-=2;G.p.skillUsed=true;G.skillTargeting=false;
-    G.p.sick.delete(m.id);G.p.rushOnly.add(m.id);
-    G.message="突撃命令！"+m.name+"はすぐモンスターに攻撃できる";SFX.skill();render();
-  }
-}
-function skillTapLeader(){
-  if(G.playerSkill!==2)return;
-  G.p.pp-=1;G.p.skillUsed=true;G.p.skillCD=2;G.skillTargeting=false;
-  SFX.hit();damageLeader(true,1);
-  if(G.phase!=="finished")G.message="狙撃！相手リーダーに1ダメージ";
+  G.p.pp-=2;G.p.skillUsed=true;
+  for(const m of G.p.field)if(m){m.attack+=1;G.p.buffed.add(m.id);}
+  G.message="号令！味方全体の攻撃+1(このターンだけ)";SFX.skill();
   render();
 }
 
@@ -1592,8 +1632,7 @@ async function endTurn(){
   if(busyBlock()||G.animating||G.pending||G.queue.length)return;
   SFX.button();
   onTurnEndAbilities(false);
-  G.skillTargeting=false;G.selected=null;
-  if(G.p.skillCD>0)G.p.skillCD--;
+  G.selected=null;
   G.phase="enemy";G.animating=true;
   G.message=enemyName()+"のターン…";render();
   await sleep(850);
@@ -1609,160 +1648,165 @@ async function cpuTurn(){
   if(G.phase==="finished"){G.animating=false;render();return;}
   for(const m of e.field)if(m){e.sick.delete(m.id);e.rushOnly.delete(m.id);}
   onTurnStartAbilities(true);
-  await cpuSkillAtTurnStart();render();
+  await aiSkillAtTurnStart(true);render();
   await sleep(800);
   if(G.phase==="finished"){G.animating=false;render();return;}
   if(tier()===2){ // 雑魚・強だけ召喚が先(下手な順番)
-    await cpuSummonStep();
-    await cpuRushSkill();
-    await cpuAttackPhase();
+    await aiSummonStep(true,false,0);
+    await aiAttackPhase(true,tier());
   }else{
-    await cpuAttackPhase();
-    if(G.phase!=="finished"){await cpuSummonStep();await cpuRushSkill();}
+    await aiAttackPhase(true,tier());
+    if(G.phase!=="finished")await aiSummonStep(true,false,0);
   }
   if(G.phase==="finished"){G.animating=false;render();return;}
   startPlayerTurn();
 }
-async function cpuSkillAtTurnStart(){
-  const e=G.e,sk=G.enemySkill;
-  if(sk===0&&e.pp>=2&&e.field.filter(m=>m).length>=2){
-    G.message=enemyName()+"が号令を使う！";render();await sleep(550);
-    e.pp-=2;e.skillUsed=true;
-    for(const m of e.field)if(m){m.attack+=1;e.buffed.add(m.id);}
-    G.message=enemyName()+"の号令！全体の攻撃+1";SFX.skill();
-  }else if(sk===2&&e.pp>=1&&e.skillCD===0){
-    G.message=enemyName()+"が狙撃を使う！";render();await sleep(550);
-    e.pp-=1;e.skillCD=2;e.skillUsed=true;SFX.hit();
-    let best=null,ba=-1;
-    G.p.field.forEach((m,i)=>{if(m&&m.hp===1&&!m.shield&&m.attack>ba){ba=m.attack;best=i;}});
-    if(best!==null){const name=G.p.field[best].name;
-      applyDamage(false,best,1);addFloat("p"+best,"-1");handleDeaths();
-      G.message=enemyName()+"の狙撃！"+name+"に1ダメージ";}
-    else{damageLeader(false,1);
-      if(G.phase!=="finished")G.message=enemyName()+"の狙撃！あなたに1ダメージ";}
-  }else if(sk===3&&e.pp>=2){
-    G.message=enemyName()+"が補給を使う！";render();await sleep(550);
-    e.pp-=2;e.skillUsed=true;drawCard(true);drawCard(true);
-    G.message=enemyName()+"の補給！2枚ドロー";SFX.skill();
+async function aiSkillAtTurnStart(opp){
+  const s=side(opp);
+  if(s.pp>=2&&s.field.filter(m=>m).length>=2){
+    G.message=sideName(opp)+"が号令を使う！";render();await sleep(550);
+    s.pp-=2;s.skillUsed=true;
+    for(const m of s.field)if(m){m.attack+=1;s.buffed.add(m.id);}
+    G.message=sideName(opp)+"の号令！全体の攻撃+1";SFX.skill();
   }
-  if(e.skillCD>0&&!(sk===2&&e.skillUsed))e.skillCD--;
 }
-async function cpuSummonStep(){
-  const e=G.e;
-  while(G.phase==="enemy"){
-    let best=null,bestCost=-1,bestEnhanced=false;
-    e.hand.forEach((c,i)=>{
-      if(c.isSpell){if(!e.field.some(m=>m))return;}
-      else if(firstEmpty(true)<0)return;
+// チャレンジ用: 攻撃できる味方の数・リーサル・余りPPを見て号令を使うか決める
+async function aiSkillSmart(opp){
+  const s=side(opp);
+  if(s.skillUsed||s.pp<2||G.phase==="finished")return;
+  const ready=s.field.filter(m=>m&&canAttackNow(m,opp,false));
+  if(!ready.length)return;
+  const foe=side(!opp);
+  const readyAtk=ready.reduce((sum,m)=>sum+effAtk(m,opp),0);
+  const lethal=!hasGuard(!opp)&&readyAtk+ready.length>=foe.leaderHP;
+  const noBetterPlay=!s.hand.some(c=>!c.isSpell&&effCost(c,opp,false)<=s.pp-2&&firstEmpty(opp)>=0);
+  if(!(ready.length>=2||lethal||noBetterPlay))return;
+  G.message=sideName(opp)+"が号令を使う！";render();await sleep(500);
+  s.pp-=2;s.skillUsed=true;
+  for(const m of s.field)if(m){m.attack+=1;s.buffed.add(m.id);}
+  G.message=sideName(opp)+"の号令！全体の攻撃+1";SFX.skill();
+  render();await sleep(450);
+}
+function aiSummonScore(c,opp){
+  // チャレンジの賢いAI用: 軍曹・妖精使い・掃討を先に、全体バフ系を後に回す
+  let sc=effCost(c,opp,false)*10;
+  const foeField=side(!opp).field.filter(m=>m).length;
+  if(c.ability==="sergeant")sc+=28;
+  else if(c.ability==="fairyTamer")sc+=22;
+  else if(c.ability==="sweepKnight")sc+=foeField>=2?24:8;
+  else if(c.ability==="totem")sc+=14;
+  else if(c.ability==="bounce")sc+=6;
+  else if(c.ability==="banner")sc-=16;
+  else if(c.ability==="march")sc-=22;
+  else if(c.ability==="queenOrder")sc-=10;
+  else if(c.ability==="undeadLord")sc-=6;
+  if(c.enhanceCost)sc+=4;
+  return sc;
+}
+async function aiSummonStep(opp,smart,reservePP){
+  const s=side(opp);
+  while(G.phase==="enemy"||G.phase==="auto"){
+    let best=null,bestScore=-9999,bestEnhanced=false;
+    s.hand.forEach((c,i)=>{
+      if(c.isSpell){if(cpuBounceIndex(opp,c.id)===null)return;}
+      else if(firstEmpty(opp)<0)return;
       // エンハンス可能で、使ってもPPの余りが小さい(余り3以下)ならエンハンス優先
-      const enhCost=c.enhanceCost?effCost(c,true,true):Infinity;
-      const useEnh=enhCost<=e.pp&&(e.pp-enhCost<=3);
-      const cost=useEnh?enhCost:effCost(c,true,false);
-      if(cost<=e.pp&&cost>bestCost){bestCost=cost;best=i;bestEnhanced=useEnh;}
+      const enhCost=c.enhanceCost?effCost(c,opp,true):Infinity;
+      const useEnh=enhCost<=s.pp-reservePP&&(s.pp-reservePP-enhCost<=3);
+      const cost=useEnh?enhCost:effCost(c,opp,false);
+      if(cost>s.pp-reservePP)return;
+      const sc=smart?aiSummonScore(c,opp):cost;
+      if(sc>bestScore){bestScore=sc;best=i;bestEnhanced=useEnh;}
     });
     if(best===null)break;
-    const card=e.hand[best];
+    const card=s.hand[best];
     if(card.isSpell){
-      e.hand.splice(best,1);e.pp-=effCost(card,true);onCardPlayed(true);
-      G.message=enemyName()+"が"+card.name+"を使った！";SFX.summon();render();
+      s.hand.splice(best,1);s.pp-=effCost(card,opp);onCardPlayed(opp);
+      G.message=sideName(opp)+"が"+card.name+"を使った！";SFX.summon();render();
       await sleep(950);
-      const bi=cpuBounceIndex(true,card.id);
-      if(bi!==null)resolvePremonition(true,card,bi);
+      const bi=cpuBounceIndex(opp,card.id);
+      if(bi!==null)resolvePremonition(opp,card,bi);
       render();await sleep(800);
     }else{
-      const slot=firstEmpty(true);
-      const fromEdge=(best===0||best===e.hand.length-1);
-      const playedBefore=e.played;
-      e.hand.splice(best,1);e.pp-=effCost(card,true,bestEnhanced);onCardPlayed(true);
+      const slot=firstEmpty(opp);
+      const fromEdge=(best===0||best===s.hand.length-1);
+      const playedBefore=s.played;
+      s.hand.splice(best,1);s.pp-=effCost(card,opp,bestEnhanced);onCardPlayed(opp);
       if(bestEnhanced&&card.enhanceCost){card.enhanced=true;
         card.attack+=card.enhanceAtk;card.hp+=card.enhanceHp;card.maxHP+=card.enhanceHp;}
-      G.message=enemyName()+"が"+(bestEnhanced?"エンハンスで":"")+card.name+"を召喚！";SFX.summon();render();
-      await summonPresentation(card,true);
-      placeMonster(card,true,slot,playedBefore,fromEdge);
+      G.message=sideName(opp)+"が"+(bestEnhanced?"エンハンスで":"")+card.name+"を召喚！";SFX.summon();render();
+      await summonPresentation(card,opp);
+      placeMonster(card,opp,slot,playedBefore,fromEdge);
       render();await sleep(850);
     }
     if(G.phase==="finished")return;
+    if(G.mode==="challenge"&&!(await challengeGate()))return;
   }
 }
-async function cpuRushSkill(){
-  const e=G.e;
-  if(G.enemySkill!==1||e.skillUsed||e.pp<2||G.phase!=="enemy")return;
-  let best=null,ba=-1;
-  e.field.forEach(m=>{if(m&&e.sick.has(m.id)&&!cantAttack(m)&&!m.frozen&&effAtk(m,true)>ba){ba=effAtk(m,true);best=m;}});
-  if(!best)return;
-  e.pp-=2;e.skillUsed=true;e.sick.delete(best.id);e.rushOnly.add(best.id);
-  G.message=enemyName()+"の突撃命令！"+best.name+"がすぐ攻撃する";SFX.skill();render();
-  await sleep(850);
-  if(canAttackNow(best,true,false)){
-    const t=cpuTarget(best);
-    await performAttack(true,best.id,t);
-  }
-}
-async function cpuAttackPhase(){
-  const e=G.e;
-  let attackers=e.field.filter(m=>m&&canAttackNow(m,true,false));
-  if(tier()<=2)attackers.sort((a,b)=>effAtk(b,true)-effAtk(a,true));
-  else attackers.sort((a,b)=>effAtk(a,true)-effAtk(b,true));
-  const ids=[];
-  for(const m of attackers){ids.push(m.id);if(maxAttacks(m,true)>=2)ids.push(m.id);}
+async function aiAttackPhase(opp,level){
+  const s=side(opp);
+  let attackers=s.field.filter(m=>m&&canAttackNow(m,opp,false));
+  if(level<=2)attackers.sort((a,b)=>effAtk(b,opp)-effAtk(a,opp));
+  else attackers.sort((a,b)=>effAtk(a,opp)-effAtk(b,opp));
+  const ids=attackers.map(m=>m.id);
   for(const id of ids){
-    if(G.phase!=="enemy")return;
-    const f=findOnField(id,true);
-    if(!f||!canAttackNow(f.m,true,false))continue;
-    const t=cpuTarget(f.m);
-    await performAttack(true,id,t);
+    if(!(G.phase==="enemy"||G.phase==="auto"))return;
+    const f=findOnField(id,opp);
+    if(!f||!canAttackNow(f.m,opp,false))continue;
+    const t=aiTarget(opp,f.m,level);
+    if(t.type==="monster"&&t.id===-1)continue;
+    await performAttack(opp,id,t);
     await sleep(450);
+    if(G.mode==="challenge"&&!(await challengeGate()))return;
   }
 }
-function cpuTarget(attacker){
-  const e=G.e,atkEff=effAtk(attacker,true);
+function cpuTarget(attacker){return aiTarget(true,attacker,tier());}
+function aiTarget(opp,attacker,level){
+  const s=side(opp),foe=side(!opp),atkEff=effAtk(attacker,opp);
   // リーサルが見えたら全員リーダー(残り攻撃分で判定)
   let total=0;
-  for(const m of e.field)if(m&&!e.sick.has(m.id)&&!cantAttack(m)&&!m.frozen&&effAtk(m,true)>0&&!e.rushOnly.has(m.id))
-    total+=effAtk(m,true)*Math.max(0,maxAttacks(m,true)-(e.attacksUsed[m.id]||0));
-  if(total>=G.p.leaderHP&&!e.rushOnly.has(attacker.id)&&!hasGuard(false))return{type:"leader"};
-  let alive=G.p.field.map((m,i)=>m?i:-1).filter(i=>i>=0);
-  const guards=alive.filter(i=>G.p.field[i].guard);
+  for(const m of s.field)if(m&&!s.sick.has(m.id)&&!cantAttack(m)&&!m.frozen&&effAtk(m,opp)>0&&!s.rushOnly.has(m.id))
+    total+=effAtk(m,opp)*Math.max(0,maxAttacks(m,opp)-(s.attacksUsed[m.id]||0));
+  if(total>=foe.leaderHP&&!s.rushOnly.has(attacker.id)&&!hasGuard(!opp))return{type:"leader"};
+  let alive=foe.field.map((m,i)=>m?i:-1).filter(i=>i>=0);
+  const guards=alive.filter(i=>foe.field[i].guard);
   if(guards.length)alive=guards; // 守護がいる間は守護しか攻撃できない
-  if(!alive.length)return e.rushOnly.has(attacker.id)?{type:"monster",id:-1}:{type:"leader"};
-  const t=tier();
-  if(t===1){ // 雑魚:有利トレードがあれば必ず取る。無ければリーダー
-    // 有利トレード=倒して生き残る(盾持ち攻撃側含む)、または格上(コストが上)と相打ち
-    // 対象は一番弱い有利先(強い順の攻撃順と合わせ、上位ティアより一段下に保つ)
+  if(!alive.length)return s.rushOnly.has(attacker.id)?{type:"monster",id:-1}:{type:"leader"};
+  if(level===1){ // 雑魚:有利トレードがあれば必ず取る。無ければリーダー
     let best=null,bh=999;
-    for(const i of alive){const d=G.p.field[i],de=effAtk(d,false);
+    for(const i of alive){const d=foe.field[i],de=effAtk(d,!opp);
       const survives=attacker.hp>de||attacker.shield;
       const favourable=!d.shield&&atkEff>=d.hp&&(survives||d.cost>attacker.cost);
       if(favourable&&d.hp<bh){bh=d.hp;best=i;}}
-    if(best!==null)return{type:"monster",id:G.p.field[best].id};
-    return (e.rushOnly.has(attacker.id)||guards.length)?
-      {type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
+    if(best!==null)return{type:"monster",id:foe.field[best].id};
+    return (s.rushOnly.has(attacker.id)||guards.length)?
+      {type:"monster",id:foe.field[alive[0]].id}:{type:"leader"};
   }
-  if(t===2||t===3){ // 倒せる一番弱い相手、なければリーダー
+  if(level===2||level===3){ // 倒せる一番弱い相手、なければリーダー
     let best=null,bh=999;
-    for(const i of alive){const d=G.p.field[i];
+    for(const i of alive){const d=foe.field[i];
       if(!d.shield&&atkEff>=d.hp&&d.hp<bh){bh=d.hp;best=i;}}
-    if(best!==null)return{type:"monster",id:G.p.field[best].id};
-    return (e.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
+    if(best!==null)return{type:"monster",id:foe.field[best].id};
+    return (s.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:foe.field[alive[0]].id}:{type:"leader"};
   }
-  if(t===4){ // 倒せる中で一番強い相手、なければリーダー
+  if(level===4){ // 倒せる中で一番強い相手、なければリーダー
     let best=null,ba=-1;
-    for(const i of alive){const d=G.p.field[i],de=effAtk(d,false);
+    for(const i of alive){const d=foe.field[i],de=effAtk(d,!opp);
       if(!d.shield&&atkEff>=d.hp&&de>ba){ba=de;best=i;}}
-    if(best!==null)return{type:"monster",id:G.p.field[best].id};
-    return (e.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
+    if(best!==null)return{type:"monster",id:foe.field[best].id};
+    return (s.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:foe.field[alive[0]].id}:{type:"leader"};
   }
-  // ボス:有利交換は攻撃力の高い相手優先、攻撃力3以上の脅威は相打ちでも消す
+  // ボス級:有利交換は攻撃力の高い相手優先、攻撃力3以上の脅威は相打ちでも消す
   let best=null,ba=-1;
-  for(const i of alive){const d=G.p.field[i],de=effAtk(d,false);
+  for(const i of alive){const d=foe.field[i],de=effAtk(d,!opp);
     const survives=attacker.hp>de||attacker.shield;
     if(!d.shield&&atkEff>=d.hp&&survives&&de>ba){ba=de;best=i;}}
-  if(best!==null)return{type:"monster",id:G.p.field[best].id};
+  if(best!==null)return{type:"monster",id:foe.field[best].id};
   best=null;ba=-1;
-  for(const i of alive){const d=G.p.field[i],de=effAtk(d,false);
+  for(const i of alive){const d=foe.field[i],de=effAtk(d,!opp);
     if(!d.shield&&atkEff>=d.hp&&de>=3&&de>ba){ba=de;best=i;}}
-  if(best!==null)return{type:"monster",id:G.p.field[best].id};
-  return (e.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:G.p.field[alive[0]].id}:{type:"leader"};
+  if(best!==null)return{type:"monster",id:foe.field[best].id};
+  return (s.rushOnly.has(attacker.id)||guards.length)?{type:"monster",id:foe.field[alive[0]].id}:{type:"leader"};
 }
 function startPlayerTurn(){
   G.p.deathsThisTurn=0;G.e.deathsThisTurn=0;
@@ -1802,24 +1846,24 @@ function pickReward(i){
   proceedToNextBattle();
 }
 function skipReward(){SFX.button();proceedToNextBattle();}
-// ショップは2戦ごと: 第2・4・6・8・10・12・14戦の勝利後(報酬の後)に寄れる。
-// つまり次が第3・5・7・9・11・13・15戦のとき。ボス前(第4戦後など)にも寄れる。
-function shopBeforeBattle(b){return [3,5,7,9,11,13,15].includes(b);}
+// ショップはエリート戦の勝利後(報酬の後)に毎回: 第2・5・8戦の後、
+// つまり次がボス戦(第3・6・9戦)のとき。全3回。
+function shopBeforeBattle(b){return [3,6,9].includes(b);}
 function proceedToNextBattle(){
   G.battle++;
   if(shopBeforeBattle(G.battle))openShop();
   else startBattle();
 }
 
-/* ================= ショップ =================
+/* ================= ショップ(全3回・エリート勝利後) =================
    カード6枚(うち1枚80%割引セール)/変化30G/削除50G/永続アイテム1個。
-   アイテム価格は「カードを1枚でも買ったり変化させたりすると買えなくなる」
-   水準で、幕ごとに130〜150 / 220〜240 / 310〜330G(±10ランダム)。
-   ショップが2戦ごと(全7回)になり、ボス3回・エリート増で収入も増えたため
-   旧価格(110〜130/200〜220/290〜310)から+20Gして買える頻度を抑える。 */
+   カード価格: ノーマル45〜65 / レア75〜105 / エピック115〜155 / レジェンド170〜230G。
+   アイテム価格はセットごとに85〜95 / 175〜195 / 230〜250G。
+   その回までの勝利ゴールド累計(90〜110 / +185〜225 / +225〜275G)に対して
+   「貯めれば買えるが、カードを1枚買うとだいたい買えなくなる」水準。 */
 const SHOP_TRANSFORM_PRICE=30,SHOP_DELETE_PRICE=50,MIN_DECK_SIZE=5;
 function openShop(){
-  const act=Math.ceil(G.battle/5);
+  const act=setNum(); // 次のボス戦が属するセット(1〜3)
   const cards=[],usedNames=[];
   const cardCount=hasItem("flag")?7:6; // 軍旗: 提示カード+1枚
   for(let i=0;i<cardCount;i++){
@@ -1836,7 +1880,7 @@ function openShop(){
   const item=unowned.length?unowned[Math.floor(Math.random()*unowned.length)]:null;
   G.shop={act:act,cards:cards,
     itemId:item?item.id:null,
-    itemPrice:randInt([130,220,310][act-1],[150,240,330][act-1]),
+    itemPrice:randInt([85,175,230][act-1],[95,195,250][act-1]),
     itemSold:false,transformUsed:false,deleteUsed:false,
     mode:null,msg:"いらっしゃい！第"+G.battle+"戦の前に買い物していってね"};
   cleanupTransientFx();
@@ -1899,6 +1943,212 @@ function shopDeckCardClick(i){
 function leaveShop(){
   SFX.button();
   startBattle();
+}
+
+/* ================= チャレンジモード =================
+   ラスボス撃破で解放。保存デッキをボス級AIが操作し、毎戦ランダム生成の
+   相手デッキと連続対戦する。ライフ3、3回負けるまで何勝できるかを競う。
+   相手デッキ: 保存デッキと同枚数。展開号令カード13種+敵初期デッキ7種
+   (守護ゴーレム・掃討の騎士含む)のプールから、マナカーブ
+   1コスト15% / 2コスト25% / 3コスト25% / 4コスト20% / 5コスト10% / 6コスト5%
+   (最大剰余法で枚数化、同名は最大2枚)で生成。初期手札は1・2コスト各1枚以上保証。
+   自分の初期手札はAIが自動マリガン(5コスト以上と、低コストが無いときの高コストを戻す)。
+   永続アイテムは持ち込まない(デッキのみ)。 */
+const CHALLENGE_CURVE=[0.15,0.25,0.25,0.20,0.10,0.05]; // 1〜6コストの割合
+function challengePoolTemplates(){
+  const arch=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
+  return arch.concat(enemyStarterDeckTemplates());
+}
+function curveCounts(n){
+  const raw=CHALLENGE_CURVE.map(w=>w*n);
+  const counts=raw.map(Math.floor);
+  let rest=n-counts.reduce((a,b)=>a+b,0);
+  const order=raw.map((v,i)=>({i,frac:v-Math.floor(v)}))
+    .sort((a,b)=>b.frac-a.frac);
+  for(let k=0;rest>0;k=(k+1)%order.length){counts[order[k].i]++;rest--;}
+  return counts; // [1コスト,2,3,4,5,6]
+}
+function generateChallengeDeck(n){
+  const pool=challengePoolTemplates();
+  const counts=curveCounts(n);
+  const used={};
+  const deck=[];
+  counts.forEach((count,ci)=>{
+    const cost=ci+1;
+    const candidates=pool.filter(t=>t.cost===cost);
+    for(let k=0;k<count;k++){
+      let cand=candidates.filter(t=>(used[t.name]||0)<2);
+      if(!cand.length)cand=candidates;
+      const t=cand[Math.floor(Math.random()*cand.length)];
+      used[t.name]=(used[t.name]||0)+1;
+      deck.push(cloneTmpl(t));
+    }
+  });
+  return shuffle(deck);
+}
+function curveLabel(deck){
+  const c={};
+  for(const t of deck)c[t.cost]=(c[t.cost]||0)+1;
+  return Object.keys(c).map(Number).sort((a,b)=>a-b)
+    .map(k=>k+"コスト×"+c[k]).join(" ");
+}
+function openChallenge(){
+  if(!G.challengeData.unlocked)return;
+  SFX.button();
+  stopChallenge();
+  G.mode="run";G.screen="challenge";G.phase="challenge";
+  G.challengeMsg="";G.challengeViewDeck=null;
+  cleanupTransientFx();render();
+}
+function startChallenge(deckName,deck){
+  SFX.button();
+  G.mode="challenge";
+  G.ch={wins:0,lives:3,battles:0,deckName:deckName,
+    deck:deck.map(cloneTmpl),speed:"normal",skip:false,paused:false,
+    runId:(G.ch?G.ch.runId+1:1),autoNextTimer:null};
+  G.myDeck=deck.map(cloneTmpl);
+  G.items=[];G.gold=0;G.shop=null;
+  startChallengeBattle();
+}
+function startChallengeWithSaved(id){
+  const d=G.challengeData.decks.find(x=>x.id===id);
+  if(d)startChallenge(d.name,d.deck);
+}
+function startChallengeWithLastClear(){
+  if(G.challengeData.lastClearDeck)
+    startChallenge("直近のクリアデッキ",G.challengeData.lastClearDeck);
+}
+function stopChallenge(){
+  if(G.ch){
+    G.ch.runId++;
+    if(G.ch.autoNextTimer)clearTimeout(G.ch.autoNextTimer);
+    G.ch.autoNextTimer=null;
+  }
+}
+// 一時停止ゲート: 止まっている間は待ち、タイトルへ戻ったらfalseを返す
+async function challengeGate(){
+  const ch=G.ch;
+  if(!ch||G.mode!=="challenge")return false;
+  const runId=ch.runId;
+  while(ch.paused&&G.mode==="challenge"&&G.ch===ch&&ch.runId===runId)
+    await new Promise(r=>setTimeout(r,200));
+  return G.mode==="challenge"&&G.ch===ch&&ch.runId===runId;
+}
+function setChallengeSpeed(speed){
+  if(!G.ch)return;
+  G.ch.speed=speed;SFX.button();render();
+}
+function skipChallengeBattle(){
+  if(!G.ch||G.phase==="finished")return;
+  G.ch.skip=true;G.ch.paused=false;SFX.button();render();
+}
+function toggleChallengePause(){
+  if(!G.ch)return;
+  G.ch.paused=!G.ch.paused;SFX.button();render();
+}
+function quitChallenge(){
+  stopChallenge();
+  G.mode="run";G.ch=null;
+  backToStart();
+}
+function startChallengeBattle(){
+  const ch=G.ch;
+  if(!ch)return;
+  if(ch.autoNextTimer){clearTimeout(ch.autoNextTimer);ch.autoNextTimer=null;}
+  ch.battles++;ch.skip=false;ch.paused=false;
+  cleanupTransientFx();
+  G.screen="battle";G.phase="auto";G.animating=true;G.pending=null;G.mulliganSel=[];
+  G.selected=null;G.enhanceChoice=null;G.queue=[];G.processingQueue=false;
+  G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;G.shop=null;
+  G.itemFirstSummonUsed=false;
+  G.myDeck=ch.deck.map(cloneTmpl);
+  G.p=newSide();G.e=newSide();
+  G.playerSkill=0;G.enemySkill=0;
+  const mkDeck=tmpls=>tmpls.map(t=>{const c=makeCard(cloneTmpl(t));c.inDeck=true;return c;});
+  G.p.deck=shuffle(mkDeck(ch.deck));
+  const oppTemplates=generateChallengeDeck(ch.deck.length);
+  G.oppDeckLabel="ランダム生成"+oppTemplates.length+"枚("+curveLabel(oppTemplates)+")";
+  G.e.deck=guaranteeOpeningHand(shuffle(mkDeck(oppTemplates)));
+  for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
+  // 自分の初期手札はAIが自動マリガン
+  let returned=G.p.hand.filter(c=>c.cost>=5);
+  if(!G.p.hand.some(c=>c.cost<=2)){
+    const high=G.p.hand.filter(c=>!returned.includes(c))
+      .sort((a,b)=>b.cost-a.cost).slice(0,2);
+    returned=returned.concat(high);
+  }
+  if(returned.length&&G.p.deck.length){
+    const pool=shuffle(G.p.deck.concat(returned));
+    const drawn=pool.splice(0,Math.min(returned.length,pool.length));
+    G.p.deck=shuffle(pool);
+    let di=0;
+    G.p.hand=G.p.hand.map(c=>returned.includes(c)&&di<drawn.length?drawn[di++]:c);
+  }
+  G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
+  G.message="🏆チャレンジ第"+ch.battles+"戦(「"+ch.deckName+"」"+ch.deck.length+"枚)。"
+    +"あなたのAIが先行で戦うよ"+(returned.length?"(自動マリガン"+returned.length+"枚)":"");
+  SFX.turn();render();
+  challengeBattleLoop(ch.runId);
+}
+async function challengeAiTurn(opp,firstTurn){
+  const s=side(opp);
+  G.p.deathsThisTurn=0;G.e.deathsThisTurn=0;
+  if(!firstTurn){
+    s.maxPP=Math.min(10,s.maxPP+1);
+    s.pp=Math.max(0,s.maxPP-s.overload);s.overload=0;
+    drawCard(opp);
+    if(G.phase==="finished")return;
+  }
+  s.played=0;s.skillUsed=false;s.attacksUsed={};
+  for(const m of s.field)if(m){s.sick.delete(m.id);s.rushOnly.delete(m.id);}
+  onTurnStartAbilities(opp);
+  G.message=sideName(opp)+"のターン(PP"+s.pp+")";
+  render();await sleep(650);
+  if(G.phase==="finished"||!(await challengeGate()))return;
+  // 召喚(号令用に2PP温存)→号令→攻撃→残りPPで追加召喚、の賢い順番
+  const ready=s.field.filter(m=>m&&canAttackNow(m,opp,false)).length;
+  await aiSummonStep(opp,true,ready>=2?2:0);
+  if(G.phase==="finished"||!(await challengeGate()))return;
+  await aiSkillSmart(opp);
+  if(G.phase==="finished"||!(await challengeGate()))return;
+  await aiAttackPhase(opp,5); // ボス級の判断
+  if(G.phase==="finished"||!(await challengeGate()))return;
+  await aiSummonStep(opp,true,0);
+  if(G.phase==="finished")return;
+  onTurnEndAbilities(opp);
+  render();await sleep(500);
+}
+async function challengeBattleLoop(runId){
+  const ch=G.ch;
+  let first=true;
+  while(G.mode==="challenge"&&G.ch===ch&&ch.runId===runId&&G.phase!=="finished"){
+    await challengeAiTurn(false,first);
+    first=false;
+    if(G.phase==="finished"||G.mode!=="challenge"||ch.runId!==runId)break;
+    if(!(await challengeGate()))break;
+    G.turnCount++;
+    await challengeAiTurn(true,false);
+    if(!(await challengeGate()))break;
+  }
+}
+function scheduleChallengeNext(){
+  const ch=G.ch;
+  if(!ch||G.mode!=="challenge"||ch.lives<=0)return;
+  const runId=ch.runId;
+  const delay=ch.skip?400:ch.speed==="fast"?1400:3600;
+  ch.autoNextTimer=setTimeout(()=>{
+    if(G.mode==="challenge"&&G.ch===ch&&ch.runId===runId&&G.screen==="over")
+      startChallengeBattle();
+  },delay);
+}
+function challengeNextNow(){
+  if(!G.ch||G.ch.lives<=0)return;
+  SFX.button();startChallengeBattle();
+}
+function challengeRetry(){
+  if(!G.ch)return;
+  const name=G.ch.deckName,deck=G.ch.deck;
+  startChallenge(name,deck);
 }
 /* ================= 描画 ================= */
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
@@ -1977,34 +2227,37 @@ function ppBoxHtml(opp){
     +'<div class="ppNum">'+s.pp+" / "+s.maxPP+'</div><div class="ppDots">'+(dots||"・")+"</div></div>";
 }
 function skillBtnHtml(){
-  const sk=SKILLS[G.playerSkill];
-  let cd="";
-  if(G.playerSkill===2){
-    cd=G.p.skillCD>0
-      ?'<span class="cd">狙撃クールダウン中 ●○ あと'+G.p.skillCD+"ターン(2ターンに1回)</span>"
-      :'<span class="cd">狙撃 使用可 ○●(2ターンに1回)</span>';
-  }else if(G.p.skillUsed)cd='<span class="cd">このターンは使用済み</span>';
-  const label=G.skillTargeting?"対象を選んでね(クリックで取消)":sk.name+" "+sk.cost+"PP";
-  return '<button id="skillBtn" onclick="clickSkill()" '+(canUseSkill()||G.skillTargeting?"":"disabled")+">"+label+cd+"</button>";
+  const cd=G.p.skillUsed?'<span class="cd">このターンは使用済み</span>':"";
+  return '<button id="skillBtn" onclick="clickSkill()" '+(canUseSkill()?"":"disabled")
+    +">号令 2PP"+cd+"</button>";
 }
 function enemySkillHtml(){
-  const sk=SKILLS[G.enemySkill];
-  let extra="";
-  if(G.enemySkill===2)extra=G.e.skillCD>0?"(CDあと"+G.e.skillCD+")":"(使用可)";
-  else if(G.e.skillUsed)extra="(使用済み)";
-  return "敵スキル："+sk.name+" "+sk.cost+"PP"+extra;
+  return "敵スキル：号令 2PP"+(G.e.skillUsed?"(使用済み)":"");
+}
+function challengeControlsHtml(){
+  const ch=G.ch;
+  return '<div id="controls" class="challengeBar" style="flex:1">'
+    +'<span class="livesBox">🏆 '+ch.wins+'勝　ライフ '
+    +"♥".repeat(ch.lives)+"♡".repeat(Math.max(0,3-ch.lives))+"</span>"
+    +'<button class="sub'+(ch.speed==="normal"&&!ch.skip?" sel":"")
+    +'" onclick="setChallengeSpeed(\'normal\')">等速</button>'
+    +'<button class="sub'+(ch.speed==="fast"&&!ch.skip?" sel":"")
+    +'" onclick="setChallengeSpeed(\'fast\')">高速</button>'
+    +'<button class="sub'+(ch.skip?" sel":"")+'" onclick="skipChallengeBattle()">⏩ スキップ</button>'
+    +'<button class="sub" onclick="toggleChallengePause()">'
+    +(ch.paused?"▶ 再開":"⏸ 一時停止")+"</button></div>";
 }
 function fieldHtml(opp){
   const s=side(opp);let h='<div class="field" id="'+(opp?"enemyField":"playerField")+'">';
   // 攻撃候補として光らせるのは、選択中の攻撃者が実際に攻撃できるときだけ
   const selF=G.selected!==null?findOnField(G.selected,false):null;
-  const selCanHit=!!(selF&&!G.pending&&!G.skillTargeting&&canAttackNow(selF.m,false,false));
+  const selCanHit=!!(selF&&!G.pending&&canAttackNow(selF.m,false,false));
   const guardBlock=opp&&hasGuard(true); // 守護がいる間は守護だけが攻撃候補
   s.field.forEach((m,i)=>{
     if(!m)return; // 空きスロットは描かず、残りが中央に寄る
     h+='<div class="slot">';
     h+=cardHtml(m,{opp:opp,floatKey:(opp?"e":"p")+i,
-      targetable:isPendingTarget(i,opp)||(opp&&selCanHit&&(!guardBlock||m.guard))||(G.skillTargeting&&((G.playerSkill===2&&opp)||(G.playerSkill===1&&!opp&&G.p.sick.has(m.id)))),
+      targetable:isPendingTarget(i,opp)||(opp&&selCanHit&&(!guardBlock||m.guard)),
       fieldPos:(opp?"e":"p")+i,
       onclick:opp?"clickEnemyMonster("+i+")":"clickOwnMonster("+i+")"});
     h+="</div>";
@@ -2043,92 +2296,122 @@ function pendingHtml(){
   return h;
 }
 function battleHtml(){
-  // 突進(rushOnly)中はリーダーを攻撃できないので候補として光らせない
   const selF=G.selected!==null?findOnField(G.selected,false):null;
-  const leaderTargetable=(G.skillTargeting&&G.playerSkill===2)||
-    !!(selF&&!G.pending&&!G.skillTargeting&&canAttackNow(selF.m,false,true)&&!hasGuard(true));
-  let h='<div id="topbar"><span class="title">🃏 CardLab PC版</span>'
-    +'<span id="battleInfo">第'+actNum()+"幕・第"+G.battle+"戦/15　敵："+enemyName()
-    +"　"+enemySkillHtml()+"</span>"
-    +'<span style="font-size:12.5px;color:#aab">'+(isTrial()?"試行":"通常")+"・自分"+G.myDeck.length+"枚／相手:"+esc(G.oppDeckLabel)+"</span>"
-    +goldHtml()+itemsHtml()
-    +deckButtonHtml()
+  const leaderTargetable=
+    !!(selF&&!G.pending&&canAttackNow(selF.m,false,true)&&!hasGuard(true));
+  const isCh=G.mode==="challenge"&&G.ch;
+  let h='<div id="topbar"><span class="title">🃏 CardLab PC版</span>';
+  if(isCh){
+    h+='<span id="battleInfo">🏆チャレンジ第'+G.ch.battles+"戦　"+G.ch.wins
+      +"勝・ライフ♥×"+G.ch.lives+"(最高"+G.challengeData.best+"勝)　"
+      +enemySkillHtml()+"</span>"
+      +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
+      +G.myDeck.length+"枚／相手:"+esc(G.oppDeckLabel)+"</span>";
+  }else{
+    h+='<span id="battleInfo">第'+setNum()+"セット・第"+G.battle+"戦/9　敵："+enemyName()
+      +"　"+enemySkillHtml()+"</span>"
+      +'<span style="font-size:12.5px;color:#aab">自分'+G.myDeck.length+"枚／相手:"
+      +esc(G.oppDeckLabel)+"</span>"+goldHtml()+itemsHtml();
+  }
+  h+=deckButtonHtml()
     +'<button class="sub" style="margin-left:auto" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button>"
-    +'<button class="sub" onclick="backToStart()">最初から</button></div>';
+    +(isCh?'<button class="sub" onclick="quitChallenge()">チャレンジ終了</button>'
+          :'<button class="sub" onclick="backToStart()">最初から</button>')
+    +"</div>";
   // 相手リーダー
   h+='<div class="leaderBar"><div id="enemyLeader" class="leader'+(leaderTargetable?" targetable":"")
     +'" onclick="clickEnemyLeader()"><span>👹 '+enemyName()+'</span><span class="hp">♥'+Math.max(0,G.e.leaderHP)+"</span>"
     +floatsHtml("el")+'<span class="sub">山札 '+G.e.deck.length+"枚"
-    +(isTrial()?" / 捨て札 "+G.e.discard.length+"枚":"")+" / 手札 "+G.e.hand.length+"枚</span></div>"
+    +" / 捨て札 "+G.e.discard.length+"枚 / 手札 "+G.e.hand.length+"枚</span></div>"
     +ppBoxHtml(true)+"</div>";
   h+=fieldHtml(true);
   h+='<div id="message">'+esc(G.message)+"</div>";
   h+=pendingHtml()+enhanceHtml()+queueHtml();
   h+=fieldHtml(false);
   // 自分リーダー+操作
-  h+='<div class="leaderBar"><div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"")+'"><span>🧑 あなた</span><span class="hp">♥'+Math.max(0,G.p.leaderHP)+"</span>"
+  h+='<div class="leaderBar"><div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"")+'"><span>🧑 '+(isCh?"あなた(AI操作)":"あなた")+'</span><span class="hp">♥'+Math.max(0,G.p.leaderHP)+"</span>"
     +floatsHtml("pl")+'<span class="sub">山札 '+G.p.deck.length+"枚"
-    +(isTrial()?" / 捨て札 "+G.p.discard.length+"枚":"")+" / 手札 "+G.p.hand.length+"枚</span></div>"
+    +" / 捨て札 "+G.p.discard.length+"枚 / 手札 "+G.p.hand.length+"枚</span></div>"
     +ppBoxHtml(false)
-    +'<div id="controls" style="flex:1">'+skillBtnHtml()
-    +'<button id="endTurnBtn" onclick="endTurn()" '
-    +((G.phase==="player"&&!G.animating&&!G.pending&&!G.queue.length)?"":"disabled")
-    +">ターン終了 ▶</button></div></div>";
+    +(isCh?challengeControlsHtml()
+      :'<div id="controls" style="flex:1">'+skillBtnHtml()
+      +'<button id="endTurnBtn" onclick="endTurn()" '
+      +((G.phase==="player"&&!G.animating&&!G.pending&&!G.queue.length)?"":"disabled")
+      +">ターン終了 ▶</button></div>")
+    +"</div>";
   // 手札
   h+='<div id="hand">';
   for(const c of G.p.hand)h+=cardHtml(c,{inHand:true,onclick:"clickHand("+c.id+")"});
   if(!G.p.hand.length)h+='<div style="color:#889;padding:40px">手札なし</div>';
   h+="</div>";
-  h+='<details class="hint"><summary>操作のしかた</summary>手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。'
-    +"攻撃アニメーション中も次の攻撃・召喚を先行入力できます(キュー表示・対象が死んだら自動スキップ)。"
-    +"🛡️聖なる盾 🧱守護(いる間は守護しか攻撃できない) ❄️凍結 💤召喚酔い ✓攻撃済み 🏃突進(モンスターのみ即攻撃可)</details>";
+  h+='<details class="hint"><summary>操作のしかた</summary>'
+    +(isCh?"自分の操作もボス級AIが担当するオートバトル。等速/高速/スキップ/一時停止で観戦できるよ。"
+      :"手札を自分の場へドラッグ＆ドロップで召喚(クリックでも可)／自分のモンスター(緑に光る)をドラッグして対象の上で離す、またはクリック→攻撃対象クリック。"
+      +"攻撃アニメーション中も次の攻撃・召喚を先行入力できます(キュー表示・対象が死んだら自動スキップ)。")
+    +"🛡️聖なる盾 🧱守護(いる間は守護しか攻撃できない) ❄️凍結 💤召喚酔い ✓攻撃済み</details>";
   return h;
 }
-function deckChoiceRow(isOpponent){
-  const cur=isOpponent?G.opponentDeckChoice:G.playerDeckChoice;
-  let h='<div class="choiceRow">';
-  if(isOpponent)h+='<button class="'+(cur===-1?"sel":"")+'" onclick="setDeckChoice(true,-1)">自動(仕様通り)</button>';
-  DECK_NAMES.forEach((n,i)=>{
-    h+='<button class="'+(cur===i?"sel":"")+'" onclick="setDeckChoice('+isOpponent+","+i+')">'+n+"</button>";
-  });
-  return h+"</div>";
-}
 function startHtml(){
+  const cd=G.challengeData;
   let h='<div class="overlay"><div class="panel"><h1>🃏 CardLab PC版</h1>'
-    +"<p>対CPU・リーダー体力20・先行。15戦(5戦×3幕)を勝ち抜こう。<br>"
-    +"各幕は雑魚系3戦→エリート→ボス。ボスとは3回戦うよ。<br>"
-    +"勝つと報酬カードがデッキに追加され、ゴールドももらえる。<br>"
-    +"ショップは2戦ごと(第2・4・6・8・10・12・14戦の勝利後)に寄れて、カード購入・変化・削除・永続アイテムが買える。"
-    +"戦闘開始時にマリガン(引き直し)ができる。</p>"
-    +"<h2>ルールを選ぼう</h2>"
-    +'<div class="choiceRow">'
-    +'<button class="'+(isTrial()?"sel":"")+'" onclick="setRuleMode(\'trial\')">試行（寝坊なし・7枚循環）<br><small>1ターン目から通常ドロー。デッキがなくなったら捨て札をシャッフルして戻す</small></button>'
-    +'<button class="'+(!isTrial()?"sel":"")+'" onclick="setRuleMode(\'normal\')">通常（寝坊・20枚）<br><small>1・2ターン目は1・2コストを引けない</small></button>'
-    +"</div>"
-    +"<h2>リーダースキルを選ぼう</h2>"+'<div class="choiceRow skillChoices">';
-  SKILLS.forEach((sk,i)=>{
-    h+='<button class="'+(G.playerSkill===i?"sel":"")+'" onclick="setSkill('+i+')">'
-      +sk.name+"<br><small>"+sk.desc+"</small><br><small>出現カード："
-      +ARCH_NAMES[SKILL_ARCH[i]]+"型</small></button>";
-  });
-  h+="</div><h2>自分のデッキ(デバッグ)</h2>"+deckChoiceRow(false)
-    +"<h2>相手のデッキ(デバッグ)</h2>"+deckChoiceRow(true)
-    +"<p>相手を明示選択すると、自動の置き換え仕様より優先されます。</p>"
-    +'<div style="margin-top:14px">'+deckButtonHtml("🃏 自分のデッキを確認")+"</div>"
+    +"<p>対CPU・先行。初期デッキ7枚から始めて、9戦(3戦×3セット)を勝ち抜こう。<br>"
+    +"各セットは雑魚→エリート→ボス。リーダースキルは自分も敵も「号令」(2PP：味方全体+1攻撃)。<br>"
+    +"デッキがなくなったら捨て札をシャッフルして戻す循環ルール。戦闘開始時にマリガンできる。<br>"
+    +"勝つと展開号令の報酬カードがデッキに追加され、ゴールドももらえる。<br>"
+    +"ショップはエリート戦の勝利後(第2・5・8戦の後・全3回)に寄れて、カード購入・変化・削除・永続アイテムが買える。<br>"
+    +"第9戦のラスボスを倒すとチャレンジモードが解放されるよ。</p>"
     +(G.savedRun
-      ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">▶ つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":"")+'・'+(G.savedRun.ruleMode==="trial"?"試行":"通常")+'・デッキ'+G.savedRun.myDeck.length+'枚・💰'+(G.savedRun.gold||0)+'G)</button></div>'
+      ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">▶ つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・💰'+(G.savedRun.gold||0)+'G)</button></div>'
        +'<div style="margin-top:8px"><button class="sub" onclick="clearSaveBtn()">セーブを消す</button></div>'
       :"")
     +'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px" onclick="startRun()">'+(G.savedRun?"最初から始める":"▶ ゲーム開始")+'</button></div>'
-    +'<div style="margin-top:12px"><button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
+    +(cd.unlocked
+      ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジモード(最高'+cd.best+'勝)</button></div>'
+      :'<div style="margin-top:14px"><button class="sub" disabled>🔒 チャレンジモード(ラスボス撃破で解放)</button></div>')
+    +'<div style="margin-top:14px">'+deckButtonHtml("🃏 自分のデッキを確認")
+    +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
     +"</div></div>";
   return h;
 }
+function challengeHtml(){
+  const cd=G.challengeData;
+  let h='<div class="overlay"><div class="panel"><h1>🏆 チャレンジモード</h1>'
+    +"<p>保存デッキをボス級AIが操作するオートバトル。相手は毎戦ランダム生成"
+    +"(保存デッキと同枚数・マナカーブ 1:15% 2:25% 3:25% 4:20% 5:10% 6:5%)。<br>"
+    +"ライフ3、3回負けるまで何勝できるかを競う。最高記録：<b>"+cd.best+"勝</b></p>"
+    +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
+    +"<h2>保存デッキを選んで開始</h2>";
+  if(cd.decks.length){
+    for(const d of cd.decks){
+      h+='<div class="challengeDeckRow"><span class="cdName">🃏 '+esc(d.name)+"</span>"
+        +'<button style="background:#2e7d32" onclick="startChallengeWithSaved(\''+d.id+'\')">▶ このデッキで開始</button>'
+        +'<button class="sub" onclick="viewSavedDeck(\''+d.id+'\')">デッキ確認</button>'
+        +'<button class="warn" onclick="deleteSavedDeck(\''+d.id+'\')">削除</button>'
+        +'<span class="cdMeta">'+d.deck.length+"枚・"+esc(curveLabel(d.deck))+"</span></div>";
+    }
+  }else if(cd.lastClearDeck){
+    h+='<div class="challengeDeckRow"><span class="cdName">🃏 直近のクリアデッキ(未命名)</span>'
+      +'<button style="background:#2e7d32" onclick="startChallengeWithLastClear()">▶ このデッキで開始</button>'
+      +'<span class="cdMeta">'+cd.lastClearDeck.length+"枚・"
+      +esc(curveLabel(cd.lastClearDeck))+"</span></div>";
+  }else{
+    h+="<p>保存デッキがまだないよ。ラスボスを倒してデッキを保存しよう。</p>";
+  }
+  h+='<div style="margin-top:16px"><button class="sub" onclick="backToStart()">タイトルへ戻る</button>'
+    +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
+    +"</div></div>";
+  return h;
+}
+function viewSavedDeck(id){
+  const d=G.challengeData.decks.find(x=>x.id===id);
+  if(!d)return;
+  G.challengeViewDeck={title:"保存デッキ「"+d.name+"」",deck:d.deck};
+  openDeckViewer();
+}
 function mulliganHtml(){
   let h='<div class="overlay"><div class="panel"><h1>🔀 マリガン</h1>'
-    +"<p>初期手札。引き直したいカードをタップで選んでね(複数可)。<br>"
-    +(isTrial()?"試行モード：寝坊なし・7枚循環。":"通常モード：引き直しても1・2コストは来ない(寝坊制約)。")
-    +"</p>"+'<div class="mulliganCards">';
+    +"<p>初期手札。引き直したいカードをタップで選んでね(複数可)。</p>"
+    +'<div class="mulliganCards">';
   for(const c of G.p.hand){
     const sel=G.mulliganSel.includes(c.id);
     h+=cardHtml(c,{inHand:true,onclick:"toggleMulligan("+c.id+")"})
@@ -2163,12 +2446,12 @@ function rewardHtml(){
 function shopHtml(){
   const sh=G.shop;if(!sh)return "";
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
-    +"<h1>🛒 ショップ(第"+sh.act+"幕・第"+G.battle+"戦の前)</h1>"
+    +"<h1>🛒 ショップ(第"+sh.act+"セット・第"+G.battle+"戦の前)</h1>"
     +"<p>"+goldHtml()+"　デッキ "+G.myDeck.length+"枚</p>"
     +'<div style="margin:8px 0">'+deckButtonHtml()+"</div>"
     +(G.items.length?"<p>"+itemsHtml()+"</p>":"")
     +'<p style="color:#ffd76a;font-weight:bold">'+esc(sh.msg)+"</p>"
-    +"<h2>カード("+sh.cards.length+"枚・うち1枚は80%割引セール／"+ARCH_NAMES[playerArch()]+"型)</h2>"
+    +"<h2>カード("+sh.cards.length+"枚・うち1枚は80%割引セール／展開号令)</h2>"
     +'<div class="shopCards">';
   sh.cards.forEach((c,i)=>{
     const m=makeCard(cloneTmpl(c.tmpl));m.id=-(200+i);
@@ -2221,14 +2504,42 @@ function shopHtml(){
   return h;
 }
 function overHtml(){
-  const clear=G.won&&G.battle>=15;
-  return '<div class="overlay"><div class="panel"><h1>'
-    +(clear?"🏆 全15戦クリア！":G.won?"🎉 勝利！":"💀 敗北…")+"</h1><p>"
-    +(clear?"3体のボスを倒して完全制覇！おめでとう！":
-      G.won?"相手リーダーを倒した！":"第"+G.battle+"戦で倒れた…また挑戦しよう。")
+  if(G.mode==="challenge"&&G.ch){
+    const ch=G.ch,dead=ch.lives<=0;
+    return '<div class="overlay"><div class="panel"><h1>'
+      +(dead?"🏁 チャレンジ終了":G.won?"🎉 第"+ch.battles+"戦 勝利！":"💀 第"+ch.battles+"戦 敗北…")
+      +"</h1><p>「"+esc(ch.deckName)+"」　<b>"+ch.wins+"勝</b>・ライフ "
+      +"♥".repeat(ch.lives)+"♡".repeat(Math.max(0,3-ch.lives))
+      +"<br>最高記録："+G.challengeData.best+"勝"
+      +(dead?"<br>3回負けたのでここまで。記録は"+ch.wins+"勝！":
+        "<br>このあと自動で次の戦闘へ進むよ(相手デッキは生成し直し)")
+      +'</p><div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
+      +(dead
+        ?'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="challengeRetry()">もう一度挑戦</button>'
+         +'<button style="font-size:18px;padding:14px 36px" onclick="quitChallenge()">タイトルへ戻る</button>'
+        :'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="challengeNextNow()">次の戦闘へ ▶</button>'
+         +'<button class="sub" onclick="quitChallenge()">チャレンジをやめる</button>')
+      +"</div></div></div>";
+  }
+  const clear=G.won&&G.battle>=9;
+  let h='<div class="overlay"><div class="panel"><h1>'
+    +(clear?"🏆 全9戦クリア！":G.won?"🎉 勝利！":"💀 敗北…")+"</h1><p>"
+    +(clear?"ラスボスを倒して完全制覇！チャレンジモードが解放されたよ！":
+      G.won?"相手リーダーを倒した！":"第"+G.battle+"戦で倒れた…タイトルの「つづきから」で再挑戦できるよ。")
     +(clear?"<br>最終ゴールド 💰"+G.gold+"G／デッキ"+G.myDeck.length+"枚":"")
-    +'</p><div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
+    +"</p>";
+  if(clear){
+    h+="<h2>🏆 クリアデッキを保存</h2>"
+      +"<p>名前をつけて保存すると、チャレンジモードで使えるよ(複数保存OK)。</p>"
+      +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
+      +'<div style="margin:12px 0"><input id="saveDeckName" class="nameInput" maxlength="24" '
+      +'placeholder="デッキ名(空なら自動で命名)"></div>'
+      +'<div class="choiceRow"><button style="background:#b8860b" onclick="saveClearDeck()">💾 名前をつけて保存</button>'
+      +'<button style="background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジモードへ</button></div>';
+  }
+  h+='<div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
     +'<button style="font-size:18px;padding:14px 36px" onclick="backToStart()">タイトルへ戻る</button></div></div></div>';
+  return h;
 }
 
 /* ================= デッキ確認 =================
@@ -2240,19 +2551,20 @@ function deckButtonHtml(label){
     +(label||"🃏 デッキ確認")+"</button>";
 }
 function deckViewerSections(){
+  if(G.screen==="challenge"&&G.challengeViewDeck)
+    return [G.challengeViewDeck];
   if(G.screen==="start"){
     const sections=[];
     if(G.savedRun&&Array.isArray(G.savedRun.myDeck)){
-      sections.push({title:"つづきからのデッキ（第"+G.savedRun.battle+"戦・"
-        +(G.savedRun.ruleMode==="trial"?"試行":"通常")+"）",
+      sections.push({title:"つづきからのデッキ（第"+G.savedRun.battle+"戦）",
         deck:G.savedRun.myDeck});
     }
-    sections.push({title:(sections.length?"最初から始める場合のデッキ（選択中）":"開始時のデッキ（選択中）")
-      +"："+DECK_NAMES[G.playerDeckChoice]+"／"+(isTrial()?"試行（寝坊なし・循環）":"通常（寝坊）"),
-      deck:baseDeckTemplates(G.playerDeckChoice)});
+    sections.push({title:sections.length?"最初から始める場合の初期デッキ":"初期デッキ",
+      deck:starterDeckTemplates()});
     return sections;
   }
-  return [{title:"現在のデッキ構成",deck:G.myDeck||[]}];
+  return [{title:G.mode==="challenge"?"使用中の保存デッキ":"現在のデッキ構成",
+    deck:G.myDeck||[]}];
 }
 function groupedDeck(deck){
   const map=new Map();
@@ -2407,6 +2719,7 @@ function render(){
   document.querySelectorAll(".field .card").forEach(el=>{
     before[el.getAttribute("data-mid")]=el.getBoundingClientRect();});
   if(G.screen==="start"){morphApp(startHtml());refreshAttackArrow();return;}
+  if(G.screen==="challenge"){morphApp(challengeHtml());refreshAttackArrow();return;}
   if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
   let h=battleHtml();
   if(G.screen==="mulligan")h+=mulliganHtml();
@@ -2436,13 +2749,8 @@ function render(){
   // (差分描画のclass同期で消えたままだとゴーストと二重に見える)
   if(typeof refreshHandDragVisuals==="function")refreshHandDragVisuals();
 }
-function setSkill(i){G.playerSkill=i;SFX.button();render();}
-function setDeckChoice(isOpponent,i){
-  if(isOpponent)G.opponentDeckChoice=i;else G.playerDeckChoice=i;
-  SFX.button();render();
-}
 function toggleMute(){muted=!muted;saveSettings();if(!muted)SFX.button();render();}
-function backToStart(){SFX.button();cleanupTransientFx();G.screen="start";G.phase="player";G.queue=[];G.selected=null;G.pending=null;G.skillTargeting=false;render();}
+function backToStart(){SFX.button();stopChallenge();G.mode="run";G.ch=null;cleanupTransientFx();G.screen="start";G.phase="player";G.queue=[];G.selected=null;G.pending=null;render();}
 
 /* ================= 攻撃矢印と対象発光 =================
    攻撃者を「選んでいる」間は経路を問わず常に半透明矢印を出す:
@@ -2457,7 +2765,7 @@ let dragHand=null;                    // 手札ドラッグ状態(同上)
 let aimPointer=null;                  // {x,y} 最後に知っているポインタ位置
 let arrowRafId=null;
 function aimingAttacker(){
-  if(G.screen!=="battle"||G.phase!=="player"||G.pending||G.skillTargeting)return null;
+  if(G.screen!=="battle"||G.phase!=="player"||G.pending)return null;
   if(dragHand&&dragHand.active)return null; // 手札ドラッグ中は矢印を出さない
   // 押している間はドラッグ判定前でもそのモンスターから矢印を出す
   const id=dragAtk?dragAtk.attackerId:G.selected;
@@ -2479,7 +2787,7 @@ function refreshAttackArrow(){
       .forEach(el=>el.classList.remove("aimedTarget","dragTarget"));
     // 手札ドラッグ中は攻撃候補の発光も消す(矢印だけ消えて敵が光り続けると
     // 何を狙っているのか分からなくなる)。pending/スキル対象の発光は残す。
-    if(dragHand&&dragHand.active&&!G.pending&&!G.skillTargeting){
+    if(dragHand&&dragHand.active&&!G.pending){
       document.querySelectorAll('[data-field^="e"],#enemyLeader')
         .forEach(el=>el.classList.remove("targetable"));
     }
@@ -2572,7 +2880,7 @@ function clearDragHighlights(){
 document.addEventListener("pointerdown",ev=>{
   if(ev.button!==undefined&&ev.button!==0)return;
   if(dragAtk||dragHand)return; // マルチタッチで状態を上書きしてゴーストを孤児化させない
-  if(busyBlock()||G.pending||G.skillTargeting)return;
+  if(busyBlock()||G.pending)return;
   const el=ev.target.closest?ev.target.closest('[data-field^="p"]'):null;
   if(!el)return;
   const index=parseInt(el.getAttribute("data-field").slice(1),10);
@@ -2679,7 +2987,7 @@ function refreshHandDragVisuals(){
 document.addEventListener("pointerdown",ev=>{
   if(ev.button!==undefined&&ev.button!==0)return;
   if(dragAtk||dragHand)return; // マルチタッチで状態を上書きしてゴーストを孤児化させない
-  if(busyBlock()||G.pending||G.skillTargeting)return;
+  if(busyBlock()||G.pending)return;
   const el=ev.target.closest?ev.target.closest("#hand .card"):null;
   if(!el)return;
   const id=parseInt(el.getAttribute("data-mid"),10);
@@ -2753,11 +3061,10 @@ document.addEventListener("keydown",ev=>{
     if(G.deckViewerOpen)closeDeckViewer();
     else if(G.enhanceChoice)cancelEnhanceChoice();
     else if(G.pending)cancelPending();
-    else if(G.skillTargeting){G.skillTargeting=false;render();}
     else if(G.selected!==null){G.selected=null;render();}
   }
 });
-loadSettings();G.savedRun=loadSave();
+loadSettings();loadChallengeData();G.savedRun=loadSave();
 render();
 </script>
 </body>
