@@ -2177,7 +2177,7 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockTicketsV2:true,unlockTicketsV3:true,unlockedCards:[]},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockedCards:[]},
   challengeViewDeck:null,challengeMsg:"",
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
@@ -2969,17 +2969,21 @@ const CHALLENGE_PERKS=[
   {wins:45,kind:"gold",label:"+100G"},
   {wins:50,kind:"deck",label:"好きなカード1枚"}
 ];
-/* 解放チケットの節目: 特典段階(5の倍数)以外の全ての勝数段階の報酬。
-   序盤ほど多くもらえる配分(2026-12-20調整):
-     1勝:5枚 / 2勝:4枚 / 3・4・6勝:3枚 /
-     7〜39勝の節目:2枚 / 41〜49勝の節目:1枚
+/* 解放チケットの節目: 特典段階(5の倍数)以外の勝数段階の報酬。
+   序盤をさらに厚くした配分(2026-12-20再調整):
+     1勝:5枚 / 2・3・4・6・7勝:4枚 /
+     8・9・11・12・13・14・16・17・18・19勝:3枚 /
+     21・22・23・24・26・27・28・29勝:2枚 /
+     31・33・36・38・41・43・46・48・49勝:1枚
+   後半は2〜3勝に1枚まで薄くし、その分を序盤へ回した。
    1勝だけでカード1枚(5枚)を解放できる。累計は最大80枚のまま
-   (5+4+3×3+2×27+1×8=80)で、ロック16枚を全部解放できる。
-   例: 初回記録9勝なら5+4+3+3+3+2+2+2=24枚分。 */
-const UNLOCK_TICKET_MILESTONES=Array.from({length:50},(_,i)=>i+1)
-  .filter(w=>w%5!==0);
+   (5+4×5+3×10+2×8+1×9=80)で、ロック16枚を全部解放できる。
+   例: 初回記録9勝なら5+4×5+3+3=31枚分。 */
+const UNLOCK_TICKET_MILESTONES=[
+  1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19,
+  21,22,23,24,26,27,28,29,31,33,36,38,41,43,46,48,49];
 const UNLOCK_TICKET_AWARDS=UNLOCK_TICKET_MILESTONES.map(w=>
-  w===1?5:w===2?4:w<=6?3:w<=39?2:1);
+  w===1?5:w<=7?4:w<=19?3:w<=29?2:1);
 function unlockTicketMilestonesReached(best){
   return UNLOCK_TICKET_MILESTONES.filter(w=>(best||0)>=w).length;
 }
@@ -3001,7 +3005,8 @@ function syncUnlockTickets(){
   // 旧仕様(節目ごとに1枚)からの移行: unlockTicketsV2が無い保存データは
   // 付与済み分をもう1倍分追加し(使った分は残数から既に引かれているので
   // 残数+付与済みが正しい残数になる)、付与済み枚数を2倍にする。
-  // 旧配分(節目ごとに2枚)からの移行(unlockTicketsV3が無い保存データ):
+  // 旧配分(節目ごとに2枚、次いで序盤厚め配分)からの移行
+  // (unlockTicketsV3/V4が無い保存データ):
   // 新配分の累計は全ての勝数で旧配分以上なので、不足分だけを残数に
   // 補えばよい。使った分は残数から引かれたまま、二重付与も減額もない。
   const cd=G.challengeData;
@@ -3014,6 +3019,7 @@ function syncUnlockTickets(){
     migrated=true;
   }
   if(!cd.unlockTicketsV3){cd.unlockTicketsV3=true;migrated=true;}
+  if(!cd.unlockTicketsV4){cd.unlockTicketsV4=true;migrated=true;}
   const target=unlockTicketsForBest(challengePerkBest());
   const earned=cd.unlockTicketsEarned||0;
   if(target<=earned){if(migrated)saveChallengeData();return 0;}
@@ -3267,6 +3273,7 @@ function loadChallengeData(){
         ?Math.floor(d.unlockTicketsEarned):0,
       unlockTicketsV2:!!d.unlockTicketsV2,
       unlockTicketsV3:!!d.unlockTicketsV3,
+      unlockTicketsV4:!!d.unlockTicketsV4,
       unlockedCards:Array.isArray(d.unlockedCards)
         ?[...new Set(d.unlockedCards.filter(n=>LOCKED_CARDS.includes(n)))]:[]
     };
