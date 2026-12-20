@@ -414,18 +414,19 @@ const STARTER=[
 ["炎の竜","🐉",5,4,4],["闇の騎士","🌑",5,4,4],["光の僧侶","✨",5,3,5],
 ["巨人","🦣",5,4,5],["古いゴーレム","🗿",5,3,6],["古龍","🐲",5,5,4]
 ];
-// 敵の初期デッキ専用: 石ゴーレム/聖騎士と入れ替える
+// 敵の初期デッキ専用: 石ゴーレム/聖騎士と入れ替える(影の狼→火花の射手はプールから)
 const ENEMY_SWAP_TEMPLATES={
   "守護ゴーレム":{name:"守護ゴーレム",emoji:"🗿",cost:3,attack:1,hp:4,ability:"guard",text:"守護",isSpell:false},
   "掃討の騎士":{name:"掃討の騎士",emoji:"⚔️",cost:4,attack:2,hp:2,ability:"sweepKnight",text:"登場時、敵全体に1ダメージ",isSpell:false}
 };
 function enemySwapTemplates(deck){
-  // 石ゴーレム→守護ゴーレム、聖騎士→掃討の騎士(各1枚。無ければそのまま)
+  // 影の狼→火花の射手、石ゴーレム→守護ゴーレム、聖騎士→掃討の騎士
+  // (各1枚。無ければそのまま。自分の初期デッキは影の狼のまま)
   const out=deck.map(cloneTmpl);
-  const swaps=[["石ゴーレム","守護ゴーレム"],["聖騎士","掃討の騎士"]];
+  const swaps=[["影の狼","火花の射手"],["石ゴーレム","守護ゴーレム"],["聖騎士","掃討の騎士"]];
   for(const [from,to] of swaps){
     const i=out.findIndex(t=>t.name===from);
-    if(i>=0)out[i]=cloneTmpl(ENEMY_SWAP_TEMPLATES[to]);
+    if(i>=0)out[i]=ENEMY_SWAP_TEMPLATES[to]?cloneTmpl(ENEMY_SWAP_TEMPLATES[to]):poolByName(to);
   }
   return out;
 }
@@ -538,7 +539,8 @@ function pickCurve7(templates){
   return picked;
 }
 function enemyStarterDeckTemplates(){
-  // 敵の初期デッキ: 石ゴーレム→守護ゴーレム、聖騎士→掃討の騎士
+  // 敵の初期デッキ: 影の狼→火花の射手、石ゴーレム→守護ゴーレム、聖騎士→掃討の騎士
+  // (ちびモンスター、若き騎士、火花の射手、守護ゴーレム、炎の魔女、掃討の騎士、炎の竜)
   return enemySwapTemplates(starterDeckTemplates());
 }
 // ラスボス(第9戦)の固定20枚デッキ
@@ -1339,7 +1341,7 @@ function buildOpponentTemplates(){
     }else G.oppDeckLabel="ボス完成形(展開号令)";
     return deck;
   }
-  // 雑魚/エリート: 自分のデッキの写し(石ゴーレム/聖騎士は敵初期入れ替え)に
+  // 雑魚/エリート: 自分のデッキの写し(影の狼/石ゴーレム/聖騎士は敵初期入れ替え)に
   // 展開号令カードを規定枚数だけ置換。セットが進むほど置換が増える。
   const deck=enemySwapTemplates(G.myDeck);
   const n=Math.min(deck.length,BATTLE_REPLACE[G.battle]||0);
@@ -2446,8 +2448,8 @@ function leaveShop(){
    相手デッキと連続対戦する。ライフ3、3回負けるまで何勝できるかを競う。
    相手の体力は第1戦20から1戦ごとに+1(自分は20固定)。
    結果画面では止まり、「次の戦闘へ」ボタンを押すまで次戦に進まない。
-   相手デッキ: 保存デッキと同枚数。展開号令カード28種+敵初期デッキ7種
-   (守護ゴーレム・掃討の騎士含む)のプールから、マナカーブ
+   相手デッキ: 保存デッキと同枚数。展開号令カード28種+敵初期デッキ
+   (火花の射手・守護ゴーレム・掃討の騎士含む、同名は重複除去)のプールから、マナカーブ
    1:13% / 2:23% / 3:23% / 4:18% / 5:10% / 6:6% / 7:4% / 8:3%
    (最大剰余法で枚数化、同名は最大2枚)で生成。初期手札は1・2コスト各1枚以上保証。
    自分の初期手札はAIが自動マリガン(5コスト以上と、低コストが無いときの高コストを戻す)。
@@ -2455,7 +2457,9 @@ function leaveShop(){
 const CHALLENGE_CURVE=[0.13,0.23,0.23,0.18,0.10,0.06,0.04,0.03]; // 1〜8コストの割合
 function challengePoolTemplates(){
   const arch=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
-  return arch.concat(enemyStarterDeckTemplates());
+  const seen=new Set(arch.map(t=>t.name));
+  // 火花の射手は展開号令プールと敵初期デッキの両方にあるので重複を除く
+  return arch.concat(enemyStarterDeckTemplates().filter(t=>!seen.has(t.name)));
 }
 function curveCounts(n){
   const raw=CHALLENGE_CURVE.map(w=>w*n);
