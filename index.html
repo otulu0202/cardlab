@@ -2294,7 +2294,7 @@ function openChallenge(){
   if(!G.challengeData.unlocked)return;
   SFX.button();
   stopChallenge();
-  G.mode="run";G.screen="challenge";G.phase="challenge";
+  G.mode="run";G.vsReturn="challenge";G.screen="challenge";G.phase="challenge";
   G.challengeMsg="";G.challengeViewDeck=null;
   cleanupTransientFx();render();
 }
@@ -2485,6 +2485,9 @@ function challengeNextNow(){
   if(!G.ch)return;
   if(G.ch.kind==="versus"){
     if(G.ch.seriesDone)return;
+    // 「次の戦闘へ」は1戦だけ進んで、次の結果画面で必ず止まる
+    G.ch.autoNext=false;
+    if(G.ch.autoNextTimer){clearTimeout(G.ch.autoNextTimer);G.ch.autoNextTimer=null;}
     SFX.button();startVersusBattle();return;
   }
   if(G.ch.lives<=0)return;
@@ -2635,6 +2638,9 @@ function viewVsOpponentDeck(){
 function selectVsDeck(id){G.vsSelId=id;SFX.select();render();}
 function vsOwnDeckChoice(){
   const cd=G.challengeData;
+  // 初期デッキ(7枚)でも挑める。ラスボス未撃破の友達でもすぐ対戦できるように
+  if(G.vsSelId==="starter")
+    return {name:"初期デッキ",deck:starterDeckTemplates()};
   if(G.vsSelId&&G.vsSelId!=="lastClear"){
     const d=cd.decks.find(x=>x.id===G.vsSelId);
     if(d)return {name:d.name,deck:d.deck};
@@ -2643,7 +2649,7 @@ function vsOwnDeckChoice(){
     return {name:"直近のクリアデッキ",deck:cd.lastClearDeck};
   if(cd.decks.length)return {name:cd.decks[0].name,deck:cd.decks[0].deck};
   if(cd.lastClearDeck)return {name:"直近のクリアデッキ",deck:cd.lastClearDeck};
-  return null;
+  return {name:"初期デッキ",deck:starterDeckTemplates()};
 }
 function startVersus(){
   const own=vsOwnDeckChoice();
@@ -2672,8 +2678,26 @@ function versusRematch(){
 function quitVersus(){
   stopChallenge();
   G.mode="run";G.ch=null;
-  G.screen="challenge";G.phase="challenge";
+  // 入ってきた画面へ戻る(タイトルからならコード対戦画面、チャレンジからならチャレンジ画面)
+  G.screen=(G.vsReturn==="challenge"&&G.challengeData.unlocked)?"challenge":"versus";
+  G.phase=G.screen;
   cleanupTransientFx();SFX.button();render();
+}
+// 「10回勝つまで自動で進む」: 以降の各戦結果を自動送りし、最終結果で止まる
+function versusAutoToEnd(){
+  const ch=G.ch;
+  if(!ch||ch.kind!=="versus"||ch.seriesDone)return;
+  ch.autoNext=true;
+  SFX.button();startVersusBattle();
+}
+// デッキコード対戦は最初から開いている(ラスボス未撃破でもタイトルから入れる)
+function openVersus(){
+  SFX.button();
+  stopChallenge();
+  G.mode="run";G.ch=null;G.vsReturn="versus";
+  G.screen="versus";G.phase="versus";
+  G.challengeViewDeck=null;
+  cleanupTransientFx();render();
 }
 // 自動進行の次戦タイマー。発火時にもautoNextを再確認する
 // (結果画面でOFFにされたら、仕掛け済みタイマーが残っていても進まない)
@@ -3049,6 +3073,8 @@ function startHtml(){
     +(cd.unlocked
       ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openChallenge()">🏆 チャレンジモード(最高'+cd.best+'勝)</button></div>'
       :'<div style="margin-top:14px"><button class="sub" disabled>🔒 チャレンジモード(ラスボス撃破で解放)</button></div>')
+    // デッキコード対戦だけは最初から開いている(友達がURLを開いてすぐ対戦できる入口)
+    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">⚔️ デッキコード対戦(友達と勝負)</button></div>'
     +'<div style="margin-top:14px">'+deckButtonHtml("🃏 自分のデッキを確認")
     +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
     +"</div></div>";
@@ -3094,10 +3120,20 @@ function challengeHtml(){
     +"</div></div>";
   return h;
 }
+function versusScreenHtml(){
+  let h='<div class="overlay"><div class="panel"><h1>⚔️ デッキコード対戦</h1>'
+    +"<p>友達のデッキコードを貼って、10勝先取のオートバトルで勝負しよう。<br>"
+    +"ラスボスを倒していなくても、初期デッキ(7枚)で挑めるよ。</p>";
+  h+=versusHtml();
+  h+='<div style="margin-top:16px"><button class="sub" onclick="backToStart()">タイトルへ戻る</button>'
+    +' <button class="sub" onclick="toggleMute()">'+(muted?"🔇 音OFF":"🔊 音ON")+"</button></div>"
+    +"</div></div>";
+  return h;
+}
 function versusHtml(){
   const cd=G.challengeData;
   let h="<h2>⚔️ デッキコード対戦(友達と勝負)</h2>"
-    +"<p>保存デッキのデッキコードを友達に送って、友達のコードをもらおう。<br>"
+    +"<p>デッキコードを友達と交換しよう。初期デッキ(7枚)でも挑めるよ。<br>"
     +"相手のコードを貼ると、そのデッキと<b>10勝先取</b>のオートバトルで戦えるよ。<br>"
     +"両者ともチャレンジモード専用の一番賢いAIが操作し、先行・後攻は1戦ごとに交代、体力は両者♥20。</p>"
     +(G.vsMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.vsMsg)+"</p>":"")
@@ -3112,23 +3148,26 @@ function versusHtml(){
       +esc(curveLabel(G.vsOpp.deck))+"</span></div>";
   }
   const own=vsOwnDeckChoice();
-  h+="<h2>自分のデッキを選ぶ</h2>";
-  if(cd.decks.length||cd.lastClearDeck){
-    h+='<div class="choiceRow">';
-    for(const d of cd.decks){
-      const sel=own&&own.name===d.name&&own.deck===d.deck;
-      h+='<button class="'+(sel?"selDeck":"sub")+'" onclick="selectVsDeck(\''+d.id+'\')">'
-        +(sel?"✅ ":"")+"🃏 "+esc(d.name)+"("+d.deck.length+"枚)</button>";
-    }
-    if(cd.lastClearDeck){
-      const sel=own&&own.deck===cd.lastClearDeck;
-      h+='<button class="'+(sel?"selDeck":"sub")+'" onclick="selectVsDeck(\'lastClear\')">'
-        +(sel?"✅ ":"")+"🃏 直近のクリアデッキ("+cd.lastClearDeck.length+"枚)</button>";
-    }
-    h+="</div>";
-  }else{
-    h+="<p>自分の保存デッキがまだないよ。ラスボスを倒して保存しよう。</p>";
+  h+="<h2>自分のデッキを選ぶ</h2>"
+    +'<div class="choiceRow">';
+  {
+    const sel=own&&own.name==="初期デッキ";
+    h+='<button class="'+(sel?"selDeck":"sub")+'" onclick="selectVsDeck(\'starter\')">'
+      +(sel?"✅ ":"")+"🃏 初期デッキ(7枚)</button>";
   }
+  for(const d of cd.decks){
+    const sel=own&&own.name===d.name&&own.deck===d.deck;
+    h+='<button class="'+(sel?"selDeck":"sub")+'" onclick="selectVsDeck(\''+d.id+'\')">'
+      +(sel?"✅ ":"")+"🃏 "+esc(d.name)+"("+d.deck.length+"枚)</button>";
+  }
+  if(cd.lastClearDeck){
+    const sel=own&&own.deck===cd.lastClearDeck;
+    h+='<button class="'+(sel?"selDeck":"sub")+'" onclick="selectVsDeck(\'lastClear\')">'
+      +(sel?"✅ ":"")+"🃏 直近のクリアデッキ("+cd.lastClearDeck.length+"枚)</button>";
+  }
+  h+="</div>"
+    +(cd.decks.length||cd.lastClearDeck?""
+      :"<p>ラスボスを倒してデッキを保存すると、自分のデッキでも挑めるようになるよ。</p>");
   const canStart=!!(own&&G.vsOpp);
   h+='<div style="margin-top:16px"><button style="font-size:19px;padding:15px 40px;background:#c62828" '
     +'onclick="startVersus()"'+(canStart?"":" disabled")+'>⚔️ 10勝先取で対戦開始</button></div>';
@@ -3284,6 +3323,7 @@ function overHtml(){
       +(rec?"<br>この組み合わせの累計：<b>"+vsRecordLabel(rec)+"</b>":"")
       +'</p><div class="choiceRow" style="margin-top:18px">'
       +'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="challengeNextNow()">次の戦闘へ ▶</button>'
+      +'<button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="versusAutoToEnd()">⏩ 10回勝つまで自動で進む</button>'
       // 結果画面でも自動進行を止められるようにする
       // (戦闘画面のボタンはこのオーバーレイの下で押せないため)
       +'<button class="sub'+(ch.autoNext?" sel":"")
@@ -3339,7 +3379,7 @@ function deckButtonHtml(label){
     +(label||"🃏 デッキ確認")+"</button>";
 }
 function deckViewerSections(){
-  if(G.screen==="challenge"&&G.challengeViewDeck)
+  if((G.screen==="challenge"||G.screen==="versus")&&G.challengeViewDeck)
     return [G.challengeViewDeck];
   if(G.screen==="start"){
     const sections=[];
@@ -3510,6 +3550,7 @@ function render(){
     before[el.getAttribute("data-mid")]=el.getBoundingClientRect();});
   if(G.screen==="start"){morphApp(startHtml());refreshAttackArrow();return;}
   if(G.screen==="challenge"){morphApp(challengeHtml());refreshAttackArrow();return;}
+  if(G.screen==="versus"){morphApp(versusScreenHtml());refreshAttackArrow();return;}
   if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
   let h=battleHtml();
   if(G.screen==="mulligan")h+=mulliganHtml();
