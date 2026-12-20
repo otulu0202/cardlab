@@ -3820,13 +3820,6 @@ function battleHtml(){
 function startHtml(){
   const cd=G.challengeData;
   let h='<div class="overlay"><div class="panel"><h1>🃏 デッキデザインバトル</h1>'
-    +"<p>対CPU・先行。初期デッキ7枚から始めて、9戦(3戦×3セット)を勝ち抜こう。<br>"
-    +"各セットは雑魚→エリート→ボス。リーダースキルは自分も敵も「号令」(2PP：味方全体+1攻撃)。<br>"
-    +"デッキがなくなったら捨て札をシャッフルして戻す循環ルール。戦闘開始時にマリガンできる。<br>"
-    +"勝つと展開号令の報酬カードがデッキに追加され、ゴールドももらえる。<br>"
-    +"最初に無料ショップで、カード・アイテム・変化・削除の中から1つだけ無料で選べる。<br>"
-    +"ショップはエリート戦の勝利後(第2・5・8戦の後・全3回)に寄れて、カード購入・変化・削除・アイテムが買える。<br>"
-    +"第9戦のラスボスを倒すとチャレンジモードが解放されるよ。</p>"
     +(G.savedRun
       ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">▶ つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・💰'+(G.savedRun.gold||0)+'G)</button></div>'
        +'<div style="margin-top:8px"><button class="sub" onclick="clearSaveBtn()">セーブを消す</button></div>'
