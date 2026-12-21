@@ -1382,6 +1382,33 @@ body.popupDockBattle .cardDetailPanel,body.popupDockOverlay .cardDetailPanel{
   .shopPanel .deckList .card .emoji .pxArt{width:42px;height:42px}
 }
 </style>
+<style id="appearance-toggle">
+/* 解放済みカードの登場ON/OFFスイッチ(2026-12-21):
+   カードの下に固定高さで置き、切替でレイアウトが動かない。
+   ロック中は解放ボタン、解放後はこのスイッチに置き換わる。 */
+.shopPanel .appearToggle{width:100%;min-height:30px;padding:4px 3px;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  font-size:11px;line-height:1.2;border:2px solid #191007;
+  box-shadow:0 3px 0 #191007;cursor:pointer}
+.shopPanel .appearToggle .swTrack{position:relative;flex:none;width:34px;height:16px;
+  background:#2a3048;border:2px solid #191007}
+.shopPanel .appearToggle .swKnob{position:absolute;top:1px;width:13px;height:10px;
+  background:#8b96b8;border:1px solid #191007}
+.shopPanel .appearToggle.on{background:#1e5c2e;color:#eaffea}
+.shopPanel .appearToggle.on .swTrack{background:#2e7d32}
+.shopPanel .appearToggle.on .swKnob{right:1px;background:#ffd76a}
+.shopPanel .appearToggle.off{background:#39466e;color:#c8d2f0}
+.shopPanel .appearToggle.off .swKnob{left:1px}
+.shopPanel .shopSlot.appearOff .card{opacity:.45;filter:saturate(.35)}
+.shopPanel .appearToggle span{white-space:nowrap}
+.shopPanel .shopSlot .priceBtn{min-height:30px}
+@media (max-width:640px){
+  .shopPanel .appearToggle{min-height:28px;font-size:9.5px;gap:2px;padding:3px 1px}
+  .shopPanel .shopSlot .priceBtn{min-height:28px}
+  .shopPanel .appearToggle .swTrack{width:24px;height:14px}
+  .shopPanel .appearToggle .swKnob{width:9px;height:8px}
+}
+</style>
 <style id="mulligan-compact-fix">
 /* マリガンは常時コンパクト4枚横並び(2026-12-20):
    ポップアップ表示中(ドック時)だけ小さくしていたため、通常状態では
@@ -2181,7 +2208,10 @@ function rollRarity(rates){
    出ない。敵はこっちのロックに関わらずロック中カードを使ってくる
    (敵置換・ボス完成形・チャレンジ相手生成ではロックを無視して全カードが出る)。
    デッキコードで受け取った友達のデッキと、既に自分のデッキに入っている分は
-   そのまま使える(没収しない)。 */
+   そのまま使える(没収しない)。
+   解放後は、解放ショップのスイッチで「ゲームに登場させるか」を選べる
+   (2026-12-21)。OFFにした解放済みカードはプレイヤー側の出現プール
+   (報酬・ショップ・変化・50勝選択)から外れる。敵側は影響を受けない。 */
 const UNLOCK_TICKET_COST=5;
 const LOCKED_CARDS=[
   "妖精使い","妖精の案内人",          // 1コスト
@@ -2198,6 +2228,15 @@ function isCardLocked(name){
     !(G.challengeData.unlockedCards||[]).includes(name);
 }
 function lockedCardNames(){return LOCKED_CARDS.filter(n=>isCardLocked(n));}
+function isCardAppearanceOff(name){
+  // 解放済みだが登場OFFにされているカード(ロック中は対象外)
+  return LOCKED_CARDS.includes(name)&&!isCardLocked(name)&&
+    (G.challengeData.appearanceOffCards||[]).includes(name);
+}
+function isCardUnavailableForPlayer(name){
+  // プレイヤー側の出現プールから外れる条件: ロック中 or 登場OFF
+  return isCardLocked(name)||isCardAppearanceOff(name);
+}
 function unlockTickets(){return G.challengeData.unlockTickets||0;}
 function randomPoolCard(rarity,excludeNames,arch){
   const inArch=r=>arch===undefined||arch===null||archetypeOfName(r[0])===arch;
@@ -2207,12 +2246,12 @@ function randomPoolCard(rarity,excludeNames,arch){
   let idx=order.indexOf(rarity);if(idx<0)idx=order.length-1;
   for(;idx<order.length;idx++){
     let rows=POOL.filter(r=>rarityOfName(r[0])===order[idx]&&inArch(r)&&
-      !isCardLocked(r[0])&&!(excludeNames&&excludeNames.includes(r[0])));
+      !isCardUnavailableForPlayer(r[0])&&!(excludeNames&&excludeNames.includes(r[0])));
     if(!rows.length)rows=POOL.filter(r=>rarityOfName(r[0])===order[idx]&&
-      inArch(r)&&!isCardLocked(r[0]));
+      inArch(r)&&!isCardUnavailableForPlayer(r[0]));
     if(rows.length)return tmplFromRow(weightedPickRow(rows)); // 偏重アイテムで重み付け
   }
-  const rows=POOL.filter(r=>inArch(r)&&!isCardLocked(r[0]));
+  const rows=POOL.filter(r=>inArch(r)&&!isCardUnavailableForPlayer(r[0]));
   return tmplFromRow(weightedPickRow(rows.length?rows:POOL));
 }
 // 勝利ゴールド(戦闘ごと)。ショップは第2・5・8戦の勝利後(報酬の後)の3回。
@@ -2826,7 +2865,7 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockedCards:[]},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockedCards:[],appearanceOffCards:[]},
   challengeViewDeck:null,challengeMsg:"",
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
@@ -3851,27 +3890,59 @@ function unlockCard(name){
   G.challengeData.unlockTickets=unlockTickets()-UNLOCK_TICKET_COST;
   if(!G.challengeData.unlockedCards)G.challengeData.unlockedCards=[];
   G.challengeData.unlockedCards.push(name);
+  // 解放直後は登場ONがデフォルト
+  if(Array.isArray(G.challengeData.appearanceOffCards))
+    G.challengeData.appearanceOffCards=
+      G.challengeData.appearanceOffCards.filter(n=>n!==name);
   saveChallengeData();
   G.ticketShopMsg=name+" 解放！　残り"+unlockTickets()+"枚";
   G.justUnlocked={name:name,at:Date.now()};
   SFX.unlockNew();render();
 }
 function clearJustUnlocked(){G.justUnlocked=null;SFX.button();render();}
+function toggleCardAppearance(name,ev){
+  // 解放済みカードの登場ON/OFF切替。カード詳細ポップアップとは競合させない。
+  if(ev){ev.stopPropagation();ev.preventDefault();}
+  if(G.screen!=="ticketshop")return;
+  if(!LOCKED_CARDS.includes(name)||isCardLocked(name))return;
+  if(!Array.isArray(G.challengeData.appearanceOffCards))
+    G.challengeData.appearanceOffCards=[];
+  const off=G.challengeData.appearanceOffCards;
+  const i=off.indexOf(name);
+  if(i>=0)off.splice(i,1);else off.push(name);
+  saveChallengeData();
+  SFX.button();render();
+}
 function unlockShopHtml(){
-  // ショップ内のカード解放コーナー(数字とボタンだけ)
-  const locked=lockedCardNames();
+  // カード解放コーナー。ロック中16枚を常時並べ、解放後は
+  // 解放ボタンの場所が登場ON/OFFスイッチに置き換わる(2026-12-21)。
+  // 枚数と各スロットの高さが変わらないのでレイアウトは動かない。
   let h="<h2>"+px("unlock")+" カード解放　"+px("ticketGold")+unlockTickets()+"枚</h2>";
-  if(!locked.length)return h+'<div class="statChips"><span class="chip">'+px("party")+' 全解放</span></div>';
   h+='<div class="shopCards">';
-  locked.slice().sort((a,b)=>poolByName(a).cost-poolByName(b).cost||
+  LOCKED_CARDS.slice().sort((a,b)=>poolByName(a).cost-poolByName(b).cost||
     poolIndexByName(a)-poolIndexByName(b)).forEach((name,i)=>{
     const t=poolByName(name);
     const m=makeCard(cloneTmpl(t));m.id=-(700+i);
-    h+='<div class="shopSlot">'+cardHtml(m,{preview:true,actionLabel:"解放する",
-        action:()=>unlockCard(name),actionDisabled:unlockTickets()<UNLOCK_TICKET_COST})
-      +'<button class="priceBtn" onclick="unlockCard(\''+name+'\')"'
-      +(unlockTickets()<UNLOCK_TICKET_COST?" disabled":"")
-      +">"+px("unlock")+" "+px("ticketGold")+UNLOCK_TICKET_COST+"枚</button></div>";
+    const locked=isCardLocked(name);
+    const off=!locked&&isCardAppearanceOff(name);
+    h+='<div class="shopSlot'+(off?" appearOff":"")+'">'
+      +cardHtml(m,locked
+        ?{preview:true,actionLabel:"解放する",
+          action:()=>unlockCard(name),
+          actionDisabled:unlockTickets()<UNLOCK_TICKET_COST}
+        :{preview:true});
+    if(locked){
+      h+='<button class="priceBtn" onclick="unlockCard(\''+name+'\')"'
+        +(unlockTickets()<UNLOCK_TICKET_COST?" disabled":"")
+        +">"+px("lock")+" "+px("ticketGold")+UNLOCK_TICKET_COST+"枚</button>";
+    }else{
+      h+='<button class="appearToggle '+(off?"off":"on")+'" aria-pressed="'
+        +(!off)+'" title="登場 '+(off?"OFF":"ON")+'"'
+        +' onclick="toggleCardAppearance(\''+name+'\',event)">'
+        +'<span class="swTrack"><span class="swKnob"></span></span>'
+        +'<span>登場 '+(off?"OFF":"ON")+"</span></button>";
+    }
+    h+="</div>";
   });
   return h+"</div>";
 }
@@ -3933,7 +4004,7 @@ function openDeckPick(){
 }
 function pickStarterCard(name){
   if(G.screen!=="deckpick")return;
-  if(poolIndexByName(name)<0||isCardLocked(name))return;
+  if(poolIndexByName(name)<0||isCardUnavailableForPlayer(name))return;
   G.myDeck.push(poolByName(name));
   SFX.win();
   openFreeShop();
@@ -4050,8 +4121,14 @@ function loadChallengeData(){
       unlockTicketsV3:!!d.unlockTicketsV3,
       unlockTicketsV4:!!d.unlockTicketsV4,
       unlockedCards:Array.isArray(d.unlockedCards)
-        ?[...new Set(d.unlockedCards.filter(n=>LOCKED_CARDS.includes(n)))]:[]
+        ?[...new Set(d.unlockedCards.filter(n=>LOCKED_CARDS.includes(n)))]:[],
+      // 登場OFFにした解放済みカード(旧セーブには無い=全てON)
+      appearanceOffCards:Array.isArray(d.appearanceOffCards)
+        ?[...new Set(d.appearanceOffCards.filter(n=>LOCKED_CARDS.includes(n)))]:[]
     };
+    // ロック中のままOFF記録が残っていたら掃除する(解放時はONから始まる)
+    G.challengeData.appearanceOffCards=G.challengeData.appearanceOffCards
+      .filter(n=>G.challengeData.unlockedCards.includes(n));
     // 初回挑戦の途中で閉じた記録は、その時点の勝数で確定する
     // (チャレンジのラン自体は再開できないため)
     let settled=false;
@@ -4962,7 +5039,7 @@ function makeRewardChoices(){
   const count=hasItem("compass")?4:3;
   const choices=[],usedNames=[];
   // 出現プールはリーダースキルの型のみ
-  const rows=POOL.filter(x=>archetypeOfName(x[0])===playerArch()&&!isCardLocked(x[0]));
+  const rows=POOL.filter(x=>archetypeOfName(x[0])===playerArch()&&!isCardUnavailableForPlayer(x[0]));
   let guard=0;
   while(choices.length<count&&guard++<200){
     const row=weightedPickRow(rows); // 偏重アイテムで重み付け
@@ -6640,7 +6717,7 @@ function deckPickHtml(){
     +'<div class="choiceRow"><button class="sub" onclick="skipDeckPick()">'
     +"スキップ "+px("play")+"</button>"+deckButtonHtml()+"</div>";
   for(let arch=0;arch<ARCH_NAMES.length;arch++){
-    const rows=POOL.filter(r=>archetypeOfName(r[0])===arch&&!isCardLocked(r[0]))
+    const rows=POOL.filter(r=>archetypeOfName(r[0])===arch&&!isCardUnavailableForPlayer(r[0]))
       .slice().sort((a,b)=>a[2]-b[2]||poolIndexByName(a[0])-poolIndexByName(b[0]));
     if(!rows.length)continue;
     h+="<h2>"+ARCH_NAMES[arch]+"型</h2>"+'<div class="shopCards">';
