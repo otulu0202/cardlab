@@ -2122,7 +2122,7 @@ const POOL=[
 const STARTER=[
 ["見習いクノイチ","",1,1,2],["森の妖精","",1,1,2],["小さな狼","",1,1,2],
 ["氷の騎士","",2,2,2],["影の狼","",2,1,1,"wolfToken","登場時、影の狼を1体召喚"],["骨の兵士","",2,2,2],["盾の騎士","",2,1,3],
-["石像女神","",3,2,3],["水の精霊","",3,2,3],["炎の魔女","",3,3,2],["骸骨騎士","",3,3,2],
+["石像女神","",3,2,3],["水の精霊","",3,2,3],["炎の魔女","",3,1,1,"token2Plain","登場時、見習い兵士(1/1)を2体召喚"],["骸骨騎士","",3,3,2],
 ["聖騎士","",4,3,4],["岩の巨人","",4,3,4],["雷の獣","",4,4,3],
 ["炎の竜","",5,4,4],["闇の騎士","",5,4,4],["光の僧侶","",5,3,5],
 ["巨人","",5,4,5],["古いゴーレム","",5,3,6],["古龍","",5,5,4]
@@ -2304,7 +2304,7 @@ const ITEMS=[
 const BIAS_WEIGHT=2; // 偏重アイテム1個あたりの出現重み
 const DAMAGE_ABILITIES=["pingMonster","pingAny","pingAny1","aoe2","aoe3","destroyMonster",
   "sniperCard","finalDragon","weaken","premonition","sweepKnight"];
-const SUMMON_ABILITIES=["token1","wolfToken","lastToken","token2","corpse","undeadLord",
+const SUMMON_ABILITIES=["token1","wolfToken","lastToken","token2","token2Plain","corpse","undeadLord",
   "queenOrder","fairyTamer","splitSlime","familyTokens","fillTokens","generalAssault"];
 const BUFF_ABILITIES=["banner","totem","sergeant","march","smuggler","tailor",
   "forgeMaster","gemTech","forgeLord","forgeGod","handBuffAll","generalAssault",
@@ -2357,7 +2357,7 @@ function completedDeckTemplates(){
    戻す循環ルール(報酬・購入で枚数は増えていく)。 */
 function starterDeckTemplates(){
   // 見習いクノイチ1/2、氷の騎士2/2、影の狼1/1+影の狼召喚、石像女神2/3、
-  // 炎の魔女3/2、聖騎士3/4、炎の竜4/4
+  // 炎の魔女1/1+見習い兵士2体召喚、聖騎士3/4、炎の竜4/4
   return [0,3,4,7,9,11,14].map(i=>tmplFromRow(STARTER[i]));
 }
 function pickCurve7(templates){
@@ -3284,6 +3284,7 @@ function onSummon(m,opp){
     case "token1":summonTokens(opp,1);break;
     case "wolfToken":summonCustomTokens(opp,[[1,1,"影の狼"]]);break; // 召喚される側は効果なし(無限ループ防止)
     case "token2":m.artVariant="center";summonTokens(opp,2,["right","left"]);break;
+    case "token2Plain":summonTokens(opp,2);break; // 炎の魔女(2026-12-21): 見習い兵士2体。場上限で溢れる分は出ない
     case "banner":buffOthers(opp,m.id,1,0);break;
     case "bounce":
       if(opp||G.mode==="challenge"){const t=cpuBounceIndex(opp,m.id);if(t!==null)bounce(opp,t);}
@@ -3469,7 +3470,7 @@ function cpuBounceIndex(opp,excludeId,level){
     if(x.name==="見習い兵士"||x.name==="兵士"||x.name==="フェアリー")sc-=6;
     if(x.hp<x.maxHP)sc+=3;
     if(s.sick.has(x.id))sc+=2;
-    if(["token1","wolfToken","token2","banner","shieldPriest","freezeWitch","fairyTamer",
+    if(["token1","wolfToken","token2","token2Plain","banner","shieldPriest","freezeWitch","fairyTamer",
       "sniperCard","march","gemTech","sweepKnight","queenOrder","corpse",
       "undeadLord","forgeLord","forgeGod","sanctuary","pingMonster","pingAny",
       "destroyMonster","searchBig","familyTokens","fillTokens",
@@ -4732,7 +4733,7 @@ function aiCardValue(c,opp,phase){
   const tokens=n=>Math.min(n,Math.max(0,space-1))*1.9;
   switch(c.ability){
     case "token1":case "wolfToken":v+=tokens(1);break;
-    case "token2":v+=tokens(2);break;
+    case "token2":case "token2Plain":v+=tokens(2);break;
     case "lastToken":v+=1.7;break;
     case "fairyTamer":v+=s.hand.length>=8?1.2:3.4;break;
     case "banner":v+=ownCount*1.15-(ownCount===0?2.2:0);break;
@@ -4810,7 +4811,7 @@ function aiCardValue(c,opp,phase){
 }
 function aiPlayOrder(c){
   const order={sergeant:0,fairyTamer:1,sweepKnight:2,aoe2:2,aoe3:2,
-    pingMonster:2,pingAny:2,pingAny1:2,destroyMonster:2,token1:3,wolfToken:3,token2:3,
+    pingMonster:2,pingAny:2,pingAny1:2,destroyMonster:2,token1:3,wolfToken:3,token2:3,token2Plain:3,
     familyTokens:3,fillTokens:3,corpse:4,totem:5,searchBig:5,
     handBuffAll:6,generalAssault:6,queenOrder:7,doubleStorm:7,
     undeadLord:8,banner:9,march:10,bounce:11};
