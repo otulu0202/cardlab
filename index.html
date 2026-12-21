@@ -1813,6 +1813,83 @@ button.unlockReadyBtn .unlockSpark.s2{right:-13px;top:-13px}
   .shopPanel .shopSlot .card:has(>.guardBadge) .badges{top:19px}
 }
 </style>
+<style id="batch1-20261222">
+/* 第1弾(2026-12-22、きむら許可済み): 勝利爆発/スカウト対象明示/
+   攻撃スワイプ時の画面ズレ/ショップ削除一覧の横動き対策。
+   ドット絵・段差・steps()のみ、点滅なし、レイアウト不動。 */
+/* 1. 相手リーダー爆発: ドット絵の爆発スプライト+四角い破片+衝撃波 */
+.fxLeaderBlast{position:absolute;z-index:12;pointer-events:none;
+  transform:translate(-50%,-50%);
+  animation:leaderBlast .98s steps(10,end) forwards}
+.fxLeaderBlast svg{display:block;width:250px;height:250px;
+  image-rendering:pixelated;filter:drop-shadow(6px 6px 0 rgba(60,10,0,.55))}
+@keyframes leaderBlast{
+  0%{transform:translate(-50%,-50%) scale(.28);opacity:0}
+  14%{transform:translate(-50%,-52%) scale(1.12);opacity:1}
+  30%{transform:translate(-50%,-54%) scale(.96);opacity:1}
+  55%{transform:translate(-50%,-58%) scale(1.22);opacity:1}
+  78%{transform:translate(-50%,-64%) scale(1.3);opacity:.85}
+  100%{transform:translate(-50%,-72%) scale(1.38);opacity:0}}
+.fxBlastRing{position:absolute;z-index:11;pointer-events:none;
+  width:54px;height:54px;border:6px solid #ffb74d;
+  box-shadow:0 0 0 5px rgba(255,87,34,.75),inset 0 0 0 5px rgba(255,243,176,.8);
+  transform:translate(-50%,-50%);
+  animation:blastRing .8s steps(9,end) forwards}
+@keyframes blastRing{
+  0%{transform:translate(-50%,-50%) scale(.4);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(4.6);opacity:0}}
+.leader.leaderExploding{animation:leaderExplode .98s steps(9,end) forwards}
+@keyframes leaderExplode{
+  0%{filter:brightness(2.4) saturate(1.6);transform:scale(1.14) translate(-3px,0);opacity:1}
+  18%{filter:brightness(1.9);transform:scale(1.08) translate(4px,-2px);opacity:1}
+  36%{filter:brightness(1.4) grayscale(.4);transform:scale(.96) translate(-4px,2px);opacity:.85}
+  58%{filter:brightness(.9) grayscale(.9);transform:scale(.8) translate(2px,4px);opacity:.45}
+  100%{filter:grayscale(1);transform:scale(.62) translateY(8px);opacity:0}}
+/* 4. スカウトで倒せる相手(HP1・聖盾なし)は金色に強く光る+短い札 */
+.card.scoutKillable{border-color:#ffd76a!important;z-index:4;
+  box-shadow:0 0 0 3px #fff3b0,0 0 0 6px #d99a1f,0 0 26px rgba(255,215,106,.95),4px 5px 0 rgba(0,0,0,.5)!important;
+  filter:brightness(1.16) saturate(1.2)}
+.card.scoutKillable::after{content:"倒せる";position:absolute;left:50%;bottom:15px;
+  transform:translateX(-50%);z-index:6;white-space:nowrap;
+  background:#d99a1f;color:#2a1800;border:2px solid #fff3b0;
+  padding:0 7px;font-size:11px;font-weight:bold;line-height:1.5;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5)}
+/* 8. 攻撃スワイプ時の画面ズレ対策:
+   - キュー/対象選択バーは盤面を押し下げず、メッセージの上に
+     半透明(alpha .92)で重ねる。出現/消滅で盤面は1pxも動かない。
+   - メッセージは2行分の固定高さ。行数で盤面が動かない。
+   - 場/リーダー/中央/メッセージから始まるスワイプでページを
+     スクロールさせない。手札の隙間・操作バー等からは従来通り
+     スクロールできる(小さい画面で下部へ届く経路を残す)。 */
+html,body{overscroll-behavior:none}
+#message{height:54px;min-height:54px;overflow:hidden;line-height:1.3}
+.field,.leader,.centerBand,#message,#enemyField,#playerField{touch-action:none}
+#pendingBar,#queueBar{position:fixed;left:50%;transform:translateX(-50%);
+  top:64px;width:min(94vw,620px);z-index:47;margin:0;
+  background:rgba(92,52,8,.92);box-shadow:3px 3px 0 rgba(0,0,0,.5);
+  touch-action:none;flex-wrap:nowrap}
+#queueBar{top:64px;background:rgba(46,40,8,.92)}
+body:has(#pendingBar) #queueBar{top:122px}
+#pendingBar>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pendingBar button,#queueBar .qchip{flex:none;touch-action:manipulation}
+#queueBar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#queueBar::-webkit-scrollbar{display:none}
+/* 9. ショップ削除/変化一覧: 横に動かない。バッジのはみ出し分は
+   内側paddingで確保して切れないようにする */
+.deckList{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
+  overscroll-behavior:contain;padding:9px 11px}
+.overlay{overflow-x:hidden;overscroll-behavior:contain}
+.deckPanel{overflow-x:hidden;overscroll-behavior:contain}
+@media (max-width:640px){
+  .fxLeaderBlast svg{width:196px;height:196px}
+  #message{height:50px;min-height:50px;padding:6px 10px}
+  #pendingBar,#queueBar{top:52px}
+  body:has(#pendingBar) #queueBar{top:106px}
+  #pendingBar{font-size:13px;padding:7px 9px;gap:8px}
+  #pendingBar button{padding:7px 9px;font-size:13px}
+  #queueBar{font-size:12.5px;padding:6px 9px}
+}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -2157,7 +2234,7 @@ const POOL=[
 ["魔力の泉","",2,0,3,"manaSpring","登場時、最大PPを1増やす"],
 ["精霊の加護","",3,2,2,"spiritBlessing","登場時、最大PPを1増やす"],
 ["時詠みの巫女","",4,2,4,"timeShrineMaiden","登場時、最大PPを1増やしてカードを1枚引く"],
-["星詠みの賢者","",5,0,5,"starSage","登場時、最大PPを1増やし、自分のリーダーのHPを3回復し、カードを2枚引く"],
+["星詠みの賢者","",5,0,5,"starSage","攻撃不可。登場時、最大PPを1増やし、自分のリーダーのHPを3回復し、カードを2枚引く"],
 /* 2026-12-21追加: 切り札「運命の女神」。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
@@ -2596,6 +2673,7 @@ function cleanupDragGhosts(){
   if(f)f.classList.remove("dropHighlight","dropHover","dropInvalid");
 }
 function cleanupTransientFx(){
+  if(typeof fxLeaderBlastUntil!=="undefined")fxLeaderBlastUntil=0;
   cleanupDragGhosts();
   const layer=fxLayerEl();
   if(layer)layer.innerHTML="";
@@ -2690,7 +2768,7 @@ function fxFast(){return G.mode==="challenge"&&G.ch&&G.ch.speed==="fast"&&!G.ch.
 let fxCombo={key:"",count:0};       // 同じターン内の連続撃破数
 let fxLastEnemyKillAt=0;
 let fxGlowIds={};                   // 倒した側の発光 {monsterId:期限}
-let fxGlowLeader=null;              // {opp,until} リーダーの発光
+let fxLeaderBlastUntil=0;           // 相手リーダー爆発の期限(差分描画でも消えないように)
 let fxKiller=null;                  // 直近の攻撃者 {opp,id}(発光対象の特定用)
 function fxComboKey(killerOpp){
   return G.turnCount+"|"+(G.phase==="enemy"?"e":G.phase==="player"?"p":"auto"+(killerOpp?"e":"p"));
@@ -2736,24 +2814,17 @@ function shardCountFor(m){
 /* 倒した側が少し光る。DOM直接付与+cardHtml/battleHtml側の期限管理で
    差分描画(morph)のclass同期でも消えないようにする */
 function glowKiller(deadOpp){
+  // 倒したモンスターが場に残っているときだけ、そのモンスターが光る。
+  // 相打ち・登場時ダメージ・スカウト等で残っていないときは誰も光らない
+  // (リーダーは光らせない。2026-12-22)
   if(fxSkipped())return;
-  const until=Date.now()+760;
-  let id=null;
-  if(fxKiller&&fxKiller.opp===!deadOpp&&fxKiller.id&&findOnField(fxKiller.id,!deadOpp))
-    id=fxKiller.id;
-  if(id!==null){
-    fxGlowIds[id]=until;
-    const el=cardElById(id);if(el)el.classList.add("killerGlow");
-    setTimeout(()=>{delete fxGlowIds[id];
-      const e2=cardElById(id);if(e2)e2.classList.remove("killerGlow");},780);
-  }else{
-    fxGlowLeader={opp:!deadOpp,until:until};
-    const el=document.getElementById(deadOpp?"playerLeader":"enemyLeader");
-    if(el)el.classList.add("killerGlow");
-    setTimeout(()=>{if(fxGlowLeader&&fxGlowLeader.until===until)fxGlowLeader=null;
-      const e2=document.getElementById(deadOpp?"playerLeader":"enemyLeader");
-      if(e2)e2.classList.remove("killerGlow");},780);
-  }
+  if(!fxKiller||fxKiller.opp===deadOpp||!fxKiller.id)return;
+  if(!findOnField(fxKiller.id,!deadOpp))return;
+  const id=fxKiller.id,until=Date.now()+760;
+  fxGlowIds[id]=until;
+  const el=cardElById(id);if(el)el.classList.add("killerGlow");
+  setTimeout(()=>{delete fxGlowIds[id];
+    const e2=cardElById(id);if(e2)e2.classList.remove("killerGlow");},780);
 }
 function spawnComboTag(x,y,count){
   if(fxSkipped()||count<2)return;
@@ -2768,18 +2839,65 @@ function fxHitStop(){
   document.body.classList.add("fxHitStop");
   setTimeout(()=>document.body.classList.remove("fxHitStop"),fxFast()?60:125);
 }
-/* リーダーを倒したときは別格: 画面全体が光って勝利の溜め */
+/* リーダーを倒したときは別格: 相手リーダーが爆発する(2026-12-22)。
+   トロフィー演出は廃止。ドット絵の爆発スプライト+四角い破片+
+   四角い衝撃波+画面シェイク。リーダー本体も崩れて消える。 */
+const BLAST_MAP=[
+".......kk.......",
+".......kk.......",
+"..k....kk....k..",
+"...k..kook..k...",
+"....kkoooookk...",
+".....kooyyook...",
+"..k.koyywwyyok.k",
+".k.koywwwwwwyok.",
+".k.koywwwwwwyok.",
+"..k.koyywwyyok.k",
+".....kooyyook...",
+"....kkoooookk...",
+"...k..kook..k...",
+"..k....kk....k..",
+".......kk.......",
+".......kk......."];
+function blastArt(){
+  const pal={k:"#7a1408",o:"#ff5722",y:"#ffb74d",w:"#fff3b0"};
+  let rects="";
+  BLAST_MAP.forEach((row,y)=>{
+    let x=0;
+    while(x<row.length){
+      const ch=row[x];
+      if(ch==="."){x++;continue;}
+      let x2=x+1;while(x2<row.length&&row[x2]===ch)x2++;
+      rects+='<rect x="'+x+'" y="'+y+'" width="'+(x2-x)+'" height="1" fill="'+pal[ch]+'"/>';
+      x=x2;
+    }
+  });
+  return '<svg viewBox="0 0 16 16" aria-hidden="true">'+rects+"</svg>";
+}
 function spawnVictoryVeil(){
   if(fxSkipped())return;
   const layer=fxLayerEl();if(!layer)return;
-  const v=document.createElement("div");v.className="fxVictoryVeil";
-  layer.appendChild(v);setTimeout(()=>v.remove(),1020);
-  const st=document.createElement("div");st.className="fxVictoryStar";
-  st.innerHTML=px("trophy");
-  layer.appendChild(st);setTimeout(()=>st.remove(),1020);
-  const w=window.innerWidth,h=window.innerHeight;
-  for(let i=0;i<5;i++)
-    spawnShards(w*(0.16+0.17*i),h*(0.3+0.11*(i%3)),null,16,false);
+  const leader=document.getElementById("enemyLeader");
+  const c=leader?elCenter(leader)
+    :{x:window.innerWidth/2,y:window.innerHeight*0.42};
+  fxLeaderBlastUntil=Date.now()+(fxFast()?1250:1720);
+  if(leader)leader.classList.add("leaderExploding");
+  const blast=document.createElement("div");blast.className="fxLeaderBlast";
+  blast.style.left=c.x+"px";blast.style.top=c.y+"px";
+  blast.innerHTML=blastArt();
+  layer.appendChild(blast);setTimeout(()=>blast.remove(),1020);
+  for(let i=0;i<2;i++){
+    const ring=document.createElement("div");ring.className="fxBlastRing";
+    ring.style.left=c.x+"px";ring.style.top=c.y+"px";
+    ring.style.animationDelay=(i*0.16)+"s";
+    layer.appendChild(ring);setTimeout(()=>ring.remove(),1100+i*160);
+  }
+  spawnFlash(c.x,c.y,"rgba(255,171,64,.95)");
+  screenShake();
+  // 破片は3波: 炎色→金色→煙色。高速時はspawnShards側で半分になる
+  spawnShards(c.x,c.y,null,30,false);
+  setTimeout(()=>spawnShards(c.x,c.y,null,22,false),150);
+  setTimeout(()=>spawnShards(c.x,c.y-10,null,16,true),330);
 }
 /* カード裏面のドット絵(28x24ピクセルマップ。報酬カードの実寸比率に合わせ、
    ドットが歪まないようにする)。
@@ -2958,10 +3076,11 @@ function newSide(){return{leaderHP:20,leaderMaxHP:20,field:[null,null,null,null,
 function side(opp){return opp?G.e:G.p;}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function sleep(ms){
-  // チャレンジモードの速度調整: 高速=0.32倍、スキップ=ほぼ即時
+  // チャレンジモードの速度調整: 高速=0.55倍(2026-12-22に0.32から
+  // 緩めて、何が起こっているか分かる速さに)、スキップ=ほぼ即時
   if(G.mode==="challenge"&&G.ch){
     if(G.ch.skip)ms=Math.min(ms,12);
-    else if(G.ch.speed==="fast")ms=Math.max(30,Math.round(ms*0.32));
+    else if(G.ch.speed==="fast")ms=Math.max(30,Math.round(ms*0.55));
   }
   return new Promise(r=>setTimeout(r,ms));
 }
@@ -3013,7 +3132,7 @@ function effCost(c,opp){let v=c.cost;const s=side(opp);if(!s)return v;
   if(c.ability==="handGiant")v-=s.hand.length;
   return Math.max(0,v);}
 function maxAttacks(m,opp){return m.ability==="dragonQueen"?3:m.ability==="doubleStorm"?2:1;}
-function cantAttack(m){return m.ability==="totem"||m.ability==="bell";}
+function cantAttack(m){return m.ability==="totem"||m.ability==="bell"||m.ability==="starSage";}
 function queuedCount(id){return G.queue.filter(q=>q.attackerId===id).length;}
 function canAttackNow(m,opp,targetLeader){
   const s=side(opp);
@@ -3184,8 +3303,8 @@ function checkFinished(){
       if(el){const c=elCenter(el);spawnShards(c.x,c.y,null,8,true);}
     }
     const delay=G.won
-      ?(fxSkipped()?250:fxFast()?850:1750)
-      :(fxSkipped()?250:fxFast()?600:1000);
+      ?(fxSkipped()?250:fxFast()?1350:1750)
+      :(fxSkipped()?250:fxFast()?950:1000);
     setTimeout(()=>{if(G.phase!=="finished")return;
       if(G.won)SFX.win();else SFX.lose();
       if(G.ch&&G.ch.ticketFx)setTimeout(()=>SFX.ticket(),380);
@@ -3314,7 +3433,7 @@ function pendingPrompt(kind){
     pingAny:"2ダメージを与える敵のリーダーかモンスターを選んでください",
     pingAny1:"1ダメージを与える敵のリーダーかモンスターを選んでください",
     destroyMonster:"破壊する相手のモンスターを選んでください",
-    scout:"相手のモンスターを選んでください",
+    scout:"相手を選んで(金色=倒せる)",
     druid:"効果を選んでください"}[kind]||"対象を選んでください";
 }
 function beginPending(kind,monster,paidCost){
@@ -3331,10 +3450,11 @@ function beginPending(kind,monster,paidCost){
 const MAX_PP_CAP=10; // 最大PPの上限(ターン開始の増加もここで頭打ち)
 function boostMaxPP(opp){
   // 最大PP+1。上限10で頭打ち(10のときは増えない)。
-  // 増えた分はそのターンから使えるよう、残りPPも+1する。
+  // 増えた分はそのターンには使えない(残りPPは変わらない。
+  // 次のターン開始時に最大PP分まで回復する。2026-12-22)
   const s=side(opp);
   if(s.maxPP>=MAX_PP_CAP)return false;
-  s.maxPP++;s.pp++;
+  s.maxPP++;
   refreshConditionals(opp); // 覚醒の雛竜(PP上限7以上)等の条件を即時反映
   return true;
 }
@@ -3467,14 +3587,14 @@ function onSummon(m,opp){
     case "manaSpring":case "spiritBlessing":{
       const boosted=boostMaxPP(opp);
       G.message=sideName(opp)+"の"+m.name+"！"+(boosted?
-        "最大PPが"+s.maxPP+"になった":"最大PPは上限"+MAX_PP_CAP+"で増えなかった");
+        "最大PPが"+s.maxPP+"になった(次のターンから)":"最大PPは上限"+MAX_PP_CAP+"で増えなかった");
       if(boosted)SFX.skill();
       break;}
     case "timeShrineMaiden":{
       const boosted=boostMaxPP(opp);
       drawCard(opp);
       G.message=sideName(opp)+"の"+m.name+"！"+(boosted?
-        "最大PPが"+s.maxPP+"になって":"")+"1枚ドロー";
+        "最大PPが"+s.maxPP+"になって(次のターンから)、":"")+"1枚ドロー";
       if(boosted)SFX.skill();
       break;}
     case "starSage":{
@@ -3482,7 +3602,7 @@ function onSummon(m,opp){
       const healed=healLeader(opp,3);
       drawCard(opp);drawCard(opp);
       G.message=sideName(opp)+"の"+m.name+"！"+(boosted?
-        "最大PPが"+s.maxPP+"、":"")+"HP"+healed+"回復、2枚ドロー";
+        "最大PPが"+s.maxPP+"(次のターンから)、":"")+"HP"+healed+"回復、2枚ドロー";
       if(boosted)SFX.skill();
       break;}
     case "fateGoddess":return summonFateGoddess(m,opp);
@@ -3768,16 +3888,26 @@ function toggleMulligan(id){
   if(i>=0)G.mulliganSel.splice(i,1);else G.mulliganSel.push(id);
   SFX.select();render();
 }
+/* マリガン引き直し(2026-12-22): 戻したカードは除外して引き直し、
+   引き終わってから山札へ戻してシャッフルする。山札が足りない場合だけ、
+   足りない分は戻したカードが手札に戻る(手札枚数を減らさないため)。
+   通常のデッキ(初期20枚等)では山札が十分あり起こらない。 */
+function redrawMulligan(s,returned){
+  const drawn=shuffle(s.deck.slice()).splice(0,returned.length);
+  const rest=s.deck.filter(c=>!drawn.includes(c));
+  const back=returned.slice(drawn.length); // 山札不足時のみ非空
+  s.deck=shuffle(rest.concat(returned.slice(0,drawn.length)));
+  let di=0,bi=0;
+  s.hand=s.hand.map(c=>returned.includes(c)
+    ?(di<drawn.length?drawn[di++]:back[bi++]):c);
+  return drawn.length;
+}
 function confirmMulligan(redraw){
   if(G.screen!=="mulligan")return;
   const sel=redraw?G.mulliganSel.slice():[];
   if(sel.length){
     const returned=G.p.hand.filter(c=>sel.includes(c.id));
-    const pool=shuffle(G.p.deck.concat(returned));
-    const drawn=pool.splice(0,sel.length);
-    G.p.deck=shuffle(pool);
-    let di=0;
-    G.p.hand=G.p.hand.map(c=>sel.includes(c.id)?drawn[di++]:c);
+    redrawMulligan(G.p,returned);
     SFX.shuffle();
     G.message=sel.length+"枚引き直した！あなたのターン。PP"+G.p.pp+"で召喚しよう";
   }else{
@@ -4839,7 +4969,7 @@ function aiSummonScore(c,opp){
   else if(c.ability==="pingAny1")sc+=5;
   else if(c.ability==="generalAssault")sc-=8;
   else if(["manaSpring","spiritBlessing","timeShrineMaiden","starSage"].includes(c.ability))
-    sc+=side(opp).maxPP<MAX_PP_CAP?26:-18; // 早く出すほど得。上限到達後は後回し
+    sc+=side(opp).maxPP<MAX_PP_CAP?18:-18; // 早く出すほど得(そのターンのPPは増えない)。上限到達後は後回し
   else if(c.ability==="fateGoddess"){
     // 場の空きと手札/デッキの残りが多いほど優先。空きが無いと切り札が腐る
     const s2=side(opp),space2=s2.field.filter(x=>!x).length;
@@ -4988,8 +5118,8 @@ function aiCardValue(c,opp,phase){
       break;}
     case "manaSpring":case "spiritBlessing":case "timeShrineMaiden":case "starSage":{
       // 最大PP+1は序盤ほど価値が高い(以後の全ターンで使える)。上限到達後は0。
-      // 増えた分はそのターン使えるので、残りPP+1のテンポ分も含める。
-      if(s.maxPP<MAX_PP_CAP)v+=Math.max(1.2,3.6-s.maxPP*0.28);
+      // 増えた分はそのターンには使えないので即時テンポ分は含めない。
+      if(s.maxPP<MAX_PP_CAP)v+=Math.max(0.9,2.9-s.maxPP*0.24);
       if(c.ability==="timeShrineMaiden")
         v+=s.hand.length>=HAND_LIMIT?0.2:2.0; // 1ドロー
       if(c.ability==="starSage"){
@@ -5099,7 +5229,7 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
   const s=side(opp);
   const lv=level||aiLevelFor(opp);
   if(smart&&lv>=6){
-    // PPブーストで残りPPが増えたりドローで手札が増えたら再計画して使い切る
+    // ドローで手札が増えたら再計画して使い切る(PPブーストで残りPPは増えない)
     for(let round=0;round<8;round++){
       const plan=aiSummonPlan(opp,s.pp-(reservePP||0),phase||"pre");
       if(!plan.length)break;
@@ -5659,13 +5789,7 @@ function aiMulligan(opp,level){
       returned=returned.concat(high);
     }
   }
-  if(returned.length&&s.deck.length){
-    const pool=shuffle(s.deck.concat(returned));
-    const drawn=pool.splice(0,Math.min(returned.length,pool.length));
-    s.deck=shuffle(pool);
-    let di=0;
-    s.hand=s.hand.map(c=>returned.includes(c)&&di<drawn.length?drawn[di++]:c);
-  }
+  if(returned.length)redrawMulligan(s,returned);
   return returned;
 }
 function startChallengeBattle(){
@@ -6003,7 +6127,7 @@ function scheduleVersusAutoNext(){
     ch.autoNextTimer=null;
     if(G.mode==="challenge"&&G.ch===ch&&ch.runId===runId&&
        G.screen==="over"&&ch.autoNext&&!ch.seriesDone)startVersusBattle();
-  },ch.skip?500:ch.speed==="fast"?900:1600);
+  },ch.skip?500:ch.speed==="fast"?1400:1600);
 }
 function toggleVersusAutoNext(){
   const ch=G.ch;
@@ -6237,7 +6361,7 @@ const KEYWORD_INFO={
   "フェアリー":"1コスト1/1のモンスター。",
   "マリガン":"戦闘開始時、手札のカードを選んで引き直せる。",
   "リロール":"提示されたカードを全部引き直す。",
-  "最大PP":"毎ターン回復するPPの上限。増やすと、以後のターンで使えるPPが増える(上限10)。増えた分はそのターンから使える。",
+  "最大PP":"毎ターン回復するPPの上限。増やすと、以後のターンで使えるPPが増える(上限10)。増えた分はそのターンには使えず、次のターンから使える。",
   "解放チケット":"5枚で、ロック中のカードを1枚アンロックできる。"
 };
 const KEYWORD_NAMES=Object.keys(KEYWORD_INFO).sort((a,b)=>b.length-a.length);
@@ -6552,6 +6676,8 @@ function fieldHtml(opp){
       ?{actionLabel:G.selected===m.id?"選択を解除":"攻撃する",
         action:()=>clickOwnMonster(i)}:{};
     h+=cardHtml(m,Object.assign({opp:opp,floatKey:(opp?"e":"p")+i,
+      cls:(opp&&G.pending&&G.pending.kind==="scout"&&m.hp<=1&&!m.shield
+        &&!(m.ability==="saint"&&!m.revived))?"scoutKillable":"",
       targetable:isPendingTarget(i,opp)||(opp&&selCanHit&&(!guardBlock||m.guard)),
       fieldPos:(opp?"e":"p")+i,tap:()=>battleFieldTap(i,opp)},ownAction));
     h+="</div>";
@@ -6580,13 +6706,13 @@ function pendingHtml(){
   if(!G.pending)return "";
   const p=G.pending;
   let h='<div id="pendingBar" style="display:flex"><span>'+px("target")+" "+esc(p.card.name)+"："
-    +pendingPrompt(p.kind)+"(光る対象をクリック)</span>";
+    +pendingPrompt(p.kind)+"</span>";
   if(p.kind==="druid"){
     h+='<button onclick="druidPick(false)">＋2/＋2 する</button>'
       +'<button onclick="druidPick(true)">1枚ドローする</button>';
   }
   h+='<button class="sub" onclick="cancelPending()">キャンセル'
-    +(p.isSkill?"(PPは減らない)":p.isSpell?"":"(召喚を取り消してPP返却)")+"</button></div>";
+    +(p.isSkill?"":p.isSpell?"":"(召喚を取り消してPP返却)")+"</button></div>";
   return h;
 }
 function battleHtml(){
@@ -6640,12 +6766,12 @@ function battleHtml(){
     +"・"+px("hand")+G.e.hand.length+"</div></div>"
     +'<div class="leaderStack">'
     +'<div id="enemyLeader" class="leader'+(leaderTargetable?" targetable":"")
-    +((fxGlowLeader&&fxGlowLeader.opp&&fxGlowLeader.until>Date.now())?" killerGlow":"")
+    +(fxLeaderBlastUntil>Date.now()?" leaderExploding":"")
     +'" onclick="clickEnemyLeader()"><span>'+px("oni")+" "+enemyName()+'</span><span class="hp">'+px("heart")+Math.max(0,G.e.leaderHP)+"</span>"
     +floatsHtml("el")+"</div>"
     +'<div class="leaderVs">'+px("sword")+' VS '+px("sword")+'</div>'
     +'<div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"")
-    +((fxGlowLeader&&!fxGlowLeader.opp&&fxGlowLeader.until>Date.now())?" killerGlow":"") +'"><span>'+px("person")+" "+(isVs?esc(G.ch.deckName):isCh?"あなた(AI操作)":"あなた")+'</span><span class="hp">'+px("heart")+Math.max(0,G.p.leaderHP)+"</span>"
+    +'"><span>'+px("person")+" "+(isVs?esc(G.ch.deckName):isCh?"あなた(AI操作)":"あなた")+'</span><span class="hp">'+px("heart")+Math.max(0,G.p.leaderHP)+"</span>"
     +floatsHtml("pl")+"</div>"
     +"</div>"
     +'<div class="centerSide right">'+ppBoxHtml(false)
