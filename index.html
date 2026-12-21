@@ -67,8 +67,8 @@
   .card .stateBadge{position:absolute;top:-10px;left:60%;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:bold;padding:1px 7px;border-radius:10px;white-space:nowrap;color:#fff}
   .card .stateBadge.sickBadge{background:#4a7fb5}
   .card .stateBadge.doneBadge{background:#666}
-  .card.guard{box-shadow:inset 0 0 0 3px #8d6e00}
-  .card .guardBadge{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:bold;padding:1px 7px;border-radius:10px;white-space:nowrap;color:#fff;background:#8d6e00}
+  .card.guard{box-shadow:inset 0 0 0 3px #8fd8ff}
+  .card .guardBadge{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:bold;padding:1px 7px;border-radius:10px;white-space:nowrap;color:#fff;background:#123a52}
   .card .deathBadge{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;font-size:10px;font-weight:bold;padding:0 6px;border-radius:9px;white-space:nowrap;color:#e1bee7;background:rgba(74,20,140,.88)}
   .card.frozen{outline:3px solid #4dd0e1}
   .card.playable{border-color:#66bb6a;box-shadow:0 0 12px rgba(102,187,106,.8);cursor:pointer}
@@ -589,8 +589,8 @@ button.selDeck{outline:2px solid var(--gold-hi);background-color:#2c5c33}
   box-shadow:2px 2px 0 rgba(0,0,0,.45);letter-spacing:.05em}
 .card .stateBadge.sickBadge{background:#35597e}
 .card .stateBadge.doneBadge{background:#4c4c55}
-.card.guard{box-shadow:inset 0 0 0 3px rgba(190,150,40,.85),4px 5px 0 rgba(0,0,0,.5)}
-.card .guardBadge{background:linear-gradient(180deg,#a8842a,#6e5410);border:1px solid var(--gold-hi);
+.card.guard{box-shadow:inset 0 0 0 3px rgba(143,216,255,.9),4px 5px 0 rgba(0,0,0,.5)}
+.card .guardBadge{background:#123a52;border:1px solid #bdefff;
   border-radius:4px;box-shadow:2px 2px 0 rgba(0,0,0,.5)}
 .card .deathBadge{background:rgba(58,16,92,.92);border:1px solid rgba(206,147,216,.6);border-radius:4px}
 .card.canAttack{border-color:#7fc97f;box-shadow:0 0 14px rgba(127,201,127,.75),4px 5px 0 rgba(0,0,0,.5)}
@@ -999,8 +999,8 @@ button.selDeck{outline:none;box-shadow:inset 0 0 0 3px var(--gold-hi)}
   filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6))}
 .card .stateBadge,.card .guardBadge,.card .deathBadge{border:2px solid rgba(255,244,210,.65);
   box-shadow:2px 2px 0 rgba(0,0,0,.5)}
-.card .guardBadge{background:#8a6d1a}
-.card.guard{box-shadow:inset 0 0 0 4px rgba(190,150,40,.9),4px 5px 0 rgba(0,0,0,.5)}
+.card .guardBadge{background:#123a52;border-color:rgba(189,239,255,.85)}
+.card.guard{box-shadow:inset 0 0 0 4px rgba(143,216,255,.92),4px 5px 0 rgba(0,0,0,.5)}
 .card.canAttack{border-color:#7fc97f;box-shadow:0 0 0 3px rgba(127,201,127,.85),4px 5px 0 rgba(0,0,0,.5)}
 .card.playable{border-color:var(--gold-hi);box-shadow:0 0 0 3px rgba(240,212,138,.85),4px 5px 0 rgba(0,0,0,.5)}
 .card.selected{border-color:var(--gold-hi);box-shadow:0 0 0 4px rgba(240,212,138,.95),4px 5px 0 rgba(0,0,0,.5)}
@@ -1130,7 +1130,7 @@ body::after{content:none;display:none}
 .card .badges{top:22px;right:2px}
 .card .guardBadge{top:22px;right:2px;bottom:auto;left:auto;transform:none;
   padding:1px 3px;line-height:1}
-.card .guardBadge .pxIcon{width:16px;height:16px;vertical-align:middle}
+.card .guardBadge .pxIcon{width:21px;height:21px;vertical-align:middle}
 .card .stateBadge{left:50%;right:auto;transform:translateX(-50%);
   top:auto;bottom:-10px;padding:0 6px;line-height:1.25}
 .card .stateBadge .sbText{display:none}
@@ -1364,7 +1364,7 @@ body.popupDockBattle .cardDetailPanel,body.popupDockOverlay .cardDetailPanel{
   .shopPanel .shopSlot .card .atk{left:-3px;bottom:-5px}
   .shopPanel .shopSlot .card .hpv{right:-3px;bottom:-5px}
   .shopPanel .shopSlot .card .guardBadge{top:18px;padding:0 2px}
-  .shopPanel .shopSlot .card .guardBadge .pxIcon{width:12px;height:12px}
+  .shopPanel .shopSlot .card .guardBadge .pxIcon{width:16px;height:16px}
   .shopPanel .shopSlot .card .badges{top:18px}
   .shopPanel .shopSlot .card .badges .pxIcon{width:12px;height:12px}
   .shopPanel .shopSlot .priceBtn,.shopPanel .shopSlot button.sub{
@@ -1813,7 +1813,7 @@ button.unlockReadyBtn .unlockSpark.s2{right:-13px;top:-13px}
 /* ================= ドット絵アイコン(UI用) =================
    12x12のピクセルマップ文字列からinline SVGを生成する。
    OS絵文字は使わない(キャラクター絵もCARD_ARTのドット絵)。 */
-const PX_ICONS={ticket:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},ticketGold:{p:{k:"#191007",r:"#d99a1f",R:"#ffd76a",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},lock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg..gk.../..kkkkkkkk../.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},unlock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg.....k./..kkkkkkk.gk/.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},heart:{p:{k:"#191007",r:"#e83a4a",R:"#ff8a96",d:"#a31624",w:"#fff3f3"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRwRrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},heartOff:{p:{k:"#5a6478",r:"#232c4a",R:"#39466e",d:"#161e38"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRRrrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},gold:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".....kk...../....kGGk..../...kkGGkk.../..kddddddk../.kgGGGGGGgk./kgGwGGGGGGdk/kgGGGGGGGGdk/kgGGGGGGdddk/.kgGGGGddgk./.kggggggggk./..kkkkkkkk../............"},coin:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6"},r:"...kkkkkk.../..kGGGGGGk../.kGwGGGGGGk./.kGGkkkkGGk./kGGGkwwkGGGk/kGGGkwGGGGGk/kGGGkGGkGGGk/.kGGkkkkGGk./.kGGGGGGGgk./..kggggggk../...kkkkkk.../............"},soundOn:{p:{k:"#191007",w:"#eef1ff",b:"#7fd4ff"},r:"............/......k...b./.....kwk...b/..kk.kwwk.b./.kwwkkwwwk.b/kwwwwwwwwk.b/kwwwwwwwwk.b/.kwwkkwwwk.b/..kk.kwwk.b./.....kwk...b/......k...b./............"},soundOff:{p:{k:"#191007",w:"#8b96b8",r:"#e84a5f"},r:"............/......k..r.r/.....kwk..r./..kk.kwwkr.r/.kwwkkwwwkr./kwwwwwwwwk../kwwwwwwwwkr./.kwwkkwwwkr./..kk.kwwkr.r/.....kwk..r./......k..r.r/............"},deck:{p:{k:"#191007",w:"#f7ecd2",b:"#3a5bd9",g:"#ffd76a",d:"#8a6d3b"},r:"..kkkkkkkk../.kwwwwwwwwk./.kwbbbbbbwk./.kwbggggbwk./.kwbgwwgbwk./.kwbggggbwk./.kwbbbbbbwk./.kwwwwwwwwk./.kwddddddwk./.kwwwwwwwwk./..kkkkkkkk../............"},sword:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:"..........kk/.........ksk/........kssk/..k....kssk./.ksk..kssk../.ksskkkssk../..ksskkssk../...kssgkk.../..kggkggk.../.kggk.kbbk../.kk...kbbk../.......kk..."},trophy:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".kkkkkkkkkk./kgkGGGGGGkgk/kgkGwGGGGkgk/.kkGGGGGGkk./..kGGGGGGk../...kGGGGk.../....kGGk..../....kddk..../...kGGGGk.../..kGGGGGGk../..kkkkkkkk../............"},cart:{p:{k:"#191007",s:"#dfe8ff",g:"#c9a45c",r:"#e84a5f"},r:"............/kk........../.kkkkkkkkkk./..ksssssssk./..ksrsskssk./..ksssssssk./...kkkkkkk../....k...k.../...kkk.kkk../...ksk.ksk../...kkk.kkk../............"},gift:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",g:"#ffd76a",b:"#3a5bd9"},r:"...kk..kk.../..krrkkrrk../..krrkkrrk../.kkkkkkkkkk./.kbbbbgbbbbk/.kkkkkgkkkk./.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kkkkkkkkkk./............"},shuffle:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694"},r:"............/......kkkk../.....kbbbbkk/..kkkkbbkkbk/.kbbbbk..kk./..kkkk....../......kkkk../..kkkkggkk../.kggggk.kk../..kkkkggkkbk/.....kggggkk/......kkkk.."},trash:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",d:"#4a5878"},r:"....kkkk..../...kssssk.../.kkkkkkkkkk./.kSSSSSSSSk./..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../...kssssk.../...kkkkkk.../............"},home:{p:{k:"#191007",r:"#c94a3a",w:"#f7ecd2",d:"#6e4a22"},r:".....kk...../....krrk..../...krrrrk.../..krrrrrrk../.krrrrrrrrk./kkkkkkkkkkkk/.kwwwwwwwwk./.kwwkkkkwwk./.kwwkddkwwk./.kwwkddkwwk./.kkkkkkkkkk./............"},robot:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",b:"#7fd4ff",r:"#e84a5f"},r:".....kk...../....krrk..../.....kk...../.kkkkkkkkkk./kskSSSSSSksk/kskSbSSbSksk/.kSSSSSSSSk./.kSkkkkkkSk./.kSSSSSSSSk./..kkkkkkkk../...k....k.../..kkk..kkk.."},gamepad:{p:{k:"#191007",p:"#6a4fa3",P:"#9a7ac8",w:"#eef1ff",r:"#e84a5f",g:"#8fd694"},r:"............/..kkkkkkkk../.kPPPPPPPPk./kPPwPPPPrrPk/kPwwwPPPrgPk/kPPwPPPPggPk/kPPPPPPPPPPk/.kkkPPPPkkk./..kk....kk../............/............/............"},chart:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694",y:"#ffd76a",r:"#e84a5f"},r:"............/.k.....kk.../.k....krrk../.k....krrk../.k.kk.krrk../.kkggkrrk.../.kkggkrrk.../.kbbkrrk..../.kbbkrrk..../.kyykrrk..../.kkkkkkkkkk./............"},copy:{p:{k:"#191007",w:"#f7ecd2",s:"#9fb4d8",b:"#3a5bd9"},r:"...kkkkkkk../..kwwwwwwwk./..kwbbbbbwk./..kwbbbbbwk./.kkkkkkkwkk./.kwwwwwwk.k./.kwbbbbbkk../.kwbbbbbwk../.kwbbbbbwk../.kwwwwwwwk../.kkkkkkkkk../............"},import:{p:{k:"#191007",b:"#7fd4ff",w:"#eef1ff",g:"#c9a45c"},r:".....kk...../....kbbk..../....kbbk..../..k.kbbk.k../...kbbbbk.../....kbbk..../.....kk...../.kkkkkkkkkk./.kggggggggk./.kggggggggk./.kkkkkkkkkk./............"},check:{p:{k:"#191007",g:"#4caf50",G:"#8fd694",w:"#eaffea"},r:"............/..........kk/.........kGk/........kGk./.kk....kGk../kGGk..kGk.../kGGGkkGk..../.kGGGGGk..../..kGGGk...../...kGk....../....k......./............"},star:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",d:"#d99a1f"},r:".....kk...../....kYYk..../....kYYk..../.kkkkYYkkkk./kYYYYYYYYYdk/.kYYYYYYddk./..kYYYYddk../..kYYkkddk../.kYYk..kddk./.kYk....kdk./.kk......kk./............"},warn:{p:{k:"#191007",y:"#ffd76a",d:"#191007"},r:".....kk...../....kyyk..../....kyyk..../...kyddyk.../...kyddyk.../..kyyddyyk../..kyyddyyk../.kyyyyyyyyk./.kyyyddyyyk./kyyyyyyyyyyk/kkkkkkkkkkkk/............"},skull:{p:{k:"#191007",w:"#f2ecd8",d:"#191007"},r:"...kkkkkk.../..kwwwwwwk../.kwwwwwwwwk./.kwwkkkkwwk./.kwkddddkwk./.kwwkkkkwwk./..kwwwwwwk../...kwkwkwk../...kkkkkkk../............/............/............"},shield:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#eef1ff",g:"#ffd76a"},r:".kkkkkkkkkk./kBBbbbbbbBBk/kBbwwwwwwbBk/kBbwggggwbBk/kBbwgwwgwbBk/.kbwgwwgwbbk/.kbbggggbbk./..kbbbbbbk../...kbbbbk.../....kbbk..../.....kk...../............"},snow:{p:{k:"#bdefff",b:"#7fd4ff"},r:".....bb...../.b...bb...b./..b..bb..b../...bbbbbb.../.bbbbbbbbbb./....bbbb..../.bbbbbbbbbb./...bbbbbb.../..b..bb..b../.b...bb...b./.....bb...../............"},zzz:{p:{k:"#191007",b:"#7fd4ff",p:"#9a7ac8"},r:"............/.kkkk......./.kbbbk..kkk./....bk.kpppk/...bk....pk./..bk....pk../.kbbbk.kpppk/.kkkk..kkk../............/............/............/............"},run:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#f7ecd2",b:"#7fd4ff"},r:"............/..bb......../.bbbb.kkk.../..bb.kRRRk../....kRRRRk../.bb.kRRRRk../....kRRRRkk./....kRRRRRRk/....kwwwwwwk/....kkkkkkkk/............/............"},hourglass:{p:{k:"#191007",g:"#c9a45c",s:"#ffd76a",w:"#bdefff"},r:".kkkkkkkkkk./.kggggggggk./..kwwwwwwk../...kwsswk.../....kssk..../.....kk...../....kssk..../...kssssk.../..kssssssk../.kggggggggk./.kkkkkkkkkk./............"},brick:{p:{k:"#191007",r:"#b0563a",R:"#d98a6a",w:"#f7ecd2"},r:"............/.kkkkkkkkkk./.krRRrkwrrrk/.kkkkkkkkkk./.krrrkrrRrrk/.kkkkkkkkkk./.krRrrkwrrrk/.kkkkkkkkkk./.krrrkrrRrrk/.kkkkkkkkkk./............/............"},target:{p:{k:"#191007",r:"#e83a4a",w:"#f7ecd2"},r:"...kkkkkk.../..krrrrrrk../.krwwwwwwrk./.krwrrrrwrk./krwrwwwwrwrk/krwrwrrwrwrk/krwrwrrwrwrk/krwrwwwwrwrk/.krwrrrrwrk./.krwwwwwwrk./..krrrrrrk../...kkkkkk..."},play:{p:{k:"#191007",g:"#4caf50",G:"#8fd694"},r:"............/..kk......../..kGk......./..kGGk....../..kGGGk...../..kGGGGk..../..kGGGk...../..kGGk....../..kGk......./..kk......../............/............"},pause:{p:{k:"#191007",w:"#eef1ff"},r:"............/..kkk..kkk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kkk..kkk../............/............"},ff:{p:{k:"#191007",g:"#ffd76a",G:"#fff3b0"},r:"............/.kk....kk.../.kGk...kGk../.kGGk..kGGk./.kGGGk.kGGGk/.kGGGGkkGGGk/.kGGGk.kGGGk/.kGGk..kGGk./.kGk...kGk../.kk....kk.../............/............"},flag:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",b:"#6e4a22",g:"#ffd76a"},r:"..kk......../..kbkkkkkkk./..kbkRRRRRrk/..kbkRgggrrk/..kbkRRRRRrk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},compass:{p:{k:"#191007",g:"#c9a45c",w:"#f7ecd2",r:"#e84a5f",b:"#3a5bd9"},r:"...kkkkkk.../..kggggggk../.kgwwwwwwgk./.kgwwrrwwgk./kgwwwrrwwwgk/kgwwrrrrwwgk/kgwwbbbbwwgk/kgwwwbbwwwgk/.kgwwbbwwgk./.kgwwwwwwgk./..kggggggk../...kkkkkk..."},feather:{p:{k:"#191007",w:"#eef1ff",b:"#bdefff",d:"#7a8ab0"},r:".......kkk../......kwwwk./.....kwbwwk./....kwbwwk../...kwbwwk.../..kwbwwk..../.kwbwwk...../.kwbwk....../kdwk......../kk........../............/............"},horn:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",r:"#c94a3a"},r:"..........kk/.........kGG/........kGGk/.......kGGgk/..kkkkkGGgk./.krrrrGGGGk./.krrrrGGGGk./..kkkkkGGgk./.......kGGgk/........kGGk/.........kGG/..........kk"},bomb:{p:{k:"#191007",d:"#2a3048",D:"#4a5878",y:"#ffd76a",o:"#ff8a3a"},r:".......y.y../......yoy.../.......y..../.....kkk..../....kDDDk.../...kDDDDDk../..kDDddddDk./..kDddddddk./..kdddddddk./...kdddddk../....kkkkk.../............"},swirl:{p:{k:"#191007",p:"#9a7ac8",P:"#cdb4f0",b:"#7fd4ff"},r:"...kkkkkk.../..kPPPPPPk../.kPPkkkkPPk./.kPk....kPk./kPk.kbbk.kPk/kPk.kbPk.kPk/kPk.kPPk.kPk/.kPk.kkkkPk./.kPk....kPk./.kPPkkkkPPk./..kPPPPPPk../...kkkkkk..."},sparkle:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",w:"#ffffff"},r:".....kk...../....kYYk..../....kYYk..../.kk.kYYk.kk./kYYkkYYkkYYk/.kYYYYYYYYk./..kYYwwYYk../.kYYYYYYYYk./kYYkkYYkkYYk/.kk.kYYk.kk./....kYYk..../.....kk....."},oni:{p:{k:"#191007",r:"#c94a3a",R:"#e87a5a",w:"#f7ecd2",y:"#ffd76a"},r:".kk......kk./.kyk....kyk./..kykkkkkyk./..kRRRRRRk../.kRwwRRwwRk./.kRwkRRkwRk./.kRRRRRRRRk./.kRwwwwwwRk./..kRwkwkwk../...kkkkkk.../............/............"},person:{p:{k:"#191007",s:"#f0c8a0",b:"#3a5bd9",B:"#7fa8e8",h:"#4a3220"},r:"....kkkk..../...khhhhk.../...kssssk.../...kskssk.../....kssk..../..kkbbbbkk../.kBbBBBBbBk./.kBbBBBBbBk./.kkBBBBBBkk./...kbbbbk.../...kkkkkk.../............"},hand:{p:{k:"#191007",s:"#f0c8a0",S:"#ffd9b0"},r:"...k.k.k..../..ksksksk.../..kskskskk../..kssssssk../.kssssssssk./.kSsssssssk./.kSssssssk../..ksssssk.../...kkkkk..../............/............/............"},save:{p:{k:"#191007",b:"#3a5bd9",w:"#eef1ff",s:"#9fb4d8"},r:".kkkkkkkkk../.kbbbbbbbkkk/.kbwwwwwwkk./.kbwsssswkk./.kbwwwwwwbk./.kbbbbbbbbk./.kbkkkkkkbk./.kbkwwwwkbk./.kbkwwwwkbk./.kbkkkkkkbk./.kkkkkkkkkk./............"},party:{p:{k:"#191007",y:"#ffd76a",r:"#e84a5f",b:"#7fd4ff",g:"#8fd694",p:"#cdb4f0"},r:".r..y...b.../..r...y...b./.kkkkkkkk.../krybgrypbkk./.kppppppk.../..kppppk..../...kppk..g../....kk....../..g....r..../.g......r.../............/............"},goalFlag:{p:{k:"#191007",w:"#f7ecd2",d:"#2a3048",b:"#6e4a22"},r:"..kkkkkkkkk./..kbkwdkwdk./..kbkdkwdkwk/..kbkwdkwdk./..kbkdkwdkwk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},repeat:{p:{k:"#191007",g:"#8fd694",b:"#7fd4ff"},r:"............/...kkkkkkk../..kgggggggkk/.kgk.....kkb/.kgk.......b/.kgk......../........bkb./.b.......bkb/.kbk....kbk./..kkbbbbbbk./...kkkkkk.../............"},swords:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:".kk......kk./.ksk....ksk./.kssk..kssk./..ksskkkssk./...ksskkssk./....kssssk../...kggkggk../..kggk.kggk./.kbbk...kbbk/.kbbk...kbbk/..kk.....kk./............"},dice:{p:{k:"#191007",w:"#f7ecd2",r:"#e84a5f",d:"#2a3048"},r:".kkkkkkkkkk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kwwwwwwwwk./.kwwwrrwwwk./.kwwwrrwwwk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kkkkkkkkkk./............"}};
+const PX_ICONS={ticket:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},ticketGold:{p:{k:"#191007",r:"#d99a1f",R:"#ffd76a",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},lock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg..gk.../..kkkkkkkk../.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},unlock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg.....k./..kkkkkkk.gk/.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},heart:{p:{k:"#191007",r:"#e83a4a",R:"#ff8a96",d:"#a31624",w:"#fff3f3"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRwRrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},heartOff:{p:{k:"#5a6478",r:"#232c4a",R:"#39466e",d:"#161e38"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRRrrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},gold:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".....kk...../....kGGk..../...kkGGkk.../..kddddddk../.kgGGGGGGgk./kgGwGGGGGGdk/kgGGGGGGGGdk/kgGGGGGGdddk/.kgGGGGddgk./.kggggggggk./..kkkkkkkk../............"},coin:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6"},r:"...kkkkkk.../..kGGGGGGk../.kGwGGGGGGk./.kGGkkkkGGk./kGGGkwwkGGGk/kGGGkwGGGGGk/kGGGkGGkGGGk/.kGGkkkkGGk./.kGGGGGGGgk./..kggggggk../...kkkkkk.../............"},soundOn:{p:{k:"#191007",w:"#eef1ff",b:"#7fd4ff"},r:"............/......k...b./.....kwk...b/..kk.kwwk.b./.kwwkkwwwk.b/kwwwwwwwwk.b/kwwwwwwwwk.b/.kwwkkwwwk.b/..kk.kwwk.b./.....kwk...b/......k...b./............"},soundOff:{p:{k:"#191007",w:"#8b96b8",r:"#e84a5f"},r:"............/......k..r.r/.....kwk..r./..kk.kwwkr.r/.kwwkkwwwkr./kwwwwwwwwk../kwwwwwwwwkr./.kwwkkwwwkr./..kk.kwwkr.r/.....kwk..r./......k..r.r/............"},deck:{p:{k:"#191007",w:"#f7ecd2",b:"#3a5bd9",g:"#ffd76a",d:"#8a6d3b"},r:"..kkkkkkkk../.kwwwwwwwwk./.kwbbbbbbwk./.kwbggggbwk./.kwbgwwgbwk./.kwbggggbwk./.kwbbbbbbwk./.kwwwwwwwwk./.kwddddddwk./.kwwwwwwwwk./..kkkkkkkk../............"},sword:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:"..........kk/.........ksk/........kssk/..k....kssk./.ksk..kssk../.ksskkkssk../..ksskkssk../...kssgkk.../..kggkggk.../.kggk.kbbk../.kk...kbbk../.......kk..."},trophy:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".kkkkkkkkkk./kgkGGGGGGkgk/kgkGwGGGGkgk/.kkGGGGGGkk./..kGGGGGGk../...kGGGGk.../....kGGk..../....kddk..../...kGGGGk.../..kGGGGGGk../..kkkkkkkk../............"},cart:{p:{k:"#191007",s:"#dfe8ff",g:"#c9a45c",r:"#e84a5f"},r:"............/kk........../.kkkkkkkkkk./..ksssssssk./..ksrsskssk./..ksssssssk./...kkkkkkk../....k...k.../...kkk.kkk../...ksk.ksk../...kkk.kkk../............"},gift:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",g:"#ffd76a",b:"#3a5bd9"},r:"...kk..kk.../..krrkkrrk../..krrkkrrk../.kkkkkkkkkk./.kbbbbgbbbbk/.kkkkkgkkkk./.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kkkkkkkkkk./............"},shuffle:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694"},r:"............/......kkkk../.....kbbbbkk/..kkkkbbkkbk/.kbbbbk..kk./..kkkk....../......kkkk../..kkkkggkk../.kggggk.kk../..kkkkggkkbk/.....kggggkk/......kkkk.."},trash:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",d:"#4a5878"},r:"....kkkk..../...kssssk.../.kkkkkkkkkk./.kSSSSSSSSk./..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../...kssssk.../...kkkkkk.../............"},home:{p:{k:"#191007",r:"#c94a3a",w:"#f7ecd2",d:"#6e4a22"},r:".....kk...../....krrk..../...krrrrk.../..krrrrrrk../.krrrrrrrrk./kkkkkkkkkkkk/.kwwwwwwwwk./.kwwkkkkwwk./.kwwkddkwwk./.kwwkddkwwk./.kkkkkkkkkk./............"},robot:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",b:"#7fd4ff",r:"#e84a5f"},r:".....kk...../....krrk..../.....kk...../.kkkkkkkkkk./kskSSSSSSksk/kskSbSSbSksk/.kSSSSSSSSk./.kSkkkkkkSk./.kSSSSSSSSk./..kkkkkkkk../...k....k.../..kkk..kkk.."},gamepad:{p:{k:"#191007",p:"#6a4fa3",P:"#9a7ac8",w:"#eef1ff",r:"#e84a5f",g:"#8fd694"},r:"............/..kkkkkkkk../.kPPPPPPPPk./kPPwPPPPrrPk/kPwwwPPPrgPk/kPPwPPPPggPk/kPPPPPPPPPPk/.kkkPPPPkkk./..kk....kk../............/............/............"},chart:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694",y:"#ffd76a",r:"#e84a5f"},r:"............/.k.....kk.../.k....krrk../.k....krrk../.k.kk.krrk../.kkggkrrk.../.kkggkrrk.../.kbbkrrk..../.kbbkrrk..../.kyykrrk..../.kkkkkkkkkk./............"},copy:{p:{k:"#191007",w:"#f7ecd2",s:"#9fb4d8",b:"#3a5bd9"},r:"...kkkkkkk../..kwwwwwwwk./..kwbbbbbwk./..kwbbbbbwk./.kkkkkkkwkk./.kwwwwwwk.k./.kwbbbbbkk../.kwbbbbbwk../.kwbbbbbwk../.kwwwwwwwk../.kkkkkkkkk../............"},import:{p:{k:"#191007",b:"#7fd4ff",w:"#eef1ff",g:"#c9a45c"},r:".....kk...../....kbbk..../....kbbk..../..k.kbbk.k../...kbbbbk.../....kbbk..../.....kk...../.kkkkkkkkkk./.kggggggggk./.kggggggggk./.kkkkkkkkkk./............"},check:{p:{k:"#191007",g:"#4caf50",G:"#8fd694",w:"#eaffea"},r:"............/..........kk/.........kGk/........kGk./.kk....kGk../kGGk..kGk.../kGGGkkGk..../.kGGGGGk..../..kGGGk...../...kGk....../....k......./............"},star:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",d:"#d99a1f"},r:".....kk...../....kYYk..../....kYYk..../.kkkkYYkkkk./kYYYYYYYYYdk/.kYYYYYYddk./..kYYYYddk../..kYYkkddk../.kYYk..kddk./.kYk....kdk./.kk......kk./............"},warn:{p:{k:"#191007",y:"#ffd76a",d:"#191007"},r:".....kk...../....kyyk..../....kyyk..../...kyddyk.../...kyddyk.../..kyyddyyk../..kyyddyyk../.kyyyyyyyyk./.kyyyddyyyk./kyyyyyyyyyyk/kkkkkkkkkkkk/............"},skull:{p:{k:"#191007",w:"#f2ecd8",d:"#191007"},r:"...kkkkkk.../..kwwwwwwk../.kwwwwwwwwk./.kwwkkkkwwk./.kwkddddkwk./.kwwkkkkwwk./..kwwwwwwk../...kwkwkwk../...kkkkkkk../............/............/............"},shield:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#eef1ff",g:"#ffd76a"},r:".kkkkkkkkkk./kBBbbbbbbBBk/kBbwwwwwwbBk/kBbwggggwbBk/kBbwgwwgwbBk/.kbwgwwgwbbk/.kbbggggbbk./..kbbbbbbk../...kbbbbk.../....kbbk..../.....kk...../............"},snow:{p:{k:"#bdefff",b:"#7fd4ff"},r:".....bb...../.b...bb...b./..b..bb..b../...bbbbbb.../.bbbbbbbbbb./....bbbb..../.bbbbbbbbbb./...bbbbbb.../..b..bb..b../.b...bb...b./.....bb...../............"},zzz:{p:{k:"#191007",b:"#7fd4ff",p:"#9a7ac8"},r:"............/.kkkk......./.kbbbk..kkk./....bk.kpppk/...bk....pk./..bk....pk../.kbbbk.kpppk/.kkkk..kkk../............/............/............/............"},run:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#f7ecd2",b:"#7fd4ff"},r:"............/..bb......../.bbbb.kkk.../..bb.kRRRk../....kRRRRk../.bb.kRRRRk../....kRRRRkk./....kRRRRRRk/....kwwwwwwk/....kkkkkkkk/............/............"},hourglass:{p:{k:"#191007",g:"#c9a45c",s:"#ffd76a",w:"#bdefff"},r:".kkkkkkkkkk./.kggggggggk./..kwwwwwwk../...kwsswk.../....kssk..../.....kk...../....kssk..../...kssssk.../..kssssssk../.kggggggggk./.kkkkkkkkkk./............"},guardShield:{p:{k:"#102a3a",w:"#ffffff",L:"#cfeeff",b:"#8fd8ff"},r:"....kkkk..../...kwwwwk.../..kwLLLLbk../..kwLLLLbk../..kwLLLLbk../..kLLLLLbk../..kLLLLLbk../...kLLLbk.../...kLLLbk.../....kLbk..../.....kk...../............"},target:{p:{k:"#191007",r:"#e83a4a",w:"#f7ecd2"},r:"...kkkkkk.../..krrrrrrk../.krwwwwwwrk./.krwrrrrwrk./krwrwwwwrwrk/krwrwrrwrwrk/krwrwrrwrwrk/krwrwwwwrwrk/.krwrrrrwrk./.krwwwwwwrk./..krrrrrrk../...kkkkkk..."},play:{p:{k:"#191007",g:"#4caf50",G:"#8fd694"},r:"............/..kk......../..kGk......./..kGGk....../..kGGGk...../..kGGGGk..../..kGGGk...../..kGGk....../..kGk......./..kk......../............/............"},pause:{p:{k:"#191007",w:"#eef1ff"},r:"............/..kkk..kkk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kkk..kkk../............/............"},ff:{p:{k:"#191007",g:"#ffd76a",G:"#fff3b0"},r:"............/.kk....kk.../.kGk...kGk../.kGGk..kGGk./.kGGGk.kGGGk/.kGGGGkkGGGk/.kGGGk.kGGGk/.kGGk..kGGk./.kGk...kGk../.kk....kk.../............/............"},flag:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",b:"#6e4a22",g:"#ffd76a"},r:"..kk......../..kbkkkkkkk./..kbkRRRRRrk/..kbkRgggrrk/..kbkRRRRRrk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},compass:{p:{k:"#191007",g:"#c9a45c",w:"#f7ecd2",r:"#e84a5f",b:"#3a5bd9"},r:"...kkkkkk.../..kggggggk../.kgwwwwwwgk./.kgwwrrwwgk./kgwwwrrwwwgk/kgwwrrrrwwgk/kgwwbbbbwwgk/kgwwwbbwwwgk/.kgwwbbwwgk./.kgwwwwwwgk./..kggggggk../...kkkkkk..."},feather:{p:{k:"#191007",w:"#eef1ff",b:"#bdefff",d:"#7a8ab0"},r:".......kkk../......kwwwk./.....kwbwwk./....kwbwwk../...kwbwwk.../..kwbwwk..../.kwbwwk...../.kwbwk....../kdwk......../kk........../............/............"},horn:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",r:"#c94a3a"},r:"..........kk/.........kGG/........kGGk/.......kGGgk/..kkkkkGGgk./.krrrrGGGGk./.krrrrGGGGk./..kkkkkGGgk./.......kGGgk/........kGGk/.........kGG/..........kk"},bomb:{p:{k:"#191007",d:"#2a3048",D:"#4a5878",y:"#ffd76a",o:"#ff8a3a"},r:".......y.y../......yoy.../.......y..../.....kkk..../....kDDDk.../...kDDDDDk../..kDDddddDk./..kDddddddk./..kdddddddk./...kdddddk../....kkkkk.../............"},swirl:{p:{k:"#191007",p:"#9a7ac8",P:"#cdb4f0",b:"#7fd4ff"},r:"...kkkkkk.../..kPPPPPPk../.kPPkkkkPPk./.kPk....kPk./kPk.kbbk.kPk/kPk.kbPk.kPk/kPk.kPPk.kPk/.kPk.kkkkPk./.kPk....kPk./.kPPkkkkPPk./..kPPPPPPk../...kkkkkk..."},sparkle:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",w:"#ffffff"},r:".....kk...../....kYYk..../....kYYk..../.kk.kYYk.kk./kYYkkYYkkYYk/.kYYYYYYYYk./..kYYwwYYk../.kYYYYYYYYk./kYYkkYYkkYYk/.kk.kYYk.kk./....kYYk..../.....kk....."},oni:{p:{k:"#191007",r:"#c94a3a",R:"#e87a5a",w:"#f7ecd2",y:"#ffd76a"},r:".kk......kk./.kyk....kyk./..kykkkkkyk./..kRRRRRRk../.kRwwRRwwRk./.kRwkRRkwRk./.kRRRRRRRRk./.kRwwwwwwRk./..kRwkwkwk../...kkkkkk.../............/............"},person:{p:{k:"#191007",s:"#f0c8a0",b:"#3a5bd9",B:"#7fa8e8",h:"#4a3220"},r:"....kkkk..../...khhhhk.../...kssssk.../...kskssk.../....kssk..../..kkbbbbkk../.kBbBBBBbBk./.kBbBBBBbBk./.kkBBBBBBkk./...kbbbbk.../...kkkkkk.../............"},hand:{p:{k:"#191007",s:"#f0c8a0",S:"#ffd9b0"},r:"...k.k.k..../..ksksksk.../..kskskskk../..kssssssk../.kssssssssk./.kSsssssssk./.kSssssssk../..ksssssk.../...kkkkk..../............/............/............"},save:{p:{k:"#191007",b:"#3a5bd9",w:"#eef1ff",s:"#9fb4d8"},r:".kkkkkkkkk../.kbbbbbbbkkk/.kbwwwwwwkk./.kbwsssswkk./.kbwwwwwwbk./.kbbbbbbbbk./.kbkkkkkkbk./.kbkwwwwkbk./.kbkwwwwkbk./.kbkkkkkkbk./.kkkkkkkkkk./............"},party:{p:{k:"#191007",y:"#ffd76a",r:"#e84a5f",b:"#7fd4ff",g:"#8fd694",p:"#cdb4f0"},r:".r..y...b.../..r...y...b./.kkkkkkkk.../krybgrypbkk./.kppppppk.../..kppppk..../...kppk..g../....kk....../..g....r..../.g......r.../............/............"},goalFlag:{p:{k:"#191007",w:"#f7ecd2",d:"#2a3048",b:"#6e4a22"},r:"..kkkkkkkkk./..kbkwdkwdk./..kbkdkwdkwk/..kbkwdkwdk./..kbkdkwdkwk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},repeat:{p:{k:"#191007",g:"#8fd694",b:"#7fd4ff"},r:"............/...kkkkkkk../..kgggggggkk/.kgk.....kkb/.kgk.......b/.kgk......../........bkb./.b.......bkb/.kbk....kbk./..kkbbbbbbk./...kkkkkk.../............"},swords:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:".kk......kk./.ksk....ksk./.kssk..kssk./..ksskkkssk./...ksskkssk./....kssssk../...kggkggk../..kggk.kggk./.kbbk...kbbk/.kbbk...kbbk/..kk.....kk./............"},dice:{p:{k:"#191007",w:"#f7ecd2",r:"#e84a5f",d:"#2a3048"},r:".kkkkkkkkkk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kwwwwwwwwk./.kwwwrrwwwk./.kwwwrrwwwk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kkkkkkkkkk./............"}};
 const pxCache={};
 function px(name,cls){
   const key=name+"|"+(cls||"");
@@ -2057,7 +2057,7 @@ const POOL=[
 ["三人組の義勇兵","",4,2,3,"token2","登場時、見習い兵士(1/1)を2体召喚"],
 ["軍曹","",4,1,4,"sergeant","味方が出るたび、その味方+1/+1"],
 ["死体集め","",4,3,3,"corpse","登場時、このターン死んだ味方の数だけ見習い兵士(1/1)を召喚"],
-["水晶の獅子","",6,4,4,"lion","味方の数だけコスト-1"],
+["水晶の獅子","",4,2,5,"lion","守護。相手モンスターの数だけコスト-1"],
 ["総進軍","",5,3,4,"march","登場時、味方全体+1/+1"],
 ["不死の軍団長","",3,1,1,"undeadLord","登場時、味方全体に「死亡時、見習い兵士(1/1)を1体召喚」を付与"],
 ["女王の号令","",5,2,2,"queenOrder","疾走。登場時、鉄壁の騎士を1体召喚"],
@@ -2221,7 +2221,8 @@ function rollRarity(rates){
 /* ================= カードアンロック =================
    最初はコストごとに2枚ずつロックされていて、ショップで解放チケット
    5枚と交換して1枚ずつアンロックできる(2026-12-20)。
-   7・8コストは1種ずつしかないので、その分3・6コストで3枚ずつ、計16枚。
+   7・8コストは1種ずつしかないので、その分2・4コストで3枚ずつ、計16枚。
+   水晶の獅子は2026-12-21に6コスト→4コストへ変更(ロック対象のまま)。
    選定: 強くて面白いカード(全体ダメージ・破壊・サーチ・レジェンド等)を中心に、
    各コストの基本カード(集う兵士・旗手・トーテム・義勇兵・総進軍など)は残した。
    ロック中カードはプレイヤー側の報酬・ショップ・変化・50勝カード選択に
@@ -2237,9 +2238,9 @@ const LOCKED_CARDS=[
   "妖精使い","妖精の案内人",          // 1コスト
   "宝探しの案内人","御者の娘","スライム娘", // 2コスト(3枚)
   "炎弾の魔術師","鍛冶の見習い",              // 3コスト
-  "炎の雨","親子の義勇兵",            // 4コスト
+  "炎の雨","親子の義勇兵","水晶の獅子", // 4コスト(3枚)
   "女王の号令","暗殺者",              // 5コスト
-  "大火炎","増援の総隊長","水晶の獅子",  // 6コスト(3枚)
+  "大火炎","増援の総隊長",            // 6コスト
   "総攻撃の将軍",                      // 7コスト
   "双頭のドラゴン"                     // 8コスト
 ];
@@ -2292,7 +2293,7 @@ const ITEMS=[
   detail:"報酬・ショップ・変化で、2コスト以下のカードが出やすくなる（出現の重み2倍）。"},
  {id:"biasHigh",icon:"horn",name:"竜の呼び笛",desc:"5コスト以上 ↑",bias:"high",
   detail:"報酬・ショップ・変化で、5コスト以上のカードが出やすくなる（出現の重み2倍）。"},
- {id:"biasGuard",icon:"brick",name:"城壁の紋章",desc:"守護 ↑",bias:"guard",
+ {id:"biasGuard",icon:"guardShield",name:"城壁の紋章",desc:"守護 ↑",bias:"guard",
   detail:"報酬・ショップ・変化で、守護を持つカードが出やすくなる（出現の重み2倍）。"},
  {id:"biasDamage",icon:"bomb",name:"火薬袋",desc:"ダメージ ↑",bias:"damage",
   detail:"報酬・ショップ・変化で、ダメージや破壊の効果を持つカードが出やすくなる（出現の重み2倍）。"},
@@ -2647,7 +2648,7 @@ function fxComboKey(killerOpp){
   return G.turnCount+"|"+(G.phase==="enemy"?"e":G.phase==="player"?"p":"auto"+(killerOpp?"e":"p"));
 }
 function fxComboPitch(count){return Math.pow(2,Math.min(8,Math.max(0,count-1))/12);}
-/* 破片: 四角いドット粒子。大きい敵(コスト/体力が高い)ほど多い */
+/* 破片: 四角いドット粒子。全モンスター同数 */
 function shardColors(name,plain){
   if(plain)return ["#8b96b8","#5a6478","#aab4cc"];
   const art=CARD_ART[name];
@@ -2680,8 +2681,9 @@ function spawnShards(x,y,name,count,plain){
   }
 }
 function shardCountFor(m){
-  // コストと最大体力が高いほど破片が多い(10〜42個)
-  return Math.min(42,10+Math.round((m.cost||0)*3+(m.maxHP||m.hp||1)*1.6));
+  // 全モンスター同数(2026-12-21)。以前はコスト・最大体力で10〜42個に
+  // 増え、レア/大型だけ派手に見えたため廃止。共通演出はそのまま。
+  return 16;
 }
 /* 倒した側が少し光る。DOM直接付与+cardHtml/battleHtml側の期限管理で
    差分描画(morph)のclass同期でも消えないようにする */
@@ -2943,7 +2945,7 @@ function makeCard(t){return{id:nextID++,name:t.name,emoji:t.emoji,cost:t.cost,at
   inDeck:false,baseTmpl:cloneTmpl(t)};}
 function toDiscard(opp,card){if(card&&card.inDeck)side(opp).discard.push(card);}
 function defaultShield(a){return a==="shieldKnight"||a==="shieldGiant"||a==="saint"||a==="holyQueen";}
-function defaultGuard(a){return a==="guard"||a==="totem";}
+function defaultGuard(a){return a==="guard"||a==="totem"||a==="lion";}
 function hasGuard(opp){return side(opp).field.some(m=>m&&m.guard);}
 function isLegalAttackTarget(opp,target){
   // 守護がいる間は守護モンスターしか攻撃できない(リーダーも不可)
@@ -2959,7 +2961,7 @@ function effAtk(m,opp){let v=m.attack;for(const a of side(opp).field){if(a&&a.id
   if(a.ability==="totem")v+=1;
   if(a.ability==="shieldGuardian"&&m.shield)v+=2;}}return v;}
 function effCost(c,opp){let v=c.cost;const s=side(opp);if(!s)return v;
-  if(c.ability==="lion")v-=s.field.filter(x=>x).length;
+  if(c.ability==="lion")v-=side(!opp).field.filter(x=>x).length; // 相手モンスターの数だけ軽減(2026-12-21)
   if(c.ability==="handGiant")v-=s.hand.length;
   return Math.max(0,v);}
 function maxAttacks(m,opp){return m.ability==="doubleStorm"?2:1;}
@@ -4758,7 +4760,7 @@ function aiCardValue(c,opp,phase){
       v+=1.8+(space>=2?4.4:0.8);
       break;
     case "guard":v+=1.6;break;
-    case "lion":v+=0.4;break;
+    case "lion":v+=1.8;break; // 守護の壁。軽減分はeffCost側で評価済み
     case "pingMonster":{
       const t=aiPingIndex(opp,2,false);
       if(t===null)v-=3.4; // 対象なしは温存
@@ -6155,7 +6157,7 @@ function showCardDetail(token){
   const arch=archetypeOfName(d.name);
   const meta=RARITIES[rarity].label+(arch>=0?"・"+ARCH_NAMES[arch]:"")+(d.isSpell?"・スペル":"");
   const status=[];
-  if(d.guard)status.push(px("brick")+' <span class="kw" onclick="showKeyword(\'守護\');event.stopPropagation()">守護</span>');
+  if(d.guard)status.push(px("guardShield")+' <span class="kw" onclick="showKeyword(\'守護\');event.stopPropagation()">守護</span>');
   if(d.shield)status.push(px("shield")+' <span class="kw" onclick="showKeyword(\'聖なる盾\');event.stopPropagation()">聖なる盾</span>');
   if(d.frozen)status.push(px("snow")+' <span class="kw" onclick="showKeyword(\'凍結\');event.stopPropagation()">凍結</span>');
   if(d.deathToken)status.push(px("skull")+" 死亡時1/1");
@@ -6247,7 +6249,7 @@ function cardHtml(m,opts){
   else if(!inHand&&!preview&&(s.attacksUsed[m.id]||0)>=maxAttacks(m,opp))stateBadge='<div class="stateBadge doneBadge" title="攻撃済み">'+px("check")+"</div>";
   if(!inHand&&!preview&&s.rushOnly.has(m.id)&&canAttackNow(m,opp,false))badges+=px("run");
   if(m.ability==="bell"&&!inHand&&!preview)badges+=px("hourglass")+m.counter;
-  const guardBadge=m.guard?'<div class="guardBadge" title="守護">'+px("brick")+"</div>":"";
+  const guardBadge=m.guard?'<div class="guardBadge" title="守護">'+px("guardShield")+"</div>":"";
   const deathBadge=(!inHand&&!preview&&m.deathToken)?'<div class="deathBadge" title="死亡時1/1">'+px("skull")+"</div>":"";
   const qn=queuedCount(m.id);
   if(qn>0)badges+=px("ff")+qn;
@@ -6453,7 +6455,7 @@ function battleHtml(){
   h+='<details class="hint"><summary>操作のしかた</summary>'
     +(isCh?px("robot")+" オートバトル　等速／高速／スキップ／一時停止"
       :px("deck")+" 手札→場へドラッグ　"+px("swords")+" 自分のカード→対象へドラッグ　"+px("oni")+" 中央が相手リーダー")
-    +"<br>"+px("shield")+"聖盾　"+px("brick")+"守護　"+px("snow")+"凍結　"+px("zzz")+"召喚酔い　"+px("check")+"攻撃済み</details>";
+    +"<br>"+px("shield")+"聖盾　"+px("guardShield")+"守護　"+px("snow")+"凍結　"+px("zzz")+"召喚酔い　"+px("check")+"攻撃済み</details>";
   return h;
 }
 function startHtml(){
