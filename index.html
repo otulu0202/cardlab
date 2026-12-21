@@ -2467,26 +2467,28 @@ const SKILLS=[{name:"号令",cost:2,desc:"2PP：味方全体+1攻撃(そのタ�
 const SCOUT_SKILL={name:"スカウト",cost:2,
   desc:"2PP：相手モンスター1体に1ダメージ。倒したらコピーを手札に加える"};
 function isZakoBattle(){return G.mode==="run"&&[1,4,7].includes(G.battle);}
+function isEliteBattle(){return G.mode==="run"&&[2,5,8].includes(G.battle);}
 function playerSkillIsScout(){return G.mode==="run";}
 // 進行: 9戦=3戦x3セット。各セットは雑魚 -> エリート -> ボス。
-// セットが進むと雑魚/エリートのAI段階と置換枚数が上がる。
+// セットが進むと雑魚/エリートのAI段階が上がる。
 const TIERS=[1,3,5, 2,4,5, 2,4,5]; // AIの賢さ段階(5=ボス級)
 /* 9戦の相手はキャラクター9人(2026-12-22)。各セット
-   スカウト戦(HP10・全カードランダム)→エリート(HP20・自分のデッキの
-   写し+置換)→ボス(固定デッキ)の順。顔は既存カード絵の流用で、
+   スカウト戦(HP10・全カードランダム)→エリート(HP20・全カード
+   ランダム)→ボス(第3・6戦は全カードランダム、第9戦はテーマ固定
+   デッキ3種から抽選)の順。顔は既存カード絵の流用で、
    リーダー表示・マリガン・結果・ショップに名前と肩書きを出す。
    hp/deckは表示用で、実際のHP・デッキ生成は従来通り
    (BOSS_HP/isZakoBattle/buildOpponentTemplates)。 */
 const OPPONENTS=[
   {name:"リリィ",title:"見習いスカウト",art:"見習いクノイチ",hp:10,deck:"全カード・ランダム"},
-  {name:"セリカ",title:"街道の旗手",art:"旗手",hp:20,deck:"写し+2枚置換"},
-  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:18,deck:"固定10枚"},
+  {name:"セリカ",title:"街道の旗手",art:"旗手",hp:20,deck:"全カード・ランダム"},
+  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:18,deck:"全カード・ランダム"},
   {name:"ノア",title:"宝探しスカウト",art:"宝探しの案内人",hp:10,deck:"全カード・ランダム"},
-  {name:"アイシャ",title:"氷結の騎士",art:"氷の騎士",hp:20,deck:"写し+3枚置換"},
-  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:22,deck:"固定15枚"},
+  {name:"アイシャ",title:"氷結の騎士",art:"氷の騎士",hp:20,deck:"全カード・ランダム"},
+  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:22,deck:"全カード・ランダム"},
   {name:"カグラ",title:"影のスカウト",art:"甲賀の忍び",hp:10,deck:"全カード・ランダム"},
-  {name:"セレスティア",title:"星詠みの将軍",art:"星詠みの賢者",hp:20,deck:"写し+4枚置換"},
-  {name:"アストレア",title:"運命の女王",art:"運命の女神",hp:26,deck:"固定20枚"}
+  {name:"セレスティア",title:"星詠みの将軍",art:"星詠みの賢者",hp:20,deck:"全カード・ランダム"},
+  {name:"アストレア",title:"運命の女王",art:"運命の女神",hp:26,deck:"固定20枚・3種"}
 ];
 function currentOpponent(){
   if(G.mode!=="run")return null;
@@ -2505,9 +2507,7 @@ function opponentBannerHtml(prefix){
     +'<span class="oppBannerChips"><span class="chip">'+px("heart")+o.hp+"</span>"
     +'<span class="chip">'+px("deck")+" "+esc(o.deck)+"</span></span></div>";
 }
-// 敵デッキ(自分のデッキの写し+敵初期入れ替え)から展開号令カードに置換する枚数
-const BATTLE_REPLACE={1:0,2:2,4:1,5:3,7:2,8:4};
-// ボスのリーダー体力: 固定デッキ10/15/20枚。10枚は循環の安定感が強いので18、ラスボスは26(2026-12-20シミュレーション調整)
+// ボスのリーダー体力: 第3戦18・第6戦22・ラスボス26(2026-12-20シミュレーション調整、デッキ方式変更後も据え置き)
 const BOSS_HP={3:18,6:22,9:26};
 /* ================= レアリティ・ゴールド・永続アイテム =================
    プールは4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
@@ -2719,31 +2719,55 @@ function enemyStarterDeckTemplates(){
   // (見習いクノイチ、氷の騎士、火花の射手、宝石少女、炎の魔女、掃討の騎士、炎の竜)
   return enemySwapTemplates(starterDeckTemplates());
 }
-/* 3回のボスはどれも固定デッキで、後攻を捲りやすい構成(2026-12-20再設計)。
-   守護で受け止め、単体除去・全体ダメージで先行の展開を流し、
-   死亡時トークンや召喚で盤面を取り返して、終盤の決め手で押し切る。
-   敵はロックに関わらず全カード使用可。第3戦10枚→第6戦15枚→第9戦20枚と強くなる。 */
-const BOSS_DECK_LISTS={
-  3:[["妖精使い",1],["集う戦士",1],["御者の娘",1],["宝石少女",1],
-     ["スライム娘",1],["鉄壁の騎士",1],["掃討の騎士",1],["炎の雨",1],
-     ["死体集め",1],["三人組の義勇兵",1]],
-  6:[["妖精の案内人",1],["妖精使い",1],["集う戦士",1],["御者の娘",1],
-     ["火花の射手",1],["門番の兵士",1],["宝石少女",1],["鉄壁の騎士",1],
-     ["炎弾の魔術師",1],["スライム娘",1],["掃討の騎士",1],["炎の雨",1],
-     ["不死の軍団長",1],["暗殺者",1],["女王の号令",1]],
-  9:[["妖精の案内人",1],["妖精使い",1],["集う戦士",2],["御者の娘",1],
-     ["火花の射手",1],["宝石少女",2],["巫女",1],
-     ["炎弾の魔術師",1],["スライム娘",1],["掃討の騎士",1],["炎の雨",1],
-     ["死体集め",1],["暗殺者",1],["女王の号令",1],["大火炎",1],["増援の総隊長",1],
-     ["総攻撃の将軍",1],["双頭のドラゴン",1]]
-};
+/* ボスデッキ(2026-12-22変更): 第3・6戦はエリートと同じ完全ランダム生成
+   (buildOpponentTemplates側)。第9戦ラスボスだけ、テーマの違う固定20枚
+   デッキ3種からランダムに1つ選ぶ。選ばれた番号はG.finalBossDeckIndexに
+   保持してセーブにも保存するので、再開・リトライで再抽選されない。
+   敵はロック・登場OFFに関わらず全カード使用可。3種とも1・2コストを
+   複数枚含み、初手保証(guaranteeOpeningHand)が成立する構成。 */
+const FINAL_BOSS_DECKS=[
+  {theme:"展開号令型",list:[
+    ["妖精使い",2],["妖精の案内人",1],
+    ["集う戦士",2],["御者の娘",2],["スライム娘",1],
+    ["旗手",2],["巫女",1],["不死の軍団長",1],
+    ["三人組の義勇兵",2],["親子の義勇兵",1],["軍曹",1],
+    ["総進軍",1],["女王の号令",1],
+    ["増援の総隊長",1],
+    ["総攻撃の将軍",1]]},
+  {theme:"PPブースト＋高コスト型",list:[
+    ["妖精使い",1],["甲賀の忍び",1],
+    ["魔力の泉",2],["集う戦士",1],["宝探しの案内人",1],
+    ["精霊の加護",2],["鉄壁の騎士",1],
+    ["時詠みの巫女",2],["大剣の乙女",1],
+    ["星詠みの賢者",1],["城壁の巨女",1],
+    ["大火炎",1],["増援の総隊長",1],
+    ["竜血の女王",1],["総攻撃の将軍",1],
+    ["世界樹の守り手",1],["双頭のドラゴン",1]]},
+  {theme:"守護・回復持久型",list:[
+    ["妖精の案内人",1],["甲賀の忍び",1],
+    ["門番の兵士",2],["御者の娘",1],["集う戦士",1],
+    ["鉄壁の騎士",2],["宝石少女",2],
+    ["水晶の獅子",2],["大剣の乙女",2],["掃討の騎士",1],
+    ["城壁の巨女",1],["戦場の暴君",1],["星詠みの賢者",1],
+    ["大火炎",1],
+    ["世界樹の守り手",1]]}
+];
+function finalBossDeckIndex(){
+  if(!(Number.isInteger(G.finalBossDeckIndex)
+      &&G.finalBossDeckIndex>=0&&G.finalBossDeckIndex<FINAL_BOSS_DECKS.length))
+    G.finalBossDeckIndex=Math.floor(Math.random()*FINAL_BOSS_DECKS.length);
+  return G.finalBossDeckIndex;
+}
 function bossDeckTemplates(battle){
+  // 第9戦ラスボスのみ固定デッキ(テーマ3種から抽選済みの1つ)
+  if(battle!==9)return [];
   const d=[];
-  for(const [n,k] of (BOSS_DECK_LISTS[battle]||[]))for(let i=0;i<k;i++)
-    d.push(ENEMY_SWAP_TEMPLATES[n]?cloneTmpl(ENEMY_SWAP_TEMPLATES[n]):poolByName(n));
+  for(const [n,k] of FINAL_BOSS_DECKS[finalBossDeckIndex()].list)
+    for(let i=0;i<k;i++)
+      d.push(ENEMY_SWAP_TEMPLATES[n]?cloneTmpl(ENEMY_SWAP_TEMPLATES[n]):poolByName(n));
   return d;
 }
-// ラスボス(第9戦)の固定20枚デッキ
+// ラスボス(第9戦)のテーマ固定20枚デッキ
 function finalBossDeckTemplates(){return bossDeckTemplates(9);}
 /* ================= 効果音(WebAudio合成) ================= */
 let audioCtx=null,muted=false,audioUnlocked=false;
@@ -3282,6 +3306,7 @@ const G={
   gold:0,items:[],shop:null,lastGoldGain:0,itemFirstSummonUsed:false,
   rewardTickets:0,shopTickets:0, // チャレンジ最高記録の持ち込み特典(リロール券)
   retryCount:0,retryCard:null, // リトライ回数と、次に加わるカード(選択前に提示)
+  finalBossDeckIndex:null, // ラスボスのテーマデッキ抽選結果(0〜2、セーブ保持)
   scouted:[], // この戦闘でスカウト成功したカード(戦闘後に1枚選んでデッキへ)
   clearReward:false, // ラスボス撃破後のクリア報酬中(選んでからクリア画面へ)
   deckViewerOpen:false
@@ -4161,9 +4186,10 @@ function onTurnEndAbilities(opp){
 }
 /* ================= 戦闘開始 ================= */
 function generateZakoDeck(n){
-  // 雑魚デッキ(2026-12-21): 解放されていないカードまで含めた全28種から
-  // マナカーブ(チャレンジ相手生成と同じ割合)に沿ってランダム生成。
-  // 同名は最大2枚。枚数は従来の雑魚デッキ(自分のデッキの写し)と同じ。
+  // 雑魚/エリートデッキ(2026-12-21、エリートは2026-12-22から):
+  // ロック中・登場OFFも含めた全カードからマナカーブ(チャレンジ相手生成と
+  // 同じ割合 1〜8コスト:13/23/23/18/10/6/4/3%)に沿ってランダム生成。
+  // 同名は最大2枚。枚数は自分のデッキ(リトライカード除く)と同じ。
   const pool=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
   const counts=curveCounts(n),used={},deck=[];
   counts.forEach((count,ci)=>{
@@ -4183,26 +4209,24 @@ function generateZakoDeck(n){
   return shuffle(deck);
 }
 function buildOpponentTemplates(){
-  if(isZakoBattle()){ // 雑魚(第1・4・7戦): 全カードからカーブ生成、HP10はstartBattle側
+  if(isZakoBattle()||isEliteBattle()||G.battle===3||G.battle===6){
+    // 雑魚(第1・4・7戦)/エリート(第2・5・8戦)/ボス(第3・6戦):
+    // 全カードからマナカーブ生成。雑魚HP10・ボスHPはstartBattle側
     const n=Math.max(5,G.myDeck.filter(t=>!retryCardByName(t.name)).length);
     const deck=generateZakoDeck(n);
     G.oppDeckLabel="全カード・ランダム"+deck.length+"枚";
     return deck;
   }
-  if(tier()===5){ // ボス(第3・6・9戦): 固定デッキ10/15/20枚
-    const deck=bossDeckTemplates(G.battle);
-    G.oppDeckLabel="固定"+deck.length+"枚デッキ";
+  if(G.battle===9){ // ラスボス: テーマ固定20枚デッキ3種から抽選(セーブ保持)
+    const deck=bossDeckTemplates(9);
+    G.oppDeckLabel="固定"+deck.length+"枚（"+FINAL_BOSS_DECKS[finalBossDeckIndex()].theme+"）";
     return deck;
   }
-  // 雑魚/エリート: 自分のデッキの写し(影の狼/石像女神/聖騎士は敵初期入れ替え)に
-  // 展開号令カードを規定枚数だけ置換。セットが進むほど置換が増える。
-  const deck=enemySwapTemplates(G.myDeck.filter(t=>!retryCardByName(t.name))); // リトライカードは敵に写らない
-  const n=Math.min(deck.length,BATTLE_REPLACE[G.battle]||0);
-  const idx=shuffle(deck.map((_,i)=>i)).slice(0,n);
-  // 敵置換はロックを無視して全カードから出る
-  const rows=POOL.filter(r=>archetypeOfName(r[0])===0);
-  for(const i of idx)deck[i]=tmplFromRow(rows[Math.floor(Math.random()*rows.length)]);
-  G.oppDeckLabel="写し+展開号令"+n+"枚置換";
+  // ここには来ない(第1〜8戦=ランダム生成、第9戦=テーマ固定で全9戦を網羅)。
+  // 万一のフォールバックも完全ランダム生成にしておく。
+  const n=Math.max(5,G.myDeck.filter(t=>!retryCardByName(t.name)).length);
+  const deck=generateZakoDeck(n);
+  G.oppDeckLabel="全カード・ランダム"+deck.length+"枚";
   return deck;
 }
 // 初期手札(山札の先頭4枚)に1コストと2コストを各1枚以上保証する
@@ -4231,7 +4255,7 @@ function startBattle(){
   const mkDeck=tmpls=>tmpls.map(t=>{const c=makeCard(cloneTmpl(t));c.inDeck=true;return c;});
   G.p.deck=shuffle(mkDeck(G.myDeck));
   G.e.deck=shuffle(mkDeck(buildOpponentTemplates()));
-  if(BOSS_HP[G.battle]||isZakoBattle())G.e.deck=guaranteeOpeningHand(G.e.deck); // ボス/雑魚は初期手札保証
+  if(BOSS_HP[G.battle]||isZakoBattle()||isEliteBattle())G.e.deck=guaranteeOpeningHand(G.e.deck); // ボス/雑魚/エリートは初期手札に1・2コスト保証
   if(BOSS_HP[G.battle]){G.e.leaderHP=BOSS_HP[G.battle];G.e.leaderMaxHP=BOSS_HP[G.battle];}
   if(isZakoBattle()){G.e.leaderHP=10;G.e.leaderMaxHP=10;} // 雑魚はHP10の代わりに全カードデッキ(2026-12-21)
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
@@ -4302,6 +4326,7 @@ function saveGame(){
     battle:G.battle,myDeck:G.myDeck,gold:G.gold,items:G.items,poolV:3,
     rewardTickets:G.rewardTickets||0,shopTickets:G.shopTickets||0,
     retryCount:G.retryCount||0,retryCard:G.retryCard||null,
+    finalBossDeckIndex:Number.isInteger(G.finalBossDeckIndex)?G.finalBossDeckIndex:null,
     atRetry:G.screen==="retry",
     atShop:!!(G.screen==="shop"&&G.shop),
     shop:(G.screen==="shop"||G.screen==="freeshop")?G.shop:null,
@@ -4366,6 +4391,9 @@ function loadSave(){
       ?Math.min(999,Math.floor(sv.retryCount)):0;
     sv.retryCard=(sv.retryCard&&retryCardByName(canonicalCardName(sv.retryCard.name)))
       ?cloneTmpl(retryCardByName(canonicalCardName(sv.retryCard.name))):null;
+    sv.finalBossDeckIndex=(Number.isInteger(sv.finalBossDeckIndex)
+      &&sv.finalBossDeckIndex>=0&&sv.finalBossDeckIndex<3)
+      ?sv.finalBossDeckIndex:null; // ラスボス抽選結果(旧セーブはnull=第9戦で抽選)
     sv.atDeckPick=!!sv.atDeckPick&&sv.battle===1&&!sv.atShop;
     sv.atRetry=!!sv.atRetry&&!!sv.retryCard&&!sv.atShop&&!sv.atDeckPick;
     // 無料ショップは開始時(第1戦前)とリトライ時(どの戦闘でも)
@@ -4411,6 +4439,7 @@ function resumeRun(){
   G.gold=sv.gold||0;G.items=(sv.items||[]).slice();
   G.rewardTickets=sv.rewardTickets||0;G.shopTickets=sv.shopTickets||0;
   G.retryCount=sv.retryCount||0;G.retryCard=sv.retryCard||null;
+  G.finalBossDeckIndex=Number.isInteger(sv.finalBossDeckIndex)?sv.finalBossDeckIndex:null;
   G.clearReward=!!sv.clearReward;
   if(sv.clearReward){
     // ラスボス撃破済み・クリア報酬の途中から再開(戦闘はやり直さない)
@@ -4707,7 +4736,7 @@ function startRun(){
   G.mode="run";G.playerSkill=0;G.enemySkill=0;G.clearReward=false;
   G.myDeck=starterDeckTemplates();
   G.items=[];G.shop=null;G.lastGoldGain=0;
-  G.retryCount=0;G.retryCard=null;
+  G.retryCount=0;G.retryCard=null;G.finalBossDeckIndex=null;
   // チャレンジ特典(デッキごとの初回挑戦の最大記録)を持ち込む
   const perks=challengePerks(challengePerkBest());
   G.gold=perks.startGold;
