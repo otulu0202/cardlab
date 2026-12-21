@@ -1890,6 +1890,53 @@ body:has(#pendingBar) #queueBar{top:122px}
   #queueBar{font-size:12.5px;padding:6px 9px}
 }
 </style>
+<style id="batch2-20261222">
+/* 第2弾(2026-12-22、きむら許可済み): 手札上限8枚・溢れたカードの燃焼提示。
+   召喚提示と同じく手札カードそのものを中央に拡大し、ドット絵の炎+
+   四角い火の粉で燃えて消える。steps()の一度きり、点滅・ぼかしなし。
+   fxLayer上の固定表示なので盤面レイアウトは動かない。 */
+.burnWrap{position:absolute;left:50%;top:44%;z-index:13;pointer-events:none;
+  transform-origin:center center;animation:burnPresent .82s steps(14,end) forwards}
+.burnWrap.fast{animation-duration:.52s}
+.burnWrap.fast>.card{animation-duration:.52s}
+.burnWrap>.card{width:100%;height:100%;min-height:0;margin:0;cursor:default;
+  animation:burnCardFilter .82s steps(14,end) forwards;
+  border-color:#ff5722!important;
+  box-shadow:0 0 0 3px #ffb74d,0 0 0 6px rgba(217,74,31,.75),6px 8px 0 rgba(0,0,0,.55)!important}
+.burnFlames{position:absolute;left:-9%;bottom:-6%;width:118%;z-index:5;
+  transform-origin:50% 100%;animation:burnFlamesRise .82s steps(10,end) forwards}
+.burnWrap.fast .burnFlames{animation-duration:.52s}
+.burnFlames svg{display:block;width:100%;height:auto;image-rendering:pixelated;
+  filter:drop-shadow(3px 3px 0 rgba(60,10,0,.55))}
+@keyframes burnFlamesRise{
+  0%{transform:scaleY(.15);opacity:0}
+  30%{transform:scaleY(.48);opacity:1}
+  55%{transform:scaleY(.85);opacity:1}
+  78%{transform:scaleY(1.2);opacity:1}
+  100%{transform:scaleY(1.5) translateY(-10%);opacity:0}}
+@keyframes burnPresent{
+  0%{transform:scale(calc(var(--presentScale,1.9)*.62)) translateY(56px) rotate(0deg);opacity:0}
+  16%{transform:scale(var(--presentScale,1.9)) translateY(0) rotate(0deg);opacity:1}
+  42%{transform:scale(var(--presentScale,1.9)) translateY(-3px) rotate(-1.5deg);opacity:1}
+  66%{transform:scale(calc(var(--presentScale,1.9)*.97)) translateY(-12px) rotate(2deg);opacity:.92}
+  86%{transform:scale(calc(var(--presentScale,1.9)*.9)) translateY(-26px) rotate(-3deg);opacity:.45}
+  100%{transform:scale(calc(var(--presentScale,1.9)*.82)) translateY(-42px) rotate(3deg);opacity:0}}
+@keyframes burnCardFilter{
+  0%{filter:brightness(1)}
+  16%{filter:brightness(1.12)}
+  42%{filter:brightness(1.3) sepia(.45)}
+  66%{filter:brightness(.92) sepia(.8) grayscale(.35)}
+  86%{filter:brightness(.55) grayscale(.85)}
+  100%{filter:brightness(.35) grayscale(1)}}
+.burnLabel{position:absolute;left:50%;top:-19px;
+  /* 親の拡大を打ち消して実寸表示にする */
+  transform:translateX(-50%) scale(calc(1/var(--presentScale,1.9)));
+  transform-origin:50% 100%;
+  z-index:6;white-space:nowrap;background:#7a1408;color:#fff3d6;
+  border:3px solid #ffb74d;box-shadow:3px 3px 0 rgba(0,0,0,.55);
+  padding:2px 12px;font-size:16px;font-weight:bold;letter-spacing:1px}
+@media (max-width:640px){.hint{margin-top:2px}}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -2577,6 +2624,7 @@ const SFX_NOTES={
   /* 以下はHTML版のみの場面。Swift版と同じ音色・作法で定義 */
   shield:[[1568,1568,0.10,0.45,0.05],[2093,2093,0.16,0.40,0.05]],
   draw:[[990,1320,0.08,0.30,0.25]],
+  burn:[[880,220,0.34,0.50,0.85],[520,130,0.30,0.42,0.90]], // 手札上限で燃える
   present:[[392,392,0.10,0.45,0],[523,523,0.10,0.45,0],[659,659,0.16,0.50,0.05]],
   land:[[220,110,0.16,0.70,0.45],[523,523,0.14,0.40,0.05]],
   beam:[[1350,2100,0.30,0.30,0.30]],
@@ -3053,7 +3101,7 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockedCards:[],appearanceOffCards:[]},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockTicketsV5:true,unlockedCards:[],appearanceOffCards:[]},
   challengeViewDeck:null,challengeMsg:"",
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
@@ -3067,6 +3115,7 @@ const G={
   rewardTickets:0,shopTickets:0, // チャレンジ最高記録の持ち込み特典(リロール券)
   retryCount:0,retryCard:null, // リトライ回数と、次に加わるカード(選択前に提示)
   scouted:[], // この戦闘でスカウト成功したカード(戦闘後に1枚選んでデッキへ)
+  clearReward:false, // ラスボス撃破後のクリア報酬中(選んでからクリア画面へ)
   deckViewerOpen:false
 };
 function newSide(){return{leaderHP:20,leaderMaxHP:20,field:[null,null,null,null,null],hand:[],deck:[],discard:[],
@@ -3284,7 +3333,8 @@ function checkFinished(){
         const granted=syncUnlockTickets();
         if(granted>0){
           G.ch.ticketMsg="解放チケット +"+granted+"枚（所持"+unlockTickets()+"枚）";
-          G.ch.ticketFx={granted:granted,total:unlockTickets()};
+          G.ch.ticketFx={granted:granted,total:unlockTickets(),
+            totalWins:challengeFirstWinsTotal()};
         }
       }
       saveChallengeData();
@@ -3292,7 +3342,10 @@ function checkFinished(){
       const range=GOLD_BY_BATTLE[G.battle]||[30,50];
       G.lastGoldGain=randInt(range[0],range[1]);
       G.gold+=G.lastGoldGain;
-      if(G.battle>=9)unlockChallenge(); // ラスボス撃破でチャレンジ解放+クリアデッキ保存
+      // ラスボス撃破後はクリア報酬(3枚)を選んでからクリア画面へ。
+      // チャレンジ解放+クリアデッキ保存は報酬選択後のfinalizeClearで行う
+      // (選んだカードもクリアデッキに入るため)。
+      G.clearReward=G.battle>=9;
     }else G.lastGoldGain=0;
     /* リーダーを倒したときは別格: 画面全体が光って勝利の溜めがあってから
        結果画面へ。自分のリーダーが倒れたときは地味に短く(非対称)。
@@ -3311,9 +3364,11 @@ function checkFinished(){
       if(G.ch&&G.ch.perkFx){const pw=G.ch.perkFx.wins;
         setTimeout(()=>{if(pw>=50)SFX.milestone50();else SFX.unlockNew();},380);}
       if(G.mode==="challenge"||G.mode==="manual"){G.screen="over";}
-      else if(G.won&&G.battle>=9){clearSave();G.screen="over";}
-      else if(G.won&&(G.scouted||[]).length){G.screen="scoutpick";SFX.reward();}
-      else if(G.won){G.rewardChoices=makeRewardChoices();G.screen="reward";startRewardFx(false);}
+      else if(G.won&&(G.scouted||[]).length){G.screen="scoutpick";SFX.reward();
+        if(G.clearReward)saveGame();} // クリア報酬の途中で閉じても再開できる
+      else if(G.won){G.rewardChoices=makeRewardChoices(G.clearReward?3:undefined);
+        G.screen="reward";startRewardFx(false);
+        if(G.clearReward)saveGame();}
       else{ // 本編の敗北: ゲームオーバーなし。加わるカードを見せてリトライ選択へ
         G.retryCard=rollRetryCard();G.screen="retry";saveGame();}
       cleanupTransientFx();
@@ -3328,19 +3383,101 @@ function checkFinished(){
   }
 }
 /* ================= ドロー・手札 ================= */
-const HAND_LIMIT=9;
+/* 手札上限は8枚(2026-12-22)。上限で手札に加えられないカードは、
+   召喚提示のように中央に大きく表示されて燃えて消える(手札には入らない)。
+   対象は手札に加える全経路: ターンドロー・登場時ドロー・フェアリー生成・
+   バウンス(妖精の案内人/虫の知らせ)・宝探しの案内人のサーチ・
+   スカウト成功コピー・選択のドルイド等。addToHandが唯一の入口。
+   例外: 初期手札4枚・マリガン交換・対象選択キャンセルでの手札復帰は
+   枚数が増えないため上限に触れない。捨て札の悪魔は効果通り場に出る
+   (場が満員なら燃える)。AI側も同じ上限・同じ演出。 */
+const HAND_LIMIT=8;
+const BURN_FLAME_TILE=[
+"...r....","..rro...","..roo...",".rrooo..",".rooyo..",".rooyyo.",
+"rrooyyo.","rrooyyor",".rooyyo.",".rooyyo.",".rrooyy.","..rooy.."];
+const BURN_FLAME_MAP=BURN_FLAME_TILE.map(r=>r+r+r);
+function burnFlameArt(){
+  const pal={r:"#c62828",o:"#ff5722",y:"#ffb74d",w:"#fff3b0"};
+  let rects="";
+  BURN_FLAME_MAP.forEach((row,y)=>{
+    let x=0;
+    while(x<row.length){
+      const ch=row[x];
+      if(ch==="."){x++;continue;}
+      let x2=x+1;while(x2<row.length&&row[x2]===ch)x2++;
+      rects+='<rect x="'+x+'" y="'+y+'" width="'+(x2-x)+'" height="1" fill="'+pal[ch]+'"/>';
+      x=x2;
+    }
+  });
+  return '<svg viewBox="0 0 24 12" aria-hidden="true">'+rects+"</svg>";
+}
+let burnFxQueue=[],burnFxBusy=false;
+function spawnBurnFx(card,opp){
+  if(fxSkipped())return; // オートバトルスキップ時は省略(高速時は短縮)
+  // 表示用スナップショット(捨て札循環等で元のカードが変わっても影響なし)
+  burnFxQueue.push({opp:opp,card:{id:card.id,name:card.name,emoji:card.emoji,
+    cost:card.cost,attack:card.attack,hp:card.hp,maxHP:card.maxHP,
+    ability:card.ability,text:card.text,isSpell:card.isSpell,
+    shield:card.shield,guard:card.guard,artVariant:card.artVariant||""}});
+  if(!burnFxBusy)processBurnFxQueue();
+}
+function processBurnFxQueue(){
+  const item=burnFxQueue.shift();
+  if(!item){burnFxBusy=false;return;}
+  burnFxBusy=true;
+  const fast=fxFast()||burnFxQueue.length>=2; // 滞留したら短縮して追いつく
+  const layer=fxLayerEl();
+  if(layer){
+    const tmp=document.createElement("div");
+    tmp.innerHTML=cardHtml(item.card,{inHand:true,opp:item.opp});
+    const inner=tmp.firstElementChild;
+    inner.classList.remove("playable","unplayable","dragSource","selected","queued");
+    inner.removeAttribute("onclick");inner.removeAttribute("data-mid");
+    inner.removeAttribute("title");inner.style.cssText="";
+    let handW=92,handH=124;
+    const handCards=document.querySelectorAll("#hand .card");
+    if(handCards.length){const r=handCards[0].getBoundingClientRect();
+      if(r.width>0){handW=r.width;handH=r.height;}}
+    const el=document.createElement("div");
+    el.className="burnWrap"+(fast?" fast":"");
+    const targetW=Math.min(192,window.innerWidth*0.46);
+    el.style.width=handW+"px";el.style.height=handH+"px";
+    el.style.marginLeft=(-handW/2)+"px";el.style.marginTop=(-handH/2)+"px";
+    el.style.setProperty("--presentScale",targetW/handW);
+    const label=document.createElement("div");
+    label.className="burnLabel";
+    label.textContent=(item.opp?enemyName()+" ":"")+"手札いっぱい "+HAND_LIMIT+"/"+HAND_LIMIT;
+    const flames=document.createElement("div");
+    flames.className="burnFlames";flames.innerHTML=burnFlameArt();
+    el.appendChild(inner);el.appendChild(flames);el.appendChild(label);
+    layer.appendChild(el);
+    if(SFX.burn)SFX.burn();
+    // 四角い火の粉(ドット破片)2波
+    const cx=window.innerWidth/2,cy=window.innerHeight*0.44;
+    spawnShards(cx,cy+40,null,14,false);
+    setTimeout(()=>spawnShards(cx,cy,null,12,false),fast?170:280);
+    setTimeout(()=>el.remove(),fast?560:860);
+  }
+  // 複数枚燃える場合は1枚ずつ順に(長すぎない間隔)
+  setTimeout(processBurnFxQueue,fast?560:860); // 前の1枚が消えてから次
+}
 function addToHand(opp,card){
+  // 戻り値: "hand"=手札に入った / "burn"=上限で燃えた / "field"=捨て札の悪魔
   const s=side(opp);
   if(s.hand.length>=HAND_LIMIT){
-    G.message=(opp?enemyName()+"の":"")+"手札がいっぱいで"+card.name+"を捨てた";
     if(card.ability==="discardDemon"){
       const slot=firstEmpty(opp);
-      if(slot>=0){G.message="捨て札の悪魔が場に出た！";placeMonster(card,opp,slot,s.played,false);return;}
+      if(slot>=0){G.message="捨て札の悪魔が場に出た！";
+        placeMonster(card,opp,slot,s.played,false);return "field";}
     }
+    G.message=(opp?enemyName()+"は":"")+"手札がいっぱい("+HAND_LIMIT+"枚)で「"
+      +card.name+"」が燃えた";
+    spawnBurnFx(card,opp);
     toDiscard(opp,card);
-    return;
+    return "burn";
   }
   s.hand.push(card);
+  return "hand";
 }
 function drawCard(opp){
   const s=side(opp);
@@ -3355,8 +3492,8 @@ function drawCard(opp){
   if(!s.deck.length){s.fatigue++;s.leaderHP-=s.fatigue;
     addFloat(opp?"el":"pl","-"+s.fatigue);
     G.message=(opp?"相手は":"")+"山札切れで"+s.fatigue+"ダメージ！";
-    refreshConditionals(opp);checkFinished();return;}
-  SFX.draw();addToHand(opp,s.deck.shift());
+    refreshConditionals(opp);checkFinished();return "fatigue";}
+  SFX.draw();return addToHand(opp,s.deck.shift());
 }
 function onCardPlayed(opp){
   const s=side(opp);s.played++;
@@ -3374,7 +3511,7 @@ function bounce(opp,index){
   if(s.tempAtk[m.id]){m.attack-=s.tempAtk[m.id];delete s.tempAtk[m.id];}
   m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;
   s.sick.delete(m.id);s.rushOnly.delete(m.id);delete s.attacksUsed[m.id];s.buffed.delete(m.id);
-  addToHand(opp,m);
+  return addToHand(opp,m);
 }
 
 /* ================= 召喚・登場時効果 ================= */
@@ -3469,8 +3606,15 @@ function healLeader(opp,amount){
 function onSummon(m,opp){
   const a=m.ability,s=side(opp);
   switch(a){
-    case "fairyTamer":for(let i=0;i<2;i++)addToHand(opp,makeCard({name:"フェアリー",emoji:"",cost:1,attack:1,hp:1,ability:"fairy",text:""}));
-      G.message=sideName(opp)+"がフェアリー2枚を手札に加えた！";break;
+    case "fairyTamer":{
+      let added=0,burned=0;
+      for(let i=0;i<2;i++){
+        const r=addToHand(opp,makeCard({name:"フェアリー",emoji:"",cost:1,attack:1,hp:1,ability:"fairy",text:""}));
+        if(r==="hand")added++;else if(r==="burn")burned++;
+      }
+      G.message=sideName(opp)+"がフェアリー"+added+"枚を手札に加えた！"
+        +(burned?"(手札いっぱいで"+burned+"枚燃えた)":"");
+      break;}
     case "token1":summonTokens(opp,1);break;
     case "wolfToken":summonCustomTokens(opp,[[1,1,"影の狼"]]);break; // 召喚される側は効果なし(無限ループ防止)
     case "token2":m.artVariant="center";summonTokens(opp,2,["right","left"]);break;
@@ -3563,8 +3707,10 @@ function onSummon(m,opp){
       if(big.length){
         const i=big[Math.floor(Math.random()*big.length)];
         const got=s.deck.splice(i,1)[0];
-        addToHand(opp,got);
-        G.message=sideName(opp)+"の"+m.name+"！"+(opp?"5コスト以上のカード":"「"+got.name+"」")+"を手札に加えた";
+        const r=addToHand(opp,got);
+        G.message=r==="burn"
+          ?sideName(opp)+"の"+m.name+"！手札いっぱいで「"+got.name+"」が燃えた"
+          :sideName(opp)+"の"+m.name+"！"+(opp?"5コスト以上のカード":"「"+got.name+"」")+"を手札に加えた";
       }else G.message=m.name+"：デッキに5コスト以上のカードがなかった";
       break;}
     case "familyTokens":
@@ -3592,17 +3738,21 @@ function onSummon(m,opp){
       break;}
     case "timeShrineMaiden":{
       const boosted=boostMaxPP(opp);
-      drawCard(opp);
+      const dr=drawCard(opp);
       G.message=sideName(opp)+"の"+m.name+"！"+(boosted?
-        "最大PPが"+s.maxPP+"になって(次のターンから)、":"")+"1枚ドロー";
+        "最大PPが"+s.maxPP+"になって(次のターンから)、":"")
+        +(dr==="burn"?"手札いっぱいでドローが燃えた":"1枚ドロー");
       if(boosted)SFX.skill();
       break;}
     case "starSage":{
       const boosted=boostMaxPP(opp);
       const healed=healLeader(opp,3);
-      drawCard(opp);drawCard(opp);
+      let burned=0;
+      if(drawCard(opp)==="burn")burned++;
+      if(drawCard(opp)==="burn")burned++;
       G.message=sideName(opp)+"の"+m.name+"！"+(boosted?
-        "最大PPが"+s.maxPP+"(次のターンから)、":"")+"HP"+healed+"回復、2枚ドロー";
+        "最大PPが"+s.maxPP+"(次のターンから)、":"")+"HP"+healed+"回復、"
+        +(burned?"手札いっぱいで"+burned+"枚燃えた":"2枚ドロー");
       if(boosted)SFX.skill();
       break;}
     case "fateGoddess":return summonFateGoddess(m,opp);
@@ -3706,7 +3856,8 @@ function aiDestroyIndex(opp){
   return best;
 }
 function druidChoice(m,opp,drawIt){
-  if(drawIt){drawCard(opp);G.message="選択のドルイド：1枚ドロー";}
+  if(drawIt){const dr=drawCard(opp);
+    G.message=dr==="burn"?"選択のドルイド：手札いっぱいで燃えた":"選択のドルイド：1枚ドロー";}
   else{const f=findOnField(m.id,opp);if(f){f.m.attack+=2;f.m.hp+=2;f.m.maxHP+=2;}
     G.message="選択のドルイド：+2/+2";}
 }
@@ -3757,14 +3908,15 @@ function aiWeakenIndex(opp){let best=null,bh=1;
   return best;}
 function resolvePremonition(opp,spell,bounceIndex){
   const s=side(opp);
-  bounce(opp,bounceIndex);
+  const bounceResult=bounce(opp,bounceIndex);
   const targets=side(!opp).field.map((m,i)=>m?i:-1).filter(i=>i>=0);
   if(targets.length){
     const t=targets[Math.floor(Math.random()*targets.length)];
     const name=side(!opp).field[t].name,hadShield=side(!opp).field[t].shield;
     applyDamage(!opp,t,2);addFloat((!opp?"e":"p")+t,"-2");SFX.hit();handleDeaths();
     G.message="虫の知らせ！"+name+(hadShield?"の聖なる盾が防いだ":"に2ダメージ");
-  }else G.message="虫の知らせ！モンスターを手札に戻した";
+  }else G.message=bounceResult==="burn"
+    ?"虫の知らせ！手札いっぱいで燃えた":"虫の知らせ！モンスターを手札に戻した";
   toDiscard(opp,spell);
 }
 function onAllyAttack(attacker,opp){}
@@ -3865,7 +4017,7 @@ function startBattle(){
   G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;G.mulliganSel=[];
   G.selected=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
-  G.shop=null;G.itemFirstSummonUsed=false;G.scouted=[];
+  G.shop=null;G.itemFirstSummonUsed=false;G.scouted=[];G.clearReward=false;
   G.p=newSide();G.e=newSide();
   G.playerSkill=0;G.enemySkill=0;
   const mkDeck=tmpls=>tmpls.map(t=>{const c=makeCard(cloneTmpl(t));c.inDeck=true;return c;});
@@ -3944,7 +4096,10 @@ function saveGame(){
     atShop:!!(G.screen==="shop"&&G.shop),
     shop:(G.screen==="shop"||G.screen==="freeshop")?G.shop:null,
     atFreeShop:G.screen==="freeshop",
-    atDeckPick:G.screen==="deckpick"}));
+    atDeckPick:G.screen==="deckpick",
+    // クリア報酬の途中(スカウト選択/報酬選択)で閉じても再開できる
+    clearReward:(G.clearReward&&(G.screen==="reward"||G.screen==="scoutpick"))
+      ?{screen:G.screen,choices:G.rewardChoices,scouted:G.scouted}:null}));
   G.savedRun=loadSave();
 }
 const REMOVED_CARDS=["先陣の剣士","連携の斥候","二の太刀","怒れる獣","交戦の記録係",
@@ -4012,6 +4167,20 @@ function loadSave(){
     }
     else if(!sv.atFreeShop)sv.shop=(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))?sv.shop:null;
     if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards)))sv.atShop=false;
+    // クリア報酬の再開情報(第9戦のみ。提示カードはそのまま引き継ぐ)
+    if(sv.clearReward&&sv.battle===9&&typeof sv.clearReward==="object"){
+      const clean=arr=>(Array.isArray(arr)?arr:[])
+        .map(t=>sanitizeTmpl(t)).filter(t=>t&&archetypeOfName(t.name)===0);
+      const choices=clean(sv.clearReward.choices).slice(0,3);
+      const scouted=clean(sv.clearReward.scouted);
+      sv.clearReward=(choices.length||scouted.length)
+        ?{screen:(sv.clearReward.screen==="scoutpick"&&scouted.length)
+            ?"scoutpick":"reward",
+          choices:choices.length?choices:null,scouted:scouted}
+        :null;
+      if(sv.clearReward){sv.atRetry=false;sv.atShop=false;
+        sv.atFreeShop=false;sv.atDeckPick=false;}
+    }else sv.clearReward=null;
     return sv;
   }catch(e){return null;}
 }
@@ -4027,6 +4196,20 @@ function resumeRun(){
   G.gold=sv.gold||0;G.items=(sv.items||[]).slice();
   G.rewardTickets=sv.rewardTickets||0;G.shopTickets=sv.shopTickets||0;
   G.retryCount=sv.retryCount||0;G.retryCard=sv.retryCard||null;
+  G.clearReward=!!sv.clearReward;
+  if(sv.clearReward){
+    // ラスボス撃破済み・クリア報酬の途中から再開(戦闘はやり直さない)
+    cleanupTransientFx();
+    G.won=true;G.lastGoldGain=0;G.phase="finished";G.animating=false;
+    G.pending=null;G.selected=null;G.queue=[];G.shop=null;
+    G.p=newSide();G.e=newSide();G.e.leaderHP=0;
+    G.scouted=(sv.clearReward.scouted||[]).map(cloneTmpl);
+    G.rewardChoices=sv.clearReward.choices
+      ?sv.clearReward.choices.map(cloneTmpl):makeRewardChoices(3);
+    G.screen=sv.clearReward.screen;
+    if(G.screen==="reward")startRewardFx(true);
+    render();return;
+  }
   if(sv.atDeckPick){openDeckPick();return;}
   if(sv.atRetry){ // 提示中カードはそのまま(引き直し不可)
     cleanupTransientFx();
@@ -4056,8 +4239,13 @@ function loadSettings(){
   }catch(e){}
 }
 /* ================= チャレンジ報酬の持ち込み特典 =================
-   特典の対象になるのは「そのデッキで最初に挑んだ時」の勝数だけ。
-   デッキごとに初回挑戦の勝数を記録し、その最大値で特典を決める。
+   特典(5の倍数・50勝の初期デッキ+1枚含む)の対象は
+   「そのデッキで最初に挑んだ時」の勝数の最大値だけ(従来通り)。
+   解放チケットだけは全デッキの初回勝利数の合計で積み上がる
+   (2026-12-22)。1勝でもできればデッキを作ったことが無駄にならない。
+   50勝特典を合計にしない理由: 1勝デッキを量産するだけで到達できて
+   しまい、節目の意味がなくなるため。特典は「1つのデッキで深く勝つ」
+   報酬、チケットは「たくさん作って試す」報酬として分ける。
    同じデッキ(同じカード構成。名前を変えても同じデッキ扱い)で
    2回目以降挑戦しても、勝数は特典判定に反映しない。
    通算の最高記録(best)は表示用で、特典の対象ではない。
@@ -4079,6 +4267,7 @@ const CHALLENGE_PERKS=[
   {wins:50,kind:"deck",label:"好きなカード1枚"}
 ];
 /* 解放チケットの節目: 特典段階(5の倍数)以外の勝数段階の報酬。
+   判定は全デッキの初回勝利数の合計に対して行う(合計49勝で80枚)。
    序盤をさらに厚くした配分(2026-12-20再調整):
      1勝:5枚 / 2・3・4・6・7勝:4枚 /
      8・9・11・12・13・14・16・17・18・19勝:3枚 /
@@ -4096,20 +4285,26 @@ const UNLOCK_TICKET_AWARDS=UNLOCK_TICKET_MILESTONES.map(w=>
 function unlockTicketMilestonesReached(best){
   return UNLOCK_TICKET_MILESTONES.filter(w=>(best||0)>=w).length;
 }
-function unlockTicketsForBest(best){
-  // 初回記録の最大値までに到達した節目のチケット累計
+function challengeFirstWinsTotal(){
+  // 全デッキの初回挑戦の勝利数の合計(解放チケットの判定基準)
+  return Object.values(G.challengeData.firstRecords||{})
+    .reduce((sum,r)=>sum+(r.wins||0),0);
+}
+function unlockTicketsForTotal(total){
+  // 初回勝利数の合計までに到達した節目のチケット累計
   let sum=0;
-  UNLOCK_TICKET_MILESTONES.forEach((w,i)=>{if((best||0)>=w)sum+=UNLOCK_TICKET_AWARDS[i];});
+  UNLOCK_TICKET_MILESTONES.forEach((w,i)=>{if((total||0)>=w)sum+=UNLOCK_TICKET_AWARDS[i];});
   return sum;
 }
-function nextUnlockTicketReward(best){
-  const i=UNLOCK_TICKET_MILESTONES.findIndex(w=>(best||0)<w);
+function unlockTicketsForBest(best){return unlockTicketsForTotal(best);} // 旧名互換
+function nextUnlockTicketReward(total){
+  const i=UNLOCK_TICKET_MILESTONES.findIndex(w=>(total||0)<w);
   if(i<0)return null;
   const wins=UNLOCK_TICKET_MILESTONES[i];
-  return {wins:wins,tickets:UNLOCK_TICKET_AWARDS[i],remain:wins-(best||0)};
+  return {wins:wins,tickets:UNLOCK_TICKET_AWARDS[i],remain:wins-(total||0)};
 }
 function syncUnlockTickets(){
-  // 初回記録の最大値で到達済みの節目分のチケットを付与する(累計)。
+  // 全デッキの初回勝利数の合計で到達済みの節目分のチケットを付与する(累計)。
   // 付与済み枚数(unlockTicketsEarned)で二重付与を防ぐ。戻り値は新規付与枚数。
   // 旧仕様(節目ごとに1枚)からの移行: unlockTicketsV2が無い保存データは
   // 付与済み分をもう1倍分追加し(使った分は残数から既に引かれているので
@@ -4129,7 +4324,13 @@ function syncUnlockTickets(){
   }
   if(!cd.unlockTicketsV3){cd.unlockTicketsV3=true;migrated=true;}
   if(!cd.unlockTicketsV4){cd.unlockTicketsV4=true;migrated=true;}
-  const target=unlockTicketsForBest(challengePerkBest());
+  // V5(2026-12-22): 判定が「初回記録の最大値」から「全デッキの初回勝利数の
+  // 合計」に変わった。合計は最大値以上なので、既存記録から計算した
+  // 目標枚数と付与済み枚数(unlockTicketsEarned)の差だけを追加付与する。
+  // 付与済みが目標を超えている場合(旧移行の都合等)は減額も二重付与もせず、
+  // 合計が追いついて目標が付与済みを超えた時点から再び付与する。
+  if(!cd.unlockTicketsV5){cd.unlockTicketsV5=true;migrated=true;}
+  const target=unlockTicketsForTotal(challengeFirstWinsTotal());
   const earned=cd.unlockTicketsEarned||0;
   if(target<=earned){if(migrated)saveChallengeData();return 0;}
   cd.unlockTickets=(cd.unlockTickets||0)+(target-earned);
@@ -4255,9 +4456,12 @@ function challengePerkSummary(perks){
   return parts.join("・");
 }
 function challengeNextRewardHtml(){
-  // チャレンジ報酬は「次の1つ」だけ見せる。あとは数字チップのみ。
+  // 数字チップ+次の節目だけ。解放チケットは初回勝利数の合計基準、
+  // 特典(5の倍数・50勝)は初回最高基準で、ラベルで区別する(長文なし)。
   const cd=G.challengeData,pb=challengePerkBest(),perks=challengePerks(pb);
+  const total=challengeFirstWinsTotal();
   let h='<div class="statChips">'
+    +'<span class="chip">'+px("ticketGold")+' 初回合計 <b>'+total+'勝</b></span>'
     +'<span class="chip">'+px("trophy")+' 初回最高 <b>'+pb+'勝</b></span>'
     +'<span class="chip">通算 <b>'+cd.best+'勝</b></span>'
     +'<span class="chip">'+px("ticketGold")+' <b>'+unlockTickets()+'枚</b></span>'
@@ -4265,24 +4469,27 @@ function challengeNextRewardHtml(){
   if(perks.unlocked.length)
     h+='<span class="chip">'+px("gift")+" "+challengePerkSummary(perks)+"</span>";
   h+="</div>";
-  // 次の1つは、特典(5の倍数)と解放チケット(それ以外の節目)の近い方。
-  // 「次の節目まであと◯勝」は大きく目立たせる(2026-12-20)。
-  const nextTicket=nextUnlockTicketReward(pb);
-  if(nextTicket&&(!perks.next||nextTicket.wins<perks.next.wins))
-    h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：'+nextTicket.wins+"勝で "
+  // 次のチケット節目(合計基準)を大きく、特典の次は小さいチップで添える。
+  const nextTicket=nextUnlockTicketReward(total);
+  if(nextTicket)
+    h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：合計'+nextTicket.wins+"勝で "
       +px("ticketGold")+"解放チケット"+nextTicket.tickets+"枚"
       +'　<span class="remain">あと'+nextTicket.remain+"勝</span></div>";
   else if(perks.next)
-    h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
+    h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：初回'+perks.next.wins+"勝で "+esc(perks.next.label)
       +'　<span class="remain">あと'+perks.next.remain+"勝</span></div>";
   else
     h+='<div class="nextReward nextRewardBig">'+px("party","pxMid")+' 報酬コンプリート</div>';
+  if(nextTicket&&perks.next)
+    h+='<div class="statChips"><span class="chip">'+px("gift")+" 特典：初回"
+      +perks.next.wins+"勝で"+esc(perks.next.label.replace("リロール券","券"))
+      +" あと"+perks.next.remain+"勝</span></div>";
   return h;
 }
 function startRun(){
   SFX.button();
   stopChallenge();
-  G.mode="run";G.playerSkill=0;G.enemySkill=0;
+  G.mode="run";G.playerSkill=0;G.enemySkill=0;G.clearReward=false;
   G.myDeck=starterDeckTemplates();
   G.items=[];G.shop=null;G.lastGoldGain=0;
   G.retryCount=0;G.retryCard=null;
@@ -4403,7 +4610,7 @@ function loadChallengeData(){
             losses:Math.max(0,Math.floor(v.losses)),
             updated:typeof v.updated==="number"?v.updated:0}]))
         :{},
-      // デッキごとの初回挑戦の勝数(特典判定の対象はこれだけ)
+      // デッキごとの初回挑戦の勝数(特典=最大値、チケット=合計で判定)
       firstRecords:(d.firstRecords&&typeof d.firstRecords==="object"&&!Array.isArray(d.firstRecords))
         ?Object.fromEntries(Object.entries(d.firstRecords)
           .filter(([,v])=>v&&typeof v==="object"&&typeof v.wins==="number")
@@ -4420,6 +4627,7 @@ function loadChallengeData(){
       unlockTicketsV2:!!d.unlockTicketsV2,
       unlockTicketsV3:!!d.unlockTicketsV3,
       unlockTicketsV4:!!d.unlockTicketsV4,
+      unlockTicketsV5:!!d.unlockTicketsV5,
       unlockedCards:Array.isArray(d.unlockedCards)
         ?[...new Set(d.unlockedCards.map(canonicalCardName)
           .filter(n=>LOCKED_CARDS.includes(n)))]:[],
@@ -4547,7 +4755,8 @@ function isPendingTarget(index,opp){
 function applyPending(index,opp){
   const pend=G.pending;G.pending=null;const k=pend.kind;
   const m=side(opp).field[index];
-  if(k==="bounce"){G.message=m.name+"を手札に戻した";bounce(false,index);}
+  if(k==="bounce"){const r=bounce(false,index);
+    G.message=r==="burn"?m.name+"は手札いっぱいで燃えた":m.name+"を手札に戻した";}
   else if(k==="shieldPriest"){m.shield=true;G.message=m.name+"に聖なる盾！";SFX.shield();}
   else if(k==="freezeWitch"){m.frozen=true;G.message=m.name+"を凍結！";SFX.freeze();}
   else if(k==="doubleBuff"){m.attack*=2;G.message=m.name+"の攻撃力が2倍になった！";SFX.buff();}
@@ -4773,12 +4982,14 @@ function resolveScout(index){
     return;
   }
   const copy=makeCard(cloneTmpl(tmpl));copy.inDeck=false;
-  const handBefore=G.p.hand.length;
-  addToHand(false,copy);
-  const gotHand=G.p.hand.length>handBefore;
-  // デッキ追加の候補は展開号令プールのカードだけ(トークン/敵専用は除く)
+  const addResult=addToHand(false,copy);
+  const gotHand=addResult==="hand";
+  // デッキ追加の候補は展開号令プールのカードだけ(トークン/敵専用は除く)。
+  // 手札いっぱいでコピーが燃えても、戦闘後のデッキ候補には入る。
   if(archetypeOfName(name)===0)G.scouted.push(cloneTmpl(tmpl));
-  G.message="スカウト成功！「"+name+"」のコピーを手札に加えた！";
+  G.message=gotHand
+    ?"スカウト成功！「"+name+"」のコピーを手札に加えた！"
+    :"スカウト成功！手札いっぱいで「"+name+"」のコピーは燃えた";
   render(); // 手札に入った位置を測れるように先に描画する
   spawnScoutFx(rect,name,gotHand?copy.id:null);
 }
@@ -4798,7 +5009,8 @@ function spawnScoutFx(rect,name,handCardId){
   banner.innerHTML=px("star")+" スカウト成功！ "+px("star");
   layer.appendChild(banner);
   setTimeout(()=>banner.remove(),1200);
-  // 倒したカードの絵が手札へ飛んでいく
+  // 倒したカードの絵が手札へ飛んでいく(燃えた場合は中央の燃焼提示が主役)
+  if(handCardId===null||handCardId===undefined)return;
   const fly=document.createElement("div");
   fly.className="scoutFlyCard";
   const w=rect?rect.width:81,h=rect?rect.height:114;
@@ -4834,12 +5046,15 @@ function pickScout(i){
   G.myDeck.push(cloneTmpl(t));
   G.scouted=[];
   SFX.reward();
-  G.rewardChoices=makeRewardChoices();G.screen="reward";startRewardFx(false);
+  G.rewardChoices=makeRewardChoices(G.clearReward?3:undefined);
+  G.screen="reward";startRewardFx(false);
   saveGame();render();
 }
 function skipScout(){
   G.scouted=[];SFX.button();
-  G.rewardChoices=makeRewardChoices();G.screen="reward";startRewardFx(false);
+  G.rewardChoices=makeRewardChoices(G.clearReward?3:undefined);
+  G.screen="reward";startRewardFx(false);
+  if(G.clearReward)saveGame();
   render();
 }
 function scoutPickHtml(){
@@ -4953,7 +5168,8 @@ function aiSummonScore(c,opp){
   let sc=effCost(c,opp)*10;
   const foeField=side(!opp).field.filter(m=>m).length;
   if(c.ability==="sergeant")sc+=28;
-  else if(c.ability==="fairyTamer")sc+=22;
+  else if(c.ability==="fairyTamer")
+    sc+=side(opp).hand.length>=HAND_LIMIT?11:22; // 手札8枚ではフェアリー1枚が燃える
   else if(c.ability==="sweepKnight")sc+=foeField>=2?24:8;
   else if(c.ability==="totem")sc+=14;
   else if(c.ability==="bounce")sc+=6;
@@ -4968,8 +5184,10 @@ function aiSummonScore(c,opp){
   else if(c.ability==="pingMonster"||c.ability==="pingAny")sc+=10;
   else if(c.ability==="pingAny1")sc+=5;
   else if(c.ability==="generalAssault")sc-=8;
-  else if(["manaSpring","spiritBlessing","timeShrineMaiden","starSage"].includes(c.ability))
+  else if(["manaSpring","spiritBlessing","timeShrineMaiden","starSage"].includes(c.ability)){
     sc+=side(opp).maxPP<MAX_PP_CAP?18:-18; // 早く出すほど得(そのターンのPPは増えない)。上限到達後は後回し
+    if(c.ability==="starSage"&&side(opp).hand.length>=HAND_LIMIT)sc-=8; // 2ドローのうち1枚が燃える
+  }
   else if(c.ability==="fateGoddess"){
     // 場の空きと手札/デッキの残りが多いほど優先。空きが無いと切り札が腐る
     const s2=side(opp),space2=s2.field.filter(x=>!x).length;
@@ -5030,7 +5248,11 @@ function aiCardValue(c,opp,phase){
     case "token1":case "wolfToken":v+=tokens(1);break;
     case "token2":case "token2Plain":v+=tokens(2);break;
     case "lastToken":v+=1.7;break;
-    case "fairyTamer":v+=s.hand.length>=8?1.2:3.4;break;
+    case "fairyTamer":{
+      // 出した直後の手札は1枚減るので、入るフェアリーは
+      // 手札8枚のとき1枚(1枚燃える)、7枚以下なら2枚とも入る
+      const fit=Math.max(0,Math.min(2,HAND_LIMIT-(s.hand.length-1)));
+      v+=fit*1.7;break;}
     case "banner":v+=ownCount*1.15-(ownCount===0?2.2:0);break;
     case "totem":v+=1.15*ownCount+1.8;break;
     case "sergeant":v+=2.4+0.7*s.hand.filter(x=>x.id!==c.id&&!x.isSpell).length;break;
@@ -5121,10 +5343,12 @@ function aiCardValue(c,opp,phase){
       // 増えた分はそのターンには使えないので即時テンポ分は含めない。
       if(s.maxPP<MAX_PP_CAP)v+=Math.max(0.9,2.9-s.maxPP*0.24);
       if(c.ability==="timeShrineMaiden")
-        v+=s.hand.length>=HAND_LIMIT?0.2:2.0; // 1ドロー
+        v+=2.0; // 1ドロー(出した分手札が1枚減るので上限8でも入る)
       if(c.ability==="starSage"){
         const missing=Math.max(0,(s.leaderMaxHP||20)-s.leaderHP);
-        v+=Math.min(3,missing)*0.55+(s.hand.length>=HAND_LIMIT-1?0.4:3.6); // 回復+2ドロー
+        // 2ドロー: 手札8枚で出すと1枚燃える(入るのは1枚)
+        const fit=Math.max(0,Math.min(2,HAND_LIMIT-(s.hand.length-1)));
+        v+=Math.min(3,missing)*0.55+fit*1.8; // 回復+ドロー
       }
       break;}
   }
@@ -5399,17 +5623,39 @@ function startPlayerTurn(){
   const msgBefore=G.message;
   onTurnStartAbilities(false);
   const turnStartMsg=G.message!==msgBefore?G.message:"";
-  drawCard(false);
+  const turnDraw=drawCard(false);
   if(G.phase==="finished"){G.animating=false;render();return;}
   G.phase="player";G.animating=false;
-  G.message=(turnStartMsg?turnStartMsg+"。":"")+"あなたのターン。PP"+p.pp+"で召喚して、緑に光るモンスターで攻撃しよう";
+  G.message=(turnStartMsg?turnStartMsg+"。":"")
+    +(turnDraw==="burn"?"手札いっぱいでドローが燃えた。":"")
+    +"あなたのターン。PP"+p.pp+"で召喚して、緑に光るモンスターで攻撃しよう";
   SFX.turn();render();
 }
 
 /* ================= 報酬(デッキに追加していく方式) ================= */
-function makeRewardChoices(){
-  const count=hasItem("compass")?4:3;
+/* ボス戦(第3・6・9戦)の報酬はレアリティが高いものが出やすい
+   (2026-12-22)。通常報酬は出現プール(展開号令・解放済み)から
+   一様抽選(偏重アイテムで重み付け)のまま変えない。
+   ボス報酬は1枠ごとにレアリティを先に抽選する:
+     ノーマル15% / レア30% / エピック35% / レジェンド20%
+   (エピック+レジェンド=55%。通常報酬の実測はシミュレーションで
+   約35%前後。ロック中・登場OFFのレアリティは格下げ抽選される。)
+   ラスボス撃破後のクリア報酬も同じ率で3枚(羅針盤の4択は適用しない)。 */
+const BOSS_REWARD_RATES=[0.15,0.30,0.35,0.20]; // [normal,rare,epic,legend]
+function isBossBattle(b){return [3,6,9].includes(b===undefined?G.battle:b);}
+function makeRewardChoices(countOverride){
+  const count=countOverride||(hasItem("compass")?4:3);
   const choices=[],usedNames=[];
+  if(isBossBattle()){
+    let guard=0;
+    while(choices.length<count&&guard++<200){
+      const rarity=rollRarity(BOSS_REWARD_RATES);
+      const tmpl=randomPoolCard(rarity,usedNames,playerArch());
+      if(usedNames.includes(tmpl.name))continue;
+      usedNames.push(tmpl.name);choices.push(tmpl);
+    }
+    return choices;
+  }
   // 出現プールはリーダースキルの型のみ
   const rows=POOL.filter(x=>archetypeOfName(x[0])===playerArch()&&!isCardUnavailableForPlayer(x[0]));
   let guard=0;
@@ -5474,13 +5720,26 @@ function rerollReward(){
   // カード報酬リロール券: 提示カードを全部引き直す
   if(G.screen!=="reward"||G.rewardTickets<=0)return;
   G.rewardTickets--;
-  G.rewardChoices=makeRewardChoices();
-  SFX.shuffle();startRewardFx(true);render();
+  G.rewardChoices=makeRewardChoices(G.clearReward?3:undefined);
+  SFX.shuffle();startRewardFx(true);
+  if(G.clearReward)saveGame();
+  render();
+}
+function finalizeClear(){
+  // クリア報酬を選んだ/スキップした後: チャレンジ解放+クリアデッキ保存
+  // (選んだカード入り)→本編セーブ消去→クリア画面(デッキ保存)へ。
+  clearRewardFx();
+  unlockChallenge(); // lastClearDeck=G.myDeck(クリア報酬込み)
+  clearSave();
+  G.screen="over";G.phase="finished";
+  cleanupTransientFx();
+  render();
 }
 // ショップはエリート戦の勝利後(報酬の後)に毎回: 第2・5・8戦の後、
 // つまり次がボス戦(第3・6・9戦)のとき。全3回。
 function shopBeforeBattle(b){return [3,6,9].includes(b);}
 function proceedToNextBattle(){
+  if(G.clearReward||G.battle>=9){finalizeClear();return;}
   G.battle++;
   if(shopBeforeBattle(G.battle))openShop();
   else startBattle();
@@ -6763,7 +7022,7 @@ function battleHtml(){
   h+='<div class="centerBand">'
     +'<div class="centerSide">'+ppBoxHtml(true)
     +'<div class="sideCounts">'+px("oni")+" "+px("deck")+G.e.deck.length+"・"+px("trash")+G.e.discard.length
-    +"・"+px("hand")+G.e.hand.length+"</div></div>"
+    +"・"+px("hand")+G.e.hand.length+"/"+HAND_LIMIT+"</div></div>"
     +'<div class="leaderStack">'
     +'<div id="enemyLeader" class="leader'+(leaderTargetable?" targetable":"")
     +(fxLeaderBlastUntil>Date.now()?" leaderExploding":"")
@@ -6776,7 +7035,7 @@ function battleHtml(){
     +"</div>"
     +'<div class="centerSide right">'+ppBoxHtml(false)
     +'<div class="sideCounts">'+px("person")+" "+px("deck")+G.p.deck.length+"・"+px("trash")+G.p.discard.length
-    +"・"+px("hand")+G.p.hand.length+"</div></div>"
+    +"・"+px("hand")+G.p.hand.length+"/"+HAND_LIMIT+"</div></div>"
     +"</div>";
   h+=fieldHtml(false);
   // 操作(号令・ターン終了 / チャレンジ観戦)
@@ -7039,15 +7298,20 @@ function mulliganHtml(){
 }
 function rewardHtml(){
   const next=G.battle+1;
+  const clear=!!G.clearReward;
   const fx=G.rewardFx,flipping=fx&&!fx.done;
-  let h='<div class="overlay" onclick="finishRewardFx(event)"><div class="panel"><h1>'+px("party","pxMid")+' 第'+G.battle+"戦 勝利！</h1>"
+  let h='<div class="overlay" onclick="finishRewardFx(event)"><div class="panel"><h1>'
+    +(clear?px("trophy","pxMid")+" ラスボス撃破！"
+      :px("party","pxMid")+' 第'+G.battle+"戦 勝利！")+"</h1>"
     +'<div class="statChips"><span class="chip">'+px("gold")+' +'+G.lastGoldGain+'G</span>'
     +(fx
       ?'<span class="chip goldCountChip"><span class="goldBox">'+px("gold")
         +' <span id="rewardGoldNum">'+(fx.done?fx.goldTo:fx.goldFrom)+"</span>G</span></span>"
       :'<span class="chip">'+goldHtml()+'</span>')
     +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'→'+(G.myDeck.length+1)+'枚</span>'
-    +(shopBeforeBattle(next)?'<span class="chip">'+px("cart")+' 次はショップ</span>':"")
+    +(clear?'<span class="chip">'+px("gift")+' クリア報酬</span>'
+      :isBossBattle()?'<span class="chip">'+px("gift")+' ボス報酬</span>':"")
+    +(!clear&&shopBeforeBattle(next)?'<span class="chip">'+px("cart")+' 次はショップ</span>':"")
     +"</div>"
     +'<div class="rewardCards">';
   G.rewardChoices.forEach((t,i)=>{
@@ -7080,13 +7344,13 @@ function rewardHtml(){
     +(G.rewardTickets>0?"":" disabled")+">"+px("ticket")+" 引き直す(残り"
     +G.rewardTickets+"枚)</button>"
     +'<button class="sub" onclick="skipReward()">スキップ '+px("play")
-    +(shopBeforeBattle(next)?"ショップへ":"次の戦闘へ")+"</button></div></div></div>";
+    +(clear?"クリア画面へ":shopBeforeBattle(next)?"ショップへ":"次の戦闘へ")+"</button></div></div></div>";
   return h;
 }
 function deckPickHtml(){
   // 50勝特典: 全プールから好きなカードを1枚選んで初期デッキに追加
   let h='<div class="overlay"><div class="panel" style="max-width:980px">'
-    +"<h1>"+px("deck","pxMid")+" 50勝報酬</h1>"
+    +"<h1>"+px("deck","pxMid")+" 初回50勝報酬</h1>"
     +'<div class="statChips"><span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span>'
     +'<span class="chip">好きなカード +1枚</span></div>'
     +'<div class="choiceRow"><button class="sub" onclick="skipDeckPick()">'
@@ -7364,7 +7628,7 @@ function overHtml(){
             ?burstHtml(20,["#ffd76a","#fff3b0","#e84a5f","#ffffff"],60,4242):"")
           +"</div>":"")
       +(ch.ticketFx
-        ?'<div class="ticketFxBanner" data-mid="ticket-'+ch.wins+"-"+ch.ticketFx.total+'">'
+        ?'<div class="ticketFxBanner" data-mid="ticket-'+(ch.ticketFx.totalWins||ch.wins)+"-"+ch.ticketFx.total+'">'
           +Array.from({length:Math.min(5,ch.ticketFx.granted)},(_,ti)=>
             '<span class="flyTicket" style="animation-delay:'+(ti*130)+'ms">'
             +px("ticketGold")+"</span>").join("")
