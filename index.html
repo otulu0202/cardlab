@@ -1819,6 +1819,38 @@ button.unlockReadyBtn .unlockSpark.s2{right:-13px;top:-13px}
   border-radius:0!important;image-rendering:pixelated}
 .attackScene .asFrame{animation:none}
 </style>
+<style id="scout-system">
+/* スカウト制(2026-12-21): 成功時は大げさに。ドット絵の星・破片・金枠のみ、
+   ぼかし/滑らかなグラデーション/点滅なし、steps()の一度きりアニメーション。 */
+.scoutBanner{position:absolute;left:50%;top:30%;z-index:11;pointer-events:none;
+  transform:translate(-50%,-50%);white-space:nowrap;
+  color:#ffd76a;font-size:34px;font-weight:bold;letter-spacing:2px;
+  text-shadow:4px 4px 0 #5a3400,-2px -2px 0 #5a3400,2px -2px 0 #5a3400,-2px 2px 0 #5a3400;
+  animation:scoutBannerPop 1.15s steps(12,end) forwards}
+.scoutBanner .pxIcon{width:40px;height:40px;vertical-align:-.32em;
+  filter:drop-shadow(3px 3px 0 rgba(90,52,0,.7))}
+@keyframes scoutBannerPop{
+  0%{transform:translate(-50%,-50%) scale(.4);opacity:0}
+  18%{transform:translate(-50%,-58%) scale(1.28);opacity:1}
+  34%{transform:translate(-50%,-64%) scale(1);opacity:1}
+  78%{transform:translate(-50%,-78%) scale(1.02);opacity:1}
+  100%{transform:translate(-50%,-96%) scale(1.02);opacity:0}}
+.scoutFlyCard{position:absolute;z-index:10;pointer-events:none;
+  border:3px solid #ffd76a;background:rgba(255,246,216,.95);
+  box-shadow:0 0 0 3px rgba(255,215,106,.6),6px 8px 0 rgba(0,0,0,.5);
+  display:flex;align-items:center;justify-content:center}
+.scoutFlyCard .pxArt{width:76%;height:76%}
+.scoutPickCards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.scoutPickSlot{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.scoutPickSlot .card{width:100%;max-width:138px;min-height:146px;max-height:168px}
+.scoutPickSlot .card .emoji{min-height:0}
+@media (max-width:640px){
+  .scoutBanner{font-size:27px}
+  .scoutBanner .pxIcon{width:32px;height:32px}
+  .scoutPickSlot .card{min-height:118px;max-height:128px}
+  .scoutPickSlot .card .emoji .pxArt{width:46px;height:46px}
+}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -2101,8 +2133,13 @@ function rollRetryCard(){
   if(Math.random()>=RETRY_EFFECT_RATE)return cloneTmpl(RETRY_CARDS[0]);
   return cloneTmpl(RETRY_CARDS[1+Math.floor(Math.random()*3)]);
 }
-// リーダースキルは自分も敵も「号令」に固定
+// リーダースキル: 本編の自分は「スカウト」(2026-12-21)、敵は「号令」のまま。
+// チャレンジ/手動/コード対戦は両者「号令」のまま(本編のみ変更)。
 const SKILLS=[{name:"号令",cost:2,desc:"2PP：味方全体+1攻撃(そのターン)"}];
+const SCOUT_SKILL={name:"スカウト",cost:2,
+  desc:"2PP：相手モンスター1体に1ダメージ。倒したらコピーを手札に加える"};
+function isZakoBattle(){return G.mode==="run"&&[1,4,7].includes(G.battle);}
+function playerSkillIsScout(){return G.mode==="run";}
 // 進行: 9戦=3戦x3セット。各セットは雑魚 -> エリート -> ボス。
 // セットが進むと雑魚/エリートのAI段階と置換枚数が上がる。
 const TIERS=[1,3,5, 2,4,5, 2,4,5]; // AIの賢さ段階(5=ボス級)
@@ -2842,6 +2879,7 @@ const G={
   gold:0,items:[],shop:null,lastGoldGain:0,itemFirstSummonUsed:false,
   rewardTickets:0,shopTickets:0, // チャレンジ最高記録の持ち込み特典(リロール券)
   retryCount:0,retryCard:null, // リトライ回数と、次に加わるカード(選択前に提示)
+  scouted:[], // この戦闘でスカウト成功したカード(戦闘後に1枚選んでデッキへ)
   deckViewerOpen:false
 };
 function newSide(){return{leaderHP:20,field:[null,null,null,null,null],hand:[],deck:[],discard:[],
@@ -3084,6 +3122,7 @@ function checkFinished(){
         setTimeout(()=>{if(pw>=50)SFX.milestone50();else SFX.unlockNew();},380);}
       if(G.mode==="challenge"||G.mode==="manual"){G.screen="over";}
       else if(G.won&&G.battle>=9){clearSave();G.screen="over";}
+      else if(G.won&&(G.scouted||[]).length){G.screen="scoutpick";SFX.reward();}
       else if(G.won){G.rewardChoices=makeRewardChoices();G.screen="reward";startRewardFx(false);}
       else{ // 本編の敗北: ゲームオーバーなし。加わるカードを見せてリトライ選択へ
         G.retryCard=rollRetryCard();G.screen="retry";saveGame();}
@@ -3203,6 +3242,7 @@ function pendingPrompt(kind){
     pingAny:"2ダメージを与える敵のリーダーかモンスターを選んでください",
     pingAny1:"1ダメージを与える敵のリーダーかモンスターを選んでください",
     destroyMonster:"破壊する相手のモンスターを選んでください",
+    scout:"相手のモンスターを選んでください",
     druid:"効果を選んでください"}[kind]||"対象を選んでください";
 }
 function beginPending(kind,monster,paidCost){
@@ -3471,7 +3511,35 @@ function onTurnEndAbilities(opp){
   s.tempAtk={};
 }
 /* ================= 戦闘開始 ================= */
+function generateZakoDeck(n){
+  // 雑魚デッキ(2026-12-21): 解放されていないカードまで含めた全28種から
+  // マナカーブ(チャレンジ相手生成と同じ割合)に沿ってランダム生成。
+  // 同名は最大2枚。枚数は従来の雑魚デッキ(自分のデッキの写し)と同じ。
+  const pool=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
+  const counts=curveCounts(n),used={},deck=[];
+  counts.forEach((count,ci)=>{
+    const cost=ci+1;
+    let candidates=pool.filter(t=>t.cost===cost);
+    for(let cc=cost-1;!candidates.length&&cc>=1;cc--)
+      candidates=pool.filter(t=>t.cost===cc);
+    if(!candidates.length)candidates=pool;
+    for(let k=0;k<count;k++){
+      let cand=candidates.filter(t=>(used[t.name]||0)<2);
+      if(!cand.length)cand=candidates;
+      const t=cand[Math.floor(Math.random()*cand.length)];
+      used[t.name]=(used[t.name]||0)+1;
+      deck.push(cloneTmpl(t));
+    }
+  });
+  return shuffle(deck);
+}
 function buildOpponentTemplates(){
+  if(isZakoBattle()){ // 雑魚(第1・4・7戦): 全カードからカーブ生成、HP10はstartBattle側
+    const n=Math.max(5,G.myDeck.filter(t=>!retryCardByName(t.name)).length);
+    const deck=generateZakoDeck(n);
+    G.oppDeckLabel="全カードランダム"+deck.length+"枚";
+    return deck;
+  }
   if(tier()===5){ // ボス(第3・6・9戦): 固定デッキ10/15/20枚
     const deck=bossDeckTemplates(G.battle);
     G.oppDeckLabel="ボス固定"+deck.length+"枚デッキ";
@@ -3508,17 +3576,18 @@ function startBattle(){
   G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;G.mulliganSel=[];
   G.selected=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
-  G.shop=null;G.itemFirstSummonUsed=false;
+  G.shop=null;G.itemFirstSummonUsed=false;G.scouted=[];
   G.p=newSide();G.e=newSide();
   G.playerSkill=0;G.enemySkill=0;
   const mkDeck=tmpls=>tmpls.map(t=>{const c=makeCard(cloneTmpl(t));c.inDeck=true;return c;});
   G.p.deck=shuffle(mkDeck(G.myDeck));
   G.e.deck=shuffle(mkDeck(buildOpponentTemplates()));
-  if(BOSS_HP[G.battle])G.e.deck=guaranteeOpeningHand(G.e.deck); // 3ボス全て初期手札保証
+  if(BOSS_HP[G.battle]||isZakoBattle())G.e.deck=guaranteeOpeningHand(G.e.deck); // ボス/雑魚は初期手札保証
   if(BOSS_HP[G.battle])G.e.leaderHP=BOSS_HP[G.battle];
+  if(isZakoBattle())G.e.leaderHP=10; // 雑魚はHP10の代わりに全カードデッキ(2026-12-21)
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
   G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
-  G.message="第"+setNum()+"セット・第"+G.battle+"戦："+enemyName()+"(スキル：号令)。"
+  G.message="第"+setNum()+"セット・第"+G.battle+"戦："+enemyName()+"(自分のスキル：スカウト)。"
     +"デッキ"+G.myDeck.length+"枚・捨て札シャッフル循環。マリガン：引き直したいカードを選んでね";
   saveGame();
   SFX.turn();render();
@@ -4128,7 +4197,7 @@ function isPendingTarget(index,opp){
   if(!G.pending||G.pending.kind==="druid")return false;
   const m=side(opp).field[index];if(!m)return false;
   const k=G.pending.kind;
-  if(["freezeWitch","weaken","pingMonster","pingAny","pingAny1","destroyMonster"].includes(k))return opp;
+  if(["freezeWitch","weaken","pingMonster","pingAny","pingAny1","destroyMonster","scout"].includes(k))return opp;
   if(opp)return false;
   if(k==="bounce"&&m.id===G.pending.sourceId)return false;
   return true;
@@ -4144,6 +4213,7 @@ function applyPending(index,opp){
   else if(k==="pingMonster"||k==="pingAny"||k==="pingAny1"){
     dealPingDamage(false,index,k==="pingAny1"?1:2,pend.card.name);}
   else if(k==="destroyMonster"){destroyMonsterAt(false,index,pend.card.name);}
+  else if(k==="scout"){resolveScout(index);}
   else if(k==="premonition"){
     const spell=pend.card,cost=effCost(spell,false);
     G.p.pp-=cost;
@@ -4155,6 +4225,7 @@ function applyPending(index,opp){
 }
 function cancelPending(){
   if(!G.pending)return;const pend=G.pending;G.pending=null;SFX.button();
+  if(pend.isSkill){G.message="スカウトを取り消した(PPは減っていない)";render();return;}
   if(pend.isSpell){G.message=pend.card.name+"の使用を取り消した";render();return;}
   const f=findOnField(pend.sourceId,false);
   if(f){G.p.field[f.index]=null;const m=f.m;
@@ -4319,14 +4390,132 @@ async function performAttack(opp,attackerId,target){
 function canUseSkill(){
   if(busyBlock()||G.animating||G.pending)return false;
   if(G.p.skillUsed||G.p.pp<2)return false;
-  return G.p.field.some(m=>m);
+  // 本編のスカウトは相手モンスターがいる時だけ。号令は味方がいる時だけ
+  return playerSkillIsScout()?G.e.field.some(m=>m):G.p.field.some(m=>m);
 }
 function clickSkill(){
   if(!canUseSkill())return;
+  if(playerSkillIsScout()){
+    // PPは対象確定時に支払う(キャンセルで減らない)
+    G.pending={kind:"scout",sourceId:null,card:{name:"スカウト"},
+      paidCost:0,isSpell:false,isSkill:true};
+    G.selected=null;
+    G.message=pendingPrompt("scout");SFX.button();render();return;
+  }
   G.p.pp-=2;G.p.skillUsed=true;
   for(const m of G.p.field)if(m){m.attack+=1;G.p.buffed.add(m.id);}
   G.message="号令！味方全体の攻撃+1(このターンだけ)";SFX.skill();
   render();
+}
+/* スカウト(2026-12-21): 相手モンスター1体に1ダメージ。倒したら
+   そのカードのコピーを手札に直接加え、大げさなドット演出で飛ばす。
+   戦闘後にスカウト成功一覧から1枚選んでデッキに加えられる。
+   聖盾で防がれたら成功にならない。コピーは生成カード扱い(捨て札循環に入らない)。 */
+function resolveScout(index){
+  const m=G.e.field[index];if(!m)return;
+  const el=cardElById(m.id);
+  const rect=el?el.getBoundingClientRect():null;
+  const tmpl=cloneTmpl(m.baseTmpl||m);
+  const name=m.name,hadShield=m.shield;
+  G.p.pp-=SCOUT_SKILL.cost;G.p.skillUsed=true;
+  fxKiller={opp:false,id:null};
+  applyDamage(true,index,1);
+  addFloat("e"+index,"-1");
+  SFX.hit();
+  const killed=!hadShield&&m.hp<=0&&!(m.ability==="saint"&&!m.revived);
+  handleDeaths();
+  if(!killed){
+    G.message=hadShield?"スカウト！"+name+"の聖なる盾が防いだ":
+      "スカウト！"+name+"に1ダメージ";
+    return;
+  }
+  const copy=makeCard(cloneTmpl(tmpl));copy.inDeck=false;
+  const handBefore=G.p.hand.length;
+  addToHand(false,copy);
+  const gotHand=G.p.hand.length>handBefore;
+  // デッキ追加の候補は展開号令プールのカードだけ(トークン/敵専用は除く)
+  if(archetypeOfName(name)===0)G.scouted.push(cloneTmpl(tmpl));
+  G.message="スカウト成功！「"+name+"」のコピーを手札に加えた！";
+  render(); // 手札に入った位置を測れるように先に描画する
+  spawnScoutFx(rect,name,gotHand?copy.id:null);
+}
+function spawnScoutFx(rect,name,handCardId){
+  if(fxSkipped())return;
+  const layer=fxLayerEl();if(!layer)return;
+  const cx=rect?rect.left+rect.width/2:window.innerWidth/2;
+  const cy=rect?rect.top+rect.height/2:window.innerHeight/3;
+  fxHitStop();
+  spawnFlash(cx,cy,"rgba(255,215,106,.95)");
+  spawnShards(cx,cy,name,34,false);
+  spawnShards(cx,cy,null,14,false);
+  playSfx("kill",Math.pow(2,7/12));
+  setTimeout(()=>SFX.reward(),180);
+  const banner=document.createElement("div");
+  banner.className="scoutBanner";
+  banner.innerHTML=px("star")+" スカウト成功！ "+px("star");
+  layer.appendChild(banner);
+  setTimeout(()=>banner.remove(),1200);
+  // 倒したカードの絵が手札へ飛んでいく
+  const fly=document.createElement("div");
+  fly.className="scoutFlyCard";
+  const w=rect?rect.width:81,h=rect?rect.height:114;
+  fly.style.left=(rect?rect.left:cx-w/2)+"px";
+  fly.style.top=(rect?rect.top:cy-h/2)+"px";
+  fly.style.width=w+"px";fly.style.height=h+"px";
+  fly.innerHTML=cardArt(name);
+  layer.appendChild(fly);
+  const handEl=handCardId!==null&&handCardId!==undefined
+    ?document.querySelector('#hand .card[data-mid="'+handCardId+'"]'):null;
+  const hr=handEl?handEl.getBoundingClientRect():null;
+  const tx=hr?hr.left+hr.width/2-w/2:window.innerWidth/2-w/2;
+  const ty=hr?hr.top+hr.height/2-h/2:window.innerHeight-h-24;
+  const dx=tx-(rect?rect.left:cx-w/2),dy=ty-(rect?rect.top:cy-h/2);
+  if(fly.animate){
+    fly.animate([
+      {transform:"translate(0px,0px) scale(1) rotate(0deg)",opacity:1},
+      {transform:"translate("+(dx*0.12)+"px,"+(dy*0.12-46)+"px) scale(1.22) rotate(-4deg)",offset:.3,opacity:1},
+      {transform:"translate("+(dx*0.62)+"px,"+(dy*0.62-30)+"px) scale(1.05) rotate(3deg)",offset:.62,opacity:1},
+      {transform:"translate("+dx+"px,"+dy+"px) scale(.82) rotate(0deg)",opacity:.95}
+    ],{duration:920,easing:"steps(16,end)",fill:"forwards"});
+  }
+  setTimeout(()=>{
+    const c=elCenter(handEl);
+    spawnShards(c.x,c.y,name,16,false);
+    spawnFlash(c.x,c.y,"rgba(255,215,106,.9)");
+  },900);
+  setTimeout(()=>fly.remove(),980);
+}
+/* 戦闘後のスカウト一覧: 1枚選んでデッキへ、その後いつも通り報酬 */
+function pickScout(i){
+  const t=(G.scouted||[])[i];if(!t)return;
+  G.myDeck.push(cloneTmpl(t));
+  G.scouted=[];
+  SFX.reward();
+  G.rewardChoices=makeRewardChoices();G.screen="reward";startRewardFx(false);
+  saveGame();render();
+}
+function skipScout(){
+  G.scouted=[];SFX.button();
+  G.rewardChoices=makeRewardChoices();G.screen="reward";startRewardFx(false);
+  render();
+}
+function scoutPickHtml(){
+  let h='<div class="overlay"><div class="panel"><h1>'+px("star","pxMid")
+    +" スカウト成功 "+(G.scouted||[]).length+"枚</h1>"
+    +'<div class="statChips"><span class="chip">'+px("deck")+" "+G.myDeck.length
+    +'枚</span><span class="chip">1枚選んでデッキへ</span></div>'
+    +'<div class="scoutPickCards">';
+  (G.scouted||[]).forEach((t,i)=>{
+    const m=makeCard(cloneTmpl(t));m.id=-(900+i);
+    h+='<div class="scoutPickSlot">'
+      +cardHtml(m,{preview:true,actionLabel:"デッキに加える",
+        action:()=>pickScout(i)})
+      +'<button class="priceBtn" onclick="pickScout('+i+')">選ぶ</button></div>';
+  });
+  h+='</div><div class="choiceRow">'+deckButtonHtml()
+    +'<button class="sub" onclick="skipScout()">選ばない '+px("play")
+    +" 報酬へ</button></div></div></div>";
+  return h;
 }
 
 /* ================= ターン進行・CPU ================= */
@@ -5622,7 +5811,7 @@ function startManualBattle(){
   G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;
   G.mulliganSel=[];G.selected=null;G.queue=[];
   G.processingQueue=false;G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
-  G.shop=null;G.itemFirstSummonUsed=false;
+  G.shop=null;G.itemFirstSummonUsed=false;G.scouted=[];
   G.myDeck=ch.deck.map(cloneTmpl);
   G.p=newSide();G.e=newSide(); // 体力は両者20固定
   G.playerSkill=0;G.enemySkill=0;
@@ -5755,6 +5944,7 @@ const KEYWORD_INFO={
   "聖なる盾":"受けるダメージを1回だけ無効にする。",
   "聖盾":"受けるダメージを1回だけ無効にする。",
   "号令":"リーダースキル。2PPで、味方全体の攻撃力をそのターン+1する。",
+  "スカウト":"リーダースキル。2PPで相手モンスター1体に1ダメージ。倒したら、そのカードのコピーを手札に加える。戦闘後に1枚選んでデッキにも加えられる。",
   "2回攻撃":"1ターンに2回まで攻撃できる。",
   "攻撃不可":"攻撃できない。",
   "凍結":"次のターン、攻撃できない。",
@@ -6033,8 +6223,9 @@ function ppBoxHtml(opp){
 }
 function skillBtnHtml(){
   const cd=G.p.skillUsed?'<span class="cd">このターンは使用済み</span>':"";
+  const label=playerSkillIsScout()?px("target")+" スカウト 2PP":"号令 2PP";
   return '<button id="skillBtn" onclick="clickSkill()" '+(canUseSkill()?"":"disabled")
-    +">号令 2PP"+cd+"</button>";
+    +">"+label+cd+"</button>";
 }
 function enemySkillHtml(){
   return "敵スキル：号令 2PP"+(G.e.skillUsed?"(使用済み)":"");
@@ -6108,7 +6299,7 @@ function pendingHtml(){
       +'<button onclick="druidPick(true)">1枚ドローする</button>';
   }
   h+='<button class="sub" onclick="cancelPending()">キャンセル'
-    +(p.isSpell?"":"(召喚を取り消してPP返却)")+"</button></div>";
+    +(p.isSkill?"(PPは減らない)":p.isSpell?"":"(召喚を取り消してPP返却)")+"</button></div>";
   return h;
 }
 function battleHtml(){
@@ -6986,6 +7177,7 @@ function render(){
   if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
   let h=battleHtml();
   if(G.screen==="mulligan")h+=mulliganHtml();
+  else if(G.screen==="scoutpick")h+=scoutPickHtml();
   else if(G.screen==="reward")h+=rewardHtml();
   else if(G.screen==="shop")h+=shopHtml();
   else if(G.screen==="over")h+=overHtml();
