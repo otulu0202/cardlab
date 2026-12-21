@@ -1729,31 +1729,17 @@ button.unlockReadyBtn .unlockSpark.s2{right:-13px;top:-13px}
 .card .name{display:none}
 .card{padding-top:5px}
 </style>
-<style id="summon-card-present">
-/* 召喚提示はカードらしく(2026-12-21、きむら許可済み):
-   攻撃時のモーションポップアップ(白丸背景+絵を動かす演出)は廃止し、
-   攻撃は盤面上の従来演出(回転・光柱・ダメージ数字)に戻した。
-   召喚時は円背景を使わず、カードの枠・羊皮紙の地・夕景の絵窓という
-   カードらしい背景に、コスト(左上)・攻撃(左下)・体力(右下)の
-   段差八角バッジと名前(召喚時のみ。カード面の名前非表示は維持)を出す。
-   炎の魔女は透過全身絵を絵窓にcontainで収め、他カードは20x20ドット絵。
-   飛び込み/保持/場へ縮小のタイミングは従来通り。 */
-.presentCard,.presentCard.enemy,.presentCard.spell{
-  width:192px;height:256px;min-height:0;margin-left:-96px;margin-top:-128px;
-  padding:38px 12px 30px}
-.presentCard .pEmoji{flex:1 1 auto;min-height:0;margin:0;
-  display:flex;align-items:center;justify-content:center;overflow:hidden}
-.presentCard .pEmoji .pxArt{width:124px;height:124px}
-.presentCard .pEmoji>img.pxArt{position:absolute;inset:0;
-  width:100%!important;height:100%!important;object-fit:contain;
-  image-rendering:pixelated;filter:drop-shadow(4px 4px 0 rgba(10,6,24,.45))}
-.presentCard .pEmoji:has(>img.pxArt){position:relative}
-@media (max-width:640px){
-  .presentCard,.presentCard.enemy,.presentCard.spell{
-    width:176px;height:236px;margin-left:-88px;margin-top:-118px;
-    padding:36px 10px 28px}
-  .presentCard .pEmoji .pxArt{width:112px;height:112px}
-}
+<style id="summon-hand-enlarge">
+/* 召喚提示は手札カードの拡大だけ(2026-12-21、きむら指示):
+   専用のカード風デザインはやめ、手札で表示されているカードそのもの
+   (絵全面・バッジ重ね・名前なし)を拡大表示する。炎の魔女も手札面の
+   顔アップ粗ドット絵の拡大で、全身絵への差し替えはしない。
+   飛び込み/保持/場へ縮小のタイミングは従来通り。攻撃ポップアップなし。 */
+.presentWrap{position:absolute;left:50%;top:44%;z-index:7;pointer-events:none;
+  transform-origin:center center;animation:presentHandIn .32s cubic-bezier(.2,1.4,.4,1)}
+.presentWrap>.card{width:100%;height:100%;min-height:0;margin:0;cursor:default}
+@keyframes presentHandIn{0%{transform:scale(.65) translateY(60px);opacity:0}
+  100%{transform:scale(var(--presentScale,1.9)) translateY(0);opacity:1}}
 </style>
 <style id="scout-system">
 /* スカウト制(2026-12-21): 成功時は大げさに。ドット絵の星・破片・金枠のみ、
@@ -2728,22 +2714,43 @@ function burstHtml(count,colors,delayMs,seed,scale){
 }
 async function summonPresentation(card,opp){
   const layer=fxLayerEl();if(!layer)return;
+  // 手札のカードそのものを拡大するだけ。自分のカードは手札の実要素を複製し、
+  // 敵カード等で実要素が無い場合は手札表示と同じcardHtml(inHand)で作る。
+  let inner=null,handW=92,handH=124;
+  const handCards=document.querySelectorAll("#hand .card");
+  if(handCards.length){const r=handCards[0].getBoundingClientRect();
+    if(r.width>0){handW=r.width;handH=r.height;}}
+  if(!opp){
+    const src=document.querySelector('#hand .card[data-mid="'+card.id+'"]');
+    if(src){inner=src.cloneNode(true);
+      const r=src.getBoundingClientRect();
+      if(r.width>0){handW=r.width;handH=r.height;}}
+  }
+  if(!inner){
+    const tmp=document.createElement("div");
+    tmp.innerHTML=cardHtml(card,{inHand:true,opp:opp});
+    inner=tmp.firstElementChild;
+  }
+  inner.classList.remove("playable","unplayable","dragSource","selected","queued");
+  inner.removeAttribute("onclick");inner.removeAttribute("data-mid");
+  inner.removeAttribute("title");inner.style.cssText="";
   const el=document.createElement("div");
-  el.className="presentCard"+(opp?" enemy":"")+(card.isSpell?" spell":"");
-  el.innerHTML='<div class="pCost">'+card.cost+'</div>'
-    +'<div class="pName">'+esc(card.name)+'</div>'
-    +(card.guard?'<div class="pGuard" title="守護">'+px("brick")+"</div>":"")
-    +(card.shield?'<div class="pBadges">'+px("shield")+"</div>":"")
-    +'<div class="pEmoji">'+cardArt(card.name,"present")+"</div>"
-    +(card.isSpell?"":'<div class="pAtk">'+card.attack+'</div><div class="pHp">'+card.hp+"</div>");
+  el.className="presentWrap";
+  const targetW=Math.min(192,window.innerWidth*0.46);
+  const scale=targetW/handW;
+  el.style.width=handW+"px";el.style.height=handH+"px";
+  el.style.marginLeft=(-handW/2)+"px";el.style.marginTop=(-handH/2)+"px";
+  el.style.setProperty("--presentScale",scale);
+  el.style.transform="scale("+scale+")";
+  el.appendChild(inner);
   layer.appendChild(el);SFX.present();
   await sleep(opp?1050:640);
   const fields=document.querySelectorAll(".field");
   const c=elCenter(fields[opp?0:1]);
-  const dx=c.x-window.innerWidth/2,dy=c.y-window.innerHeight*0.46;
+  const dx=c.x-window.innerWidth/2,dy=c.y-window.innerHeight*0.44;
   el.style.animation="none";void el.offsetWidth;
   el.style.transition="transform .36s ease-in,opacity .36s";
-  el.style.transform="translate("+dx+"px,"+dy+"px) scale(.42)";
+  el.style.transform="translate("+dx+"px,"+dy+"px) scale("+(scale*0.42)+")";
   el.style.opacity="0.92";
   await sleep(370);el.remove();
 }
