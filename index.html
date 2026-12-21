@@ -2003,7 +2003,7 @@ const CARD_IMAGE_ART={"巫女": "data:image/webp;base64,UklGRppBAABXRUJQVlA4TI1B
 const TEMP_ART_ALIASES={"大剣の乙女":"聖盾の騎士","城壁の巨女":"聖盾の巨人",
   "戦場の暴君":"盾の守護者","竜血の女王":"復讐の聖女王","世界樹の守り手":"聖域の守り手",
   "魔力の泉":"祈りの鐘","精霊の加護":"水の精霊","時詠みの巫女":"凍結の魔女",
-  "星詠みの賢者":"光の僧侶"};
+  "星詠みの賢者":"光の僧侶","運命の女神":"不屈の聖者"};
 function cardArt(name,variant){
   name=canonicalCardName(name);
   const cacheKey=name+"|"+(variant||"");
@@ -2150,7 +2150,11 @@ const POOL=[
 ["魔力の泉","",2,0,3,"manaSpring","登場時、最大PPを1増やす"],
 ["精霊の加護","",3,2,2,"spiritBlessing","登場時、最大PPを1増やす"],
 ["時詠みの巫女","",4,2,4,"timeShrineMaiden","登場時、最大PPを1増やしてカードを1枚引く"],
-["星詠みの賢者","",5,0,5,"starSage","登場時、最大PPを1増やし、自分のリーダーのHPを3回復し、カードを2枚引く"]
+["星詠みの賢者","",5,0,5,"starSage","登場時、最大PPを1増やし、自分のリーダーのHPを3回復し、カードを2枚引く"],
+/* 2026-12-21追加: 切り札「運命の女神」。通常プール(解放ショップには入れない)。
+   絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
+   デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
+["運命の女神","",8,5,5,"fateGoddess","登場時、手札とデッキからランダムなカードを場に出せるだけ召喚。召喚されたカードの登場時効果は発動しない"]
 ];
 const STARTER=[
 ["見習いクノイチ","",1,1,2],["森の妖精","",1,1,2],["小さな狼","",1,1,2],
@@ -2233,7 +2237,8 @@ const NEW_CARDS_RARITY={"火花の射手":"normal","門番の兵士":"normal",
   "増援の総隊長":"epic","総攻撃の将軍":"legend","双頭のドラゴン":"legend","甲賀の忍び":"normal",
   "大剣の乙女":"rare","城壁の巨女":"rare","戦場の暴君":"epic",
   "竜血の女王":"legend","世界樹の守り手":"legend",
-  "魔力の泉":"rare","精霊の加護":"rare","時詠みの巫女":"epic","星詠みの賢者":"legend"};
+  "魔力の泉":"rare","精霊の加護":"rare","時詠みの巫女":"epic","星詠みの賢者":"legend",
+  "運命の女神":"legend"};
 function archetypeOfName(n){
   if(NEW_CARDS_RARITY[n])return 0; // 2026-12-20追加分は展開号令
   const i=poolIndexByName(n);if(i<0)return -1;
@@ -2342,7 +2347,7 @@ const BIAS_WEIGHT=2; // 偏重アイテム1個あたりの出現重み
 const DAMAGE_ABILITIES=["pingMonster","pingAny","pingAny1","aoe2","aoe3","destroyMonster",
   "sniperCard","finalDragon","weaken","premonition","sweepKnight"];
 const SUMMON_ABILITIES=["token1","wolfToken","lastToken","token2","token2Plain","corpse","undeadLord",
-  "queenOrder","fairyTamer","splitSlime","familyTokens","fillTokens","generalAssault","worldTreeGuardian"];
+  "queenOrder","fairyTamer","splitSlime","familyTokens","fillTokens","generalAssault","worldTreeGuardian","fateGoddess"];
 const BUFF_ABILITIES=["banner","totem","sergeant","march","smuggler","tailor",
   "forgeMaster","gemTech","forgeLord","forgeGod","handBuffAll","generalAssault",
   "doubleBuff","shieldPriest","sanctuary","bell","shieldGiant"];
@@ -2869,7 +2874,7 @@ function burstHtml(count,colors,delayMs,seed,scale){
   }
   return h+"</span>";
 }
-async function summonPresentation(card,opp){
+async function summonPresentation(card,opp,quick){
   const layer=fxLayerEl();if(!layer)return;
   // 手札のカードそのものを拡大するだけ。自分のカードは手札の実要素を複製し、
   // 敵カード等で実要素が無い場合は手札表示と同じcardHtml(inHand)で作る。
@@ -2901,15 +2906,15 @@ async function summonPresentation(card,opp){
   el.style.transform="scale("+scale+")";
   el.appendChild(inner);
   layer.appendChild(el);SFX.present();
-  await sleep(opp?1050:640);
+  await sleep(quick?260:(opp?1050:640));
   const fields=document.querySelectorAll(".field");
   const c=elCenter(fields[opp?0:1]);
   const dx=c.x-window.innerWidth/2,dy=c.y-window.innerHeight*0.44;
   el.style.animation="none";void el.offsetWidth;
-  el.style.transition="transform .36s ease-in,opacity .36s";
+  el.style.transition=quick?"transform .18s ease-in,opacity .18s":"transform .36s ease-in,opacity .36s";
   el.style.transform="translate("+dx+"px,"+dy+"px) scale("+(scale*0.42)+")";
   el.style.opacity="0.92";
-  await sleep(370);el.remove();
+  await sleep(quick?190:370);el.remove();
 }
 function landFx(id){
   setTimeout(()=>{const el=cardElById(id);if(!el)return;
@@ -3264,7 +3269,7 @@ function summonCustomTokens(opp,specs){
     placeMonster(t,opp,slot,0,false);summoned.push(t);}
   return summoned;
 }
-function placeMonster(m,opp,slot,playedBefore,fromEdge){
+function placeMonster(m,opp,slot,playedBefore,fromEdge,suppressOnSummon){
   const s=side(opp);
   if(defaultShield(m.ability))m.shield=true;
   if(m.ability==="bell")m.counter=2;
@@ -3281,7 +3286,8 @@ function placeMonster(m,opp,slot,playedBefore,fromEdge){
   setTimeout(()=>{if(G.summonedId===m.id){G.summonedId=null;
     const el=cardElById(m.id);if(el)el.classList.remove("summoned");}},520);
   landFx(m.id);
-  onSummon(m,opp);
+  // 運命の女神で召喚されたカードは登場時効果が発動しない(suppressOnSummon)
+  if(!suppressOnSummon)return onSummon(m,opp);
 }
 function refreshConditionals(opp){
   const s=side(opp);let holy=false;
@@ -3472,6 +3478,7 @@ function onSummon(m,opp){
         "最大PPが"+s.maxPP+"、":"")+"HP"+healed+"回復、2枚ドロー";
       if(boosted)SFX.skill();
       break;}
+    case "fateGoddess":return summonFateGoddess(m,opp);
     case "generalAssault":{
       summonTokens(opp,3);
       for(const x of s.field)if(x)addTempAtk(opp,x,2);
@@ -3479,6 +3486,43 @@ function onSummon(m,opp){
       SFX.skill();
       break;}
   }
+}
+/* 運命の女神(2026-12-21): 手札+デッキからランダムなモンスターを
+   場に出せるだけ召喚する。選ばれたカードは手札/デッキから取り除かれる。
+   スペルは候補から除外。フェアリー等の手札の生成カードは候補に含める。
+   召喚されたカードの登場時効果は発動しない(運命の女神自身のコピーも連鎖しない)。
+   守護・疾走・突進・死亡時効果は通常通り。1体ずつ短縮提示で順に召喚する。 */
+async function summonFateGoddess(m,opp){
+  const s=side(opp);
+  const space=s.field.filter(x=>!x).length;
+  const cand=[];
+  for(const c of s.hand)if(!c.isSpell)cand.push({card:c,from:"hand"});
+  for(const c of s.deck)if(!c.isSpell)cand.push({card:c,from:"deck"});
+  const count=Math.min(space,cand.length);
+  if(count<=0){
+    G.message=sideName(opp)+"の"+m.name+"！召喚できるカードがなかった";
+    return;
+  }
+  const picked=shuffle(cand.slice()).slice(0,count);
+  for(const it of picked){
+    const arr=it.from==="hand"?s.hand:s.deck;
+    const i=arr.findIndex(c=>c.id===it.card.id);
+    if(i>=0)arr.splice(i,1);
+  }
+  G.message=sideName(opp)+"の"+m.name+"！運命の糸が"+count+"体を呼び寄せる";
+  SFX.skill();render();
+  await sleep(420);
+  for(const it of picked){
+    const slot=firstEmpty(opp);
+    if(slot<0)break;
+    await summonPresentation(it.card,opp,true);
+    placeMonster(it.card,opp,slot,0,false,true);
+    G.message=sideName(opp)+"の"+m.name+"！「"+it.card.name+"」を召喚(登場時効果なし)";
+    render();
+    await sleep(150);
+  }
+  G.message=sideName(opp)+"の"+m.name+"！"+count+"体を召喚した";
+  render();
 }
 // 登場時ダメージ(対象モンスター)。聖盾は防ぐ
 function dealPingDamage(opp,index,amount,srcName){
@@ -3553,7 +3597,7 @@ function cpuBounceIndex(opp,excludeId,level){
       "undeadLord","forgeLord","forgeGod","sanctuary","pingMonster","pingAny",
       "destroyMonster","searchBig","familyTokens","fillTokens",
       "generalAssault","handBuffAll","manaSpring","spiritBlessing",
-      "timeShrineMaiden","starSage"].includes(x.ability))sc+=4;
+      "timeShrineMaiden","starSage","fateGoddess"].includes(x.ability))sc+=4;
     sc-=x.cost*0.5;
     if(lv>=6){
       // 一番賢いAI: 状況で価値が変わる登場時効果は、今の盤面で得なときだけ戻す
@@ -4347,7 +4391,7 @@ async function playHandNow(id){
   G.animating=true;render();
   await summonPresentation(card,false);
   const msgBeforeSummon=G.message;
-  placeMonster(card,false,slot,playedBefore,fromEdge);
+  await placeMonster(card,false,slot,playedBefore,fromEdge);
   G.animating=false;
   // 登場時効果のメッセージ(PPブースト等)は召喚酔い表示で上書きしない
   if(G.phase!=="finished"&&!G.pending&&G.message===msgBeforeSummon)
@@ -4789,6 +4833,13 @@ function aiSummonScore(c,opp){
   else if(c.ability==="generalAssault")sc-=8;
   else if(["manaSpring","spiritBlessing","timeShrineMaiden","starSage"].includes(c.ability))
     sc+=side(opp).maxPP<MAX_PP_CAP?26:-18; // 早く出すほど得。上限到達後は後回し
+  else if(c.ability==="fateGoddess"){
+    // 場の空きと手札/デッキの残りが多いほど優先。空きが無いと切り札が腐る
+    const s2=side(opp),space2=s2.field.filter(x=>!x).length;
+    const rest=s2.hand.filter(x=>x.id!==c.id&&!x.isSpell).length+
+      s2.deck.filter(x=>!x.isSpell).length;
+    sc+=Math.min(Math.max(0,space2-1),rest)*16-(space2<=1||rest===0?30:0);
+  }
   return sc;
 }
 /* ---- 一番賢いAIの盤面評価 ---- */
@@ -4916,6 +4967,18 @@ function aiCardValue(c,opp,phase){
     case "dragonQueen": // 突進3回攻撃。相手モンスターがいないと打点にならない
       v+=foeField.length?Math.min(3,foeField.length)*2.4:-3.5;break;
     case "worldTreeGuardian":v+=1.6+tokens(3)*0.9;break; // 守護+死亡時1/1×3
+    case "fateGoddess":{
+      // 場の空き×手札/デッキの平均スタッツで期待値を出す。
+      // 召喚分は手札/デッキの消費と登場時効果なしを割り引く。
+      const pool=[...s.hand.filter(x=>x.id!==c.id&&!x.isSpell),
+        ...s.deck.filter(x=>!x.isSpell)];
+      const n=Math.min(Math.max(0,space-1),pool.length);
+      if(n<=0)v-=5.5; // 空きなし/候補なしでは温存
+      else{
+        const avg=pool.reduce((sum,x)=>sum+x.attack*1.05+x.hp*0.8,0)/pool.length;
+        v+=n*Math.max(1.4,avg*0.62);
+      }
+      break;}
     case "manaSpring":case "spiritBlessing":case "timeShrineMaiden":case "starSage":{
       // 最大PP+1は序盤ほど価値が高い(以後の全ターンで使える)。上限到達後は0。
       // 増えた分はそのターン使えるので、残りPP+1のテンポ分も含める。
@@ -4938,7 +5001,7 @@ function aiPlayOrder(c){
     sergeant:0,fairyTamer:1,sweepKnight:2,aoe2:2,aoe3:2,
     pingMonster:2,pingAny:2,pingAny1:2,destroyMonster:2,token1:3,wolfToken:3,token2:3,token2Plain:3,
     familyTokens:3,fillTokens:3,corpse:4,totem:5,searchBig:5,
-    handBuffAll:6,generalAssault:6,queenOrder:7,doubleStorm:7,dragonQueen:7,
+    handBuffAll:6,generalAssault:6,queenOrder:7,doubleStorm:7,dragonQueen:7,fateGoddess:7.5,
     undeadLord:8,banner:9,march:10,bounce:11};
   return order[c.ability]!==undefined?order[c.ability]:6;
 }
@@ -4969,8 +5032,14 @@ function aiSummonPlan(opp,budget,phase){
     if(phase==="pre"&&c.ability==="corpse"&&s.deathsThisTurn===0)return;
     if(phase==="pre"&&c.ability==="bounce")return;
     const cost=effCost(c,opp);
-    if(cost<=budget)
-      cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase),bodies:1});
+    if(cost<=budget){
+      // 運命の女神は場を埋める分まで体数を数える(組み合わせ探索の過大評価防止)
+      const bodies=c.ability==="fateGoddess"
+        ?Math.min(space,1+s.hand.filter(x=>x.id!==c.id&&!x.isSpell).length+
+            s.deck.filter(x=>!x.isSpell).length)
+        :1;
+      cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase),bodies});
+    }
   });
   let best=[],bestScore=0;
   const used=new Set();
@@ -5015,7 +5084,7 @@ async function aiPlayCard(opp,card){
   G.message=sideName(opp)+"が"+card.name+"を召喚！";
   SFX.summon();render();
   await summonPresentation(card,opp);
-  placeMonster(card,opp,slot,playedBefore,fromEdge);
+  await placeMonster(card,opp,slot,playedBefore,fromEdge);
   render();await sleep(850);
   return true;
 }
@@ -5725,7 +5794,7 @@ const DECK_CODE_CARDS=(()=>{
   const add=n=>{if(!seen.has(n)){seen.add(n);names.push(n);}};
   const LATE_CARDS=["甲賀の忍び","大剣の乙女","城壁の巨女","戦場の暴君",
     "竜血の女王","世界樹の守り手",
-    "魔力の泉","精霊の加護","時詠みの巫女","星詠みの賢者"]; // 2026-12-21新規(追加順)
+    "魔力の泉","精霊の加護","時詠みの巫女","星詠みの賢者","運命の女神"]; // 2026-12-21新規(追加順)
   for(const r of POOL)if(!LATE_CARDS.includes(r[0]))add(r[0]);
   for(const r of STARTER)add(r[0]);
   for(const n of Object.keys(ENEMY_SWAP_TEMPLATES))add(n);
