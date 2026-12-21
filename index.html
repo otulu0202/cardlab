@@ -1937,6 +1937,103 @@ body:has(#pendingBar) #queueBar{top:122px}
   padding:2px 12px;font-size:16px;font-weight:bold;letter-spacing:1px}
 @media (max-width:640px){.hint{margin-top:2px}}
 </style>
+<style id="batch3-20261222">
+/* 第3弾(2026-12-22、きむら許可済み): 9人の相手キャラ/デッキ一覧+コード/
+   ショップ変化の回転演出。ドット・段差・steps()のみ、長文なし、
+   ポップアップや演出でレイアウトは動かさない。 */
+/* 1. 相手の顔(既存カード絵の顔アップ流用)と名前・肩書き */
+.oppFace{flex:none;width:34px;height:34px;overflow:hidden;
+  border:2px solid #d8a92e;background:#2a1c3e;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5)}
+.oppFace .pxArt{width:100%;height:100%;display:block;object-fit:cover;
+  object-position:50% 12%;image-rendering:pixelated}
+.oppFace.big{width:46px;height:46px;border-width:3px}
+.oppNameWrap{display:flex;flex-direction:column;line-height:1.08;
+  text-align:left;min-width:0}
+.oppTitle{font-size:10px;letter-spacing:.1em;opacity:.88;white-space:nowrap}
+.oppName{font-size:16px;white-space:nowrap}
+#enemyLeader{padding:3px 16px 3px 7px;gap:8px}
+.oppBanner{display:flex;align-items:center;justify-content:center;gap:9px;
+  margin:8px auto 2px;max-width:560px;padding:6px 12px;
+  background:rgba(90,20,20,.5);border:2px solid #a83a32;
+  box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+.oppBanner .oppBannerName{display:flex;flex-direction:column;line-height:1.1;
+  text-align:left;min-width:0}
+.oppBanner .oppBannerName small{font-size:10.5px;letter-spacing:.1em;opacity:.9;white-space:nowrap}
+.oppBanner .oppBannerName b{font-size:19px;white-space:nowrap}
+.oppBanner .chip{padding:3px 10px;font-size:13px}
+.oppBannerChips{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.oppBanner .oppPrefix{font-size:12px;font-weight:bold;color:#ffd76a;white-space:nowrap}
+/* 2. デッキ一覧のコード行(短縮コード表示+コピー、名前入りはコピーのみ) */
+.deckCodeRow{display:flex;align-items:center;gap:7px;margin:6px 0 2px}
+.deckCodeRow .deckCode{flex:1 1 auto;min-width:0;font-size:12px;padding:5px 8px}
+.deckCodeRow button{flex:none;padding:7px 12px;font-size:13px}
+.challengeDeckRow .deckCodeRow{width:100%}
+/* 4. 変化演出: 変化前カードが回転して変化後カードに置き換わる。
+   終わったらカードをタップで効果ポップアップ、OKで戻る。
+   ボタン置き場は最初から確保し、出現でレイアウトを動かさない。 */
+#transformFx{position:fixed;inset:0;z-index:84;display:flex;
+  align-items:center;justify-content:center;padding:16px;
+  background:rgba(2,4,14,.78)}
+.tfPanel{display:flex;flex-direction:column;align-items:center;gap:10px;
+  max-width:min(94vw,460px)}
+.tfLabel{font-size:24px;font-weight:bold;letter-spacing:3px;color:#ffd76a;
+  text-shadow:3px 3px 0 #5a3400,-2px -2px 0 #5a3400,2px -2px 0 #5a3400,-2px 2px 0 #5a3400}
+.tfNames{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.tfNames .chip{padding:3px 11px;font-size:14px}
+.tfNames .tfNewName{border-color:#ffd76a;color:#ffd76a;background:rgba(58,42,8,.85)}
+.tfStage{position:relative;width:172px;height:232px;perspective:640px}
+.tfSpin{position:absolute;inset:0;transform-style:preserve-3d;
+  animation:tfSpin 1.25s steps(26,end) forwards}
+.tfFace{position:absolute;inset:0;backface-visibility:hidden;
+  -webkit-backface-visibility:hidden}
+.tfFace.tfNew{transform:rotateY(180deg)}
+.tfFace>.card{width:100%;height:100%;min-height:0;margin:0}
+.tfStage .flipBurst{top:50%}
+#transformFx:not(.tfDone) .tfFace>.card{pointer-events:none}
+#transformFx.tfDone .tfOld{visibility:hidden;pointer-events:none}
+.tfStage,.tfSpin{pointer-events:none}
+#transformFx.tfDone .tfFace.tfNew>.card{pointer-events:auto}
+.tfFoot{height:86px;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;gap:8px}
+.tfHint{font-size:13px;color:#cfd8ff;opacity:0}
+.tfFoot button{font-size:17px;padding:11px 40px;opacity:0;pointer-events:none}
+#transformFx.tfDone .tfHint{opacity:1}
+#transformFx.tfDone .tfFoot button{opacity:1;pointer-events:auto}
+/* 回転終了(540deg)のままだと裏面判定で消える環境があるため、
+   完了時に正面(180deg)へ戻して着地ポップさせる */
+#transformFx.tfDone .tfSpin{animation:tfLand .2s steps(4,end) forwards}
+@keyframes tfLand{
+  0%{transform:scale(1.16) rotateY(180deg)}
+  100%{transform:scale(1) rotateY(180deg)}}
+@keyframes tfSpin{
+  0%{transform:scale(.55) translateY(56px) rotateY(0deg);opacity:0}
+  16%{transform:scale(1.09) translateY(0) rotateY(0deg);opacity:1}
+  26%{transform:scale(1) translateY(0) rotateY(0deg);opacity:1}
+  78%{transform:scale(1.13) translateY(-6px) rotateY(540deg);opacity:1}
+  88%{transform:scale(1.2) translateY(-4px) rotateY(540deg);opacity:1}
+  100%{transform:scale(1) translateY(0) rotateY(540deg);opacity:1}}
+@media (max-width:640px){
+  .oppFace{width:30px;height:30px}
+  .oppFace.big{width:42px;height:42px}
+  .oppName{font-size:15px}
+  #enemyLeader{padding:2px 12px 2px 6px;gap:6px}
+  .oppBanner{gap:7px;padding:5px 9px}
+  .oppBanner .oppBannerName b{font-size:17px}
+  .oppBanner .chip{padding:2px 8px;font-size:12px}
+  .tfStage{width:156px;height:212px}
+  /* 戦闘トップバーは390pxで押し出されないよう、題名とデッキ枚数を省く
+     (相手名・スキル・ゴールド・ボタンが優先) */
+  #topbar .title{display:none}
+  #topbar .topDeckInfo{display:none}
+  #topbar{gap:4px;padding:6px}
+  #topbar button{padding:4px 7px;font-size:11.5px}
+  #topbar #battleInfo{font-size:12.5px}
+  /* ゴールド/アイテムは戦闘中使わないのでスマホでは省く
+     (ショップ・報酬では従来通り出る) */
+  #topbar .goldBox,#topbar .itemBox{display:none}
+}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -2340,7 +2437,40 @@ function playerSkillIsScout(){return G.mode==="run";}
 // 進行: 9戦=3戦x3セット。各セットは雑魚 -> エリート -> ボス。
 // セットが進むと雑魚/エリートのAI段階と置換枚数が上がる。
 const TIERS=[1,3,5, 2,4,5, 2,4,5]; // AIの賢さ段階(5=ボス級)
-const BATTLE_NAMES=["雑魚","エリート","ボス","雑魚・強","エリート・強","ボス","雑魚・強＋","エリート・強＋","ラスボス"];
+/* 9戦の相手はキャラクター9人(2026-12-22)。各セット
+   スカウト戦(HP10・全カードランダム)→エリート(HP20・自分のデッキの
+   写し+置換)→ボス(固定デッキ)の順。顔は既存カード絵の流用で、
+   リーダー表示・マリガン・結果・ショップに名前と肩書きを出す。
+   hp/deckは表示用で、実際のHP・デッキ生成は従来通り
+   (BOSS_HP/isZakoBattle/buildOpponentTemplates)。 */
+const OPPONENTS=[
+  {name:"リリィ",title:"見習いスカウト",art:"見習いクノイチ",hp:10,deck:"全カード・ランダム"},
+  {name:"セリカ",title:"街道の旗手",art:"旗手",hp:20,deck:"写し+2枚置換"},
+  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:18,deck:"固定10枚"},
+  {name:"ノア",title:"宝探しスカウト",art:"宝探しの案内人",hp:10,deck:"全カード・ランダム"},
+  {name:"アイシャ",title:"氷結の騎士",art:"氷の騎士",hp:20,deck:"写し+3枚置換"},
+  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:22,deck:"固定15枚"},
+  {name:"カグラ",title:"影のスカウト",art:"甲賀の忍び",hp:10,deck:"全カード・ランダム"},
+  {name:"セレスティア",title:"星詠みの将軍",art:"星詠みの賢者",hp:20,deck:"写し+4枚置換"},
+  {name:"アストレア",title:"運命の女王",art:"運命の女神",hp:26,deck:"固定20枚"}
+];
+function currentOpponent(){
+  if(G.mode!=="run")return null;
+  return OPPONENTS[Math.min(8,Math.max(0,G.battle-1))];
+}
+function opponentFaceHtml(opp,big){
+  return '<span class="oppFace'+(big?" big":"")+'">'+cardArt(opp.art)+"</span>";
+}
+function opponentBannerHtml(prefix){
+  const o=currentOpponent();if(!o)return "";
+  return '<div class="oppBanner">'
+    +(prefix?'<span class="oppPrefix">'+esc(prefix)+"</span>":"")
+    +opponentFaceHtml(o,true)
+    +'<span class="oppBannerName"><small>第'+G.battle+"戦・"+esc(o.title)
+    +"</small><b>"+esc(o.name)+"</b></span>"
+    +'<span class="oppBannerChips"><span class="chip">'+px("heart")+o.hp+"</span>"
+    +'<span class="chip">'+px("deck")+" "+esc(o.deck)+"</span></span></div>";
+}
 // 敵デッキ(自分のデッキの写し+敵初期入れ替え)から展開号令カードに置換する枚数
 const BATTLE_REPLACE={1:0,2:2,4:1,5:3,7:2,8:4};
 // ボスのリーダー体力: 固定デッキ10/15/20枚。10枚は循環の安定感が強いので18、ラスボスは26(2026-12-20シミュレーション調整)
@@ -3146,7 +3276,7 @@ function enemyName(){
   if(G.mode==="manual"&&G.ch)return G.ch.oppName;
   if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus")return G.ch.oppName;
   if(G.mode==="challenge")return "チャレンジ相手";
-  return BATTLE_NAMES[Math.min(8,Math.max(0,G.battle-1))];
+  const o=currentOpponent();return o?o.name:"相手";
 }
 function setNum(){return Math.floor((Math.min(9,Math.max(1,G.battle))-1)/3)+1;}
 function sideName(opp){
@@ -3978,12 +4108,12 @@ function buildOpponentTemplates(){
   if(isZakoBattle()){ // 雑魚(第1・4・7戦): 全カードからカーブ生成、HP10はstartBattle側
     const n=Math.max(5,G.myDeck.filter(t=>!retryCardByName(t.name)).length);
     const deck=generateZakoDeck(n);
-    G.oppDeckLabel="全カードランダム"+deck.length+"枚";
+    G.oppDeckLabel="全カード・ランダム"+deck.length+"枚";
     return deck;
   }
   if(tier()===5){ // ボス(第3・6・9戦): 固定デッキ10/15/20枚
     const deck=bossDeckTemplates(G.battle);
-    G.oppDeckLabel="ボス固定"+deck.length+"枚デッキ";
+    G.oppDeckLabel="固定"+deck.length+"枚デッキ";
     return deck;
   }
   // 雑魚/エリート: 自分のデッキの写し(影の狼/石像女神/聖騎士は敵初期入れ替え)に
@@ -3994,7 +4124,7 @@ function buildOpponentTemplates(){
   // 敵置換はロックを無視して全カードから出る
   const rows=POOL.filter(r=>archetypeOfName(r[0])===0);
   for(const i of idx)deck[i]=tmplFromRow(rows[Math.floor(Math.random()*rows.length)]);
-  G.oppDeckLabel="自分のデッキ+展開号令"+n+"枚置換";
+  G.oppDeckLabel="写し+展開号令"+n+"枚置換";
   return deck;
 }
 // 初期手札(山札の先頭4枚)に1コストと2コストを各1枚以上保証する
@@ -4028,8 +4158,10 @@ function startBattle(){
   if(isZakoBattle()){G.e.leaderHP=10;G.e.leaderMaxHP=10;} // 雑魚はHP10の代わりに全カードデッキ(2026-12-21)
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
   G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
-  G.message="第"+setNum()+"セット・第"+G.battle+"戦："+enemyName()+"(自分のスキル：スカウト)。"
-    +"デッキ"+G.myDeck.length+"枚・捨て札シャッフル循環。マリガン：引き直したいカードを選んでね";
+  const opp0=currentOpponent();
+  G.message="第"+G.battle+"戦："+enemyName()
+    +(opp0?"「"+opp0.title+"」"+"♥"+opp0.hp+"・"+opp0.deck:"")
+    +"。マリガン：引き直したいカードを選んでね";
   saveGame();
   SFX.turn();render();
 }
@@ -4164,6 +4296,11 @@ function loadSave(){
     if(sv.atFreeShop&&sv.shop&&Array.isArray(sv.shop.cards)){
       sv.shop.free=true;
       if(sv.battle>1)sv.shop.retryFree=true;
+      // 無料の1つを使い終わった状態(変化演出中に閉じた等)では
+      // ショップに戻さず、再開時はそのまま戦闘へ進む
+      const consumed=sv.shop.transformUsed||sv.shop.deleteUsed
+        ||sv.shop.itemSold||sv.shop.cards.some(c=>c&&c.sold);
+      if(consumed){sv.atFreeShop=false;sv.shop=null;}
     }
     else if(!sv.atFreeShop)sv.shop=(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))?sv.shop:null;
     if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards)))sv.atShop=false;
@@ -4646,6 +4783,24 @@ function loadChallengeData(){
       if(!rec.finished){rec.finished=true;settled=true;}
     }
     if(settled)saveChallengeData();
+    // 対戦記録のキーを新コード(CL2短縮)に寄せる。旧CL1キーと
+    // 名前入りキーは同じデッキ同士で合算し、記録が分かれないようにする
+    for(const mapName of ["vsRecords","vsManualRecords"]){
+      const merged={};
+      for(const [k,v] of Object.entries(G.challengeData[mapName]||{})){
+        const parts=k.split("|");
+        const canon=parts.map(code=>{
+          const r=decodeDeckCode(code);
+          return r&&!r.error?r.code:code;
+        }).join("|");
+        if(merged[canon]){
+          merged[canon].wins+=v.wins;
+          merged[canon].losses+=v.losses;
+          merged[canon].updated=Math.max(merged[canon].updated,v.updated);
+        }else merged[canon]=v;
+      }
+      G.challengeData[mapName]=merged;
+    }
     syncUnlockTickets(); // 既存の初回記録で到達済みの節目分も反映
     if(G.challengeData.lastClearDeck&&
        (G.challengeData.lastClearDeck.length<5||G.challengeData.lastClearDeck.length>60))
@@ -5060,6 +5215,7 @@ function skipScout(){
 function scoutPickHtml(){
   let h='<div class="overlay"><div class="panel"><h1>'+px("star","pxMid")
     +" スカウト成功 "+(G.scouted||[]).length+"枚</h1>"
+    +opponentBannerHtml("撃破")
     +'<div class="statChips"><span class="chip">'+px("deck")+" "+G.myDeck.length
     +'枚</span><span class="chip">1枚選んでデッキへ</span></div>'
     +'<div class="scoutPickCards">';
@@ -5798,6 +5954,60 @@ function setShopMode(mode){
   sh.mode=(sh.mode===mode?null:mode);
   SFX.button();render();
 }
+/* 変化演出(2026-12-22): 召喚提示のように変化前カードを中央に大きく出し、
+   回転して変化後カードに派手に置き換わる(ドットの四角い破片つき)。
+   終わったら変化後カードをタップで効果ポップアップが開く。
+   OKを押すまでショップに戻らない(無料ショップはOKで戦闘へ)。 */
+let transformFxAfter=null;
+function showTransformFx(oldT,newT,after){
+  closeTransformFx(true);
+  transformFxAfter=after||null;
+  const oldM=makeCard(cloneTmpl(oldT));oldM.id=-950;
+  const newM=makeCard(cloneTmpl(newT));newM.id=-951;
+  const el=document.createElement("div");
+  el.id="transformFx";
+  el.setAttribute("role","dialog");
+  el.setAttribute("aria-label","変化："+oldT.name+"から"+newT.name);
+  el.innerHTML='<div class="tfPanel">'
+    +'<div class="tfLabel">'+px("shuffle")+" 変化！</div>"
+    +'<div class="tfNames"><span class="chip">'+esc(oldT.name)+"</span>"
+    +"<span>"+px("play")+"</span>"
+    +'<span class="chip tfNewName">'+esc(newT.name)+"</span></div>"
+    +'<div class="tfStage"><div class="tfSpin">'
+    +'<div class="tfFace tfOld">'+cardHtml(oldM,{preview:true})+"</div>"
+    +'<div class="tfFace tfNew">'+cardHtml(newM,{preview:true})+"</div>"
+    +"</div>"
+    +burstHtml(22,["#ffd76a","#fff3b0","#e84a5f","#7fd4ff","#ffffff"],780,20261222,1.25)
+    +"</div>"
+    +'<div class="tfFoot"><div class="tfHint">カードをタップで効果</div>'
+    +'<button onclick="closeTransformFx()">'+px("check")+" OK</button></div>"
+    +"</div>";
+  document.body.appendChild(el);
+  // 3D回転したカードはタップ判定が親に吸われるため、演出面全体の
+  // タップ(OKボタン以外)で変化後カードの効果ポップアップを開く
+  const newToken=registerCardDetail(newM,{});
+  el.querySelectorAll(".tfFace .card")
+    .forEach(c=>c.removeAttribute("onclick"));
+  el.addEventListener("click",ev=>{
+    if(!el.classList.contains("tfDone"))return;
+    if(ev.target.closest&&ev.target.closest("button"))return;
+    ev.stopPropagation(); // 外側タップで閉じる判定に拾われないように
+    showCardDetail(newToken);
+  });
+  SFX.skill();
+  setTimeout(()=>{SFX.reward();},780);
+  setTimeout(()=>{if(el.isConnected)el.classList.add("tfDone");},1280);
+}
+function closeTransformFx(silent){
+  const el=document.getElementById("transformFx");
+  if(el)el.remove();
+  const after=transformFxAfter;
+  transformFxAfter=null;
+  if(silent||!after)return;
+  closeCardDetail();
+  SFX.button();
+  after();
+}
 function shopDeckCardClick(i){
   const sh=G.shop;if(!sh||!sh.mode)return;
   if(sh.mode==="transform"){
@@ -5811,9 +6021,9 @@ function shopDeckCardClick(i){
     sh.transformUsed=true;sh.mode=null;
     G.myDeck[i]=nt;
     sh.msg="変化："+old.name+" → "+nt.name;
-    SFX.skill();
-    if(sh.free){finishFreeShop();return;}
     saveGame();render();
+    // 演出の間はOKまで進まない。無料ショップはOKで戦闘へ
+    showTransformFx(old,nt,sh.free?()=>finishFreeShop():null);
   }else if(sh.mode==="delete"){
     if(sh.deleteUsed){shopFail("カード削除はこのショップで1回までだよ");return;}
     if(G.myDeck.length<=MIN_DECK_SIZE){
@@ -6174,9 +6384,15 @@ function challengeRetry(){
    先行・後攻は1戦ごとに交互、体力は両者20固定。
    累計記録は相手デッキ(コード)ごとにlocalStorageへずっと保存する。
 
-   コード形式: "CL1-" + Base32(大文字英数字、5文字ごとにハイフン)
-   中身のバイト列: [版=1][名前のバイト長][名前UTF-8][枚数]
-                    [カード番号×枚数][チェックサム2バイト(FNV-1a 16bit)]
+   コード形式(2026-12-22に短縮): "CL2-" + Base64url(8文字ごとにハイフン)。
+   ビット列: [名前あり1bit]([名前バイト長6bit][名前UTF-8])
+             [種類数-1:6bit][種類ごとに カード番号7bit
+              (127は拡張: +7bitで127+値) + 枚数2bit
+              (1〜3枚、3は拡張+6bitで4枚〜)]
+             [チェックサム10bit(FNV-1aの下位10bit)]
+   名前なし版(encodeDeckCodeShort)が最短で、一覧表示はそちら。
+   名前入り版(encodeDeckCode)も発行でき、相手画面に名前が出る。
+   旧形式 "CL1-"(Base32、名前+番号列挙)もそのまま読み込める。
    カード番号は下のカタログの添字。カタログは順番を変えず、
    新カードは末尾に追加すること(旧コードが壊れるため)。 */
 const DECK_CODE_CARDS=(()=>{
@@ -6225,11 +6441,12 @@ function fnv1a16(bytes){
   for(const b of bytes){h^=b;h=Math.imul(h,0x0193)&0xffff;}
   return h;
 }
-function encodeDeckCode(name,deck){
+function encodeDeckCodeV1(name,deck){
+  // 旧形式(CL1)。新規発行はしないが、短縮率の比較と互換確認用に残す
   const indices=[];
   for(const t of deck){
     const i=DECK_CODE_CARDS.indexOf(canonicalCardName(t.name));
-    if(i<0||i>255)return null; // コード化できないカードが混ざっている
+    if(i<0||i>255)return null;
     indices.push(i);
   }
   indices.sort((a,b)=>a-b);
@@ -6241,15 +6458,160 @@ function encodeDeckCode(name,deck){
   const b32=base32Encode(bytes);
   return "CL1-"+(b32.match(/.{1,5}/g)||[]).join("-");
 }
-function decodeDeckCode(input){
+// 区切りハイフンと衝突しないよう、64文字目は"-"でなく"+"を使う
+const B64_ALPHABET="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+_";
+function base64UrlEncode(bytes){
+  let out="",bits=0,val=0;
+  for(const b of bytes){
+    val=(val<<8)|b;bits+=8;
+    while(bits>=6){out+=B64_ALPHABET[(val>>>(bits-6))&63];bits-=6;}
+  }
+  if(bits>0)out+=B64_ALPHABET[(val<<(6-bits))&63];
+  return out;
+}
+function base64UrlDecode(str){
+  if(str.length%4===1)return null;
+  const bytes=[];let bits=0,val=0;
+  for(const ch of str){
+    const i=B64_ALPHABET.indexOf(ch);
+    if(i<0)return null;
+    val=(val<<6)|i;bits+=6;
+    if(bits>=8){bytes.push((val>>>(bits-8))&255);bits-=8;}
+  }
+  return bytes;
+}
+function encodeDeckCode2(name,deck){
+  // name=nullで名前なし(最短)。種類ごとに番号+枚数を詰める
+  const counts=new Map();
+  for(const t of deck){
+    const i=DECK_CODE_CARDS.indexOf(canonicalCardName(t.name));
+    if(i<0)return null; // コード化できないカードが混ざっている
+    counts.set(i,(counts.get(i)||0)+1);
+  }
+  const total=deck.length;
+  if(total<5||total>60||counts.size<1||counts.size>64)return null;
+  const bits=[];
+  const put=(v,n)=>{for(let k=n-1;k>=0;k--)bits.push((v>>>k)&1);};
+  if(name===null||name===undefined){
+    put(0,1);
+  }else{
+    // 名前は63バイトまで(文字の途中で切らない)
+    let nm=String(name||"デッキ").slice(0,24);
+    let nameBytes=Array.from(new TextEncoder().encode(nm));
+    while(nameBytes.length>63&&nm.length){
+      nm=nm.slice(0,-1);
+      nameBytes=Array.from(new TextEncoder().encode(nm));
+    }
+    put(1,1);put(nameBytes.length,6);
+    for(const b of nameBytes)put(b,8);
+  }
+  const entries=[...counts.entries()].sort((a,b)=>a[0]-b[0]);
+  put(entries.length-1,6);
+  for(const [i,c] of entries){
+    if(i<127)put(i,7);
+    else{put(127,7);put(i-127,7);} // カタログが127種を超えたとき用
+    if(c<=3)put(c-1,2);
+    else{put(3,2);put(c-4,6);}
+  }
+  // チェックサム10bit: ペイロードをバイトに詰めたものへのFNV-1a
+  const payload=[];
+  for(let k=0;k<bits.length;k+=8){
+    let b=0;
+    for(let j=0;j<8;j++)b=(b<<1)|(bits[k+j]||0);
+    payload.push(b);
+  }
+  put(fnv1a16(payload)&1023,10);
+  const bytes=[];
+  for(let k=0;k<bits.length;k+=8){
+    let b=0;
+    for(let j=0;j<8;j++)b=(b<<1)|(bits[k+j]||0);
+    bytes.push(b);
+  }
+  const b64=base64UrlEncode(bytes);
+  return "CL2-"+(b64.match(/.{1,8}/g)||[]).join("-");
+}
+function encodeDeckCode(name,deck){return encodeDeckCode2(name,deck);}
+function encodeDeckCodeShort(deck){return encodeDeckCode2(null,deck);}
+function decodeDeckCodeV2(body){
   const fail=msg=>({error:msg});
-  if(typeof input!=="string")return fail("コードを入力してね");
-  let str=input.trim().toUpperCase().replace(/[\s　]+/g,"");
-  if(!str)return fail("コードを入力してね");
-  if(str.startsWith("CL1-")||str.startsWith("CL1."))str=str.slice(4);
-  else if(str.startsWith("CL1"))str=str.slice(3);
-  else return fail("デッキコードの形式じゃないみたい(CL1-で始まるコードを貼ってね)");
-  str=str.replace(/-/g,"");
+  const bytes=base64UrlDecode(body);
+  if(!bytes||bytes.length<4)
+    return fail("コードが短すぎる。全部コピーできてるか確認してね");
+  let pos=0;
+  const totalBits=bytes.length*8;
+  const get=n=>{
+    if(pos+n>totalBits)return null;
+    let v=0;
+    for(let k=0;k<n;k++){
+      v=(v<<1)|((bytes[pos>>3]>>>(7-(pos&7)))&1);pos++;
+    }
+    return v;
+  };
+  const hasName=get(1);
+  let name="相手のデッキ";
+  if(hasName){
+    const nameLen=get(6);
+    if(nameLen===null)return fail("コードが壊れてるみたい");
+    const nameBytes=[];
+    for(let k=0;k<nameLen;k++){
+      const b=get(8);
+      if(b===null)return fail("コードが壊れてるみたい");
+      nameBytes.push(b);
+    }
+    try{name=new TextDecoder("utf-8",{fatal:true})
+      .decode(new Uint8Array(nameBytes));}
+    catch(e){return fail("デッキ名が読み取れなかった");}
+    name=(name||"相手のデッキ").slice(0,24);
+  }
+  const kindsRaw=get(6);
+  if(kindsRaw===null)return fail("コードが壊れてるみたい");
+  const kinds=kindsRaw+1;
+  const deck=[];
+  let prevIndex=-1;
+  for(let k=0;k<kinds;k++){
+    let i=get(7);
+    if(i===null)return fail("コードが壊れてるみたい");
+    if(i===127){
+      const ext=get(7);
+      if(ext===null)return fail("コードが壊れてるみたい");
+      i=127+ext;
+    }
+    if(i<=prevIndex)return fail("コードが壊れてるみたい");
+    prevIndex=i;
+    const cRaw=get(2);
+    if(cRaw===null)return fail("コードが壊れてるみたい");
+    let c=cRaw+1;
+    if(cRaw===3){
+      const ext=get(6);
+      if(ext===null)return fail("コードが壊れてるみたい");
+      c=4+ext;
+    }
+    const cardName=DECK_CODE_CARDS[i];
+    const tmpl=cardName?deckCodeTmplByName(cardName):null;
+    if(!tmpl)return fail("知らないカードが入ってる。新しい版のコードかも");
+    for(let j=0;j<c;j++)deck.push(cloneTmpl(tmpl));
+    if(deck.length>60)return fail("カード枚数がおかしい。コードを確認してね");
+  }
+  if(deck.length<5||deck.length>60)
+    return fail("カード枚数がおかしい。コードを確認してね");
+  // チェックサム検証(ペイロード部分だけをバイト化し直す)
+  const payload=[];
+  for(let k=0;k<pos;k+=8){
+    let b=0;
+    for(let j=0;j<8;j++){
+      const bit=(k+j<pos)?((bytes[(k+j)>>3]>>>(7-((k+j)&7)))&1):0;
+      b=(b<<1)|bit;
+    }
+    payload.push(b);
+  }
+  const sum=get(10);
+  if(sum===null||(fnv1a16(payload)&1023)!==sum)
+    return fail("コードが壊れてるみたい(チェックサム不一致)。もう一度コピーし直してね");
+  return {name:name,deck:deck,code:encodeDeckCodeShort(deck),
+    namedCode:hasName?encodeDeckCode(name,deck):null};
+}
+function decodeDeckCodeV1(str){
+  const fail=msg=>({error:msg});
   if(!str||/[^A-Z2-7]/.test(str))
     return fail("コードに使えない文字が入ってる。コピーが途中で切れてないか確認してね");
   const bytes=base32Decode(str);
@@ -6276,10 +6638,29 @@ function decodeDeckCode(input){
     if(!tmpl)return fail("知らないカードが入ってる。新しい版のコードかも");
     deck.push(tmpl);
   }
-  return {name:name,deck:deck,code:encodeDeckCode(name,deck)};
+  return {name:name,deck:deck,code:encodeDeckCodeShort(deck),
+    namedCode:encodeDeckCode(name,deck)};
 }
-function copyDeckCode(code){
-  const done=()=>{G.challengeMsg="コピー済み";render();};
+function decodeDeckCode(input){
+  const fail=msg=>({error:msg});
+  if(typeof input!=="string")return fail("コードを入力してね");
+  const raw=input.trim().replace(/[\s　]+/g,"");
+  if(!raw)return fail("コードを入力してね");
+  const m2=raw.match(/^CL2[-.]?/i);
+  if(m2)return decodeDeckCodeV2(raw.slice(m2[0].length).replace(/-/g,""));
+  const up=raw.toUpperCase();
+  if(up.startsWith("CL1-")||up.startsWith("CL1."))
+    return decodeDeckCodeV1(up.slice(4).replace(/-/g,""));
+  if(up.startsWith("CL1"))return decodeDeckCodeV1(up.slice(3).replace(/-/g,""));
+  return fail("デッキコードの形式じゃないみたい(CL2-で始まるコードを貼ってね。旧CL1-も可)");
+}
+function copyDeckCode(code,btn){
+  const done=()=>{
+    G.challengeMsg="コピー済み";
+    if(btn){const old=btn.innerHTML;btn.innerHTML=px("check")+" コピー済み";
+      setTimeout(()=>{btn.innerHTML=old;},1600);}
+    render();
+  };
   const fallback=()=>{
     try{
       const ta=document.createElement("textarea");
@@ -6288,6 +6669,7 @@ function copyDeckCode(code){
       document.execCommand("copy");ta.remove();done();
     }catch(e){
       G.challengeMsg="長押しでコピー";
+      if(btn)btn.textContent="長押しでコピー";
       render();
     }
   };
@@ -6295,6 +6677,18 @@ function copyDeckCode(code){
     navigator.clipboard.writeText(code).then(done).catch(fallback);
   }else fallback();
   SFX.button();
+}
+function deckCodeRowHtml(name,deck){
+  // 短縮コード(名前なし)を表示+コピー。名前入りはコピーボタンのみ
+  const short=encodeDeckCodeShort(deck);
+  if(!short)return "";
+  const named=name?encodeDeckCode(name,deck):null;
+  return '<div class="deckCodeRow"><span class="deckCode">'+esc(short)+"</span>"
+    +'<button class="sub" onclick="copyDeckCode(\''+short+'\',this)">'
+    +px("copy")+" コピー</button>"
+    +(named?'<button class="sub" onclick="copyDeckCode(\''+named
+      +'\',this)">名前入り</button>':"")
+    +"</div>";
 }
 function loadVsOpponent(){
   const input=document.getElementById("vsCodeInput");
@@ -6336,7 +6730,7 @@ function startVersus(){
   G.ch={kind:"versus",wins:0,losses:0,battles:0,
     deckName:own.name,deck:own.deck.map(cloneTmpl),
     oppName:G.vsOpp.name,oppDeck:G.vsOpp.deck.map(cloneTmpl),
-    myCode:encodeDeckCode(own.name,own.deck),oppCode:G.vsOpp.code,
+    myCode:encodeDeckCodeShort(own.deck),oppCode:G.vsOpp.code,
     firstIsMe:true,seriesDone:false,taunt:"",
     speed:"normal",skip:false,paused:false,autoNext:false,
     runId:(G.ch?G.ch.runId+1:1),autoNextTimer:null};
@@ -6460,7 +6854,7 @@ function startVersusManual(){
   G.ch={kind:"versusManual",wins:0,losses:0,battles:0,
     deckName:own.name,deck:own.deck.map(cloneTmpl),
     oppName:G.vsOpp.name,oppDeck:G.vsOpp.deck.map(cloneTmpl),
-    myCode:encodeDeckCode(own.name,own.deck),oppCode:G.vsOpp.code,
+    myCode:encodeDeckCodeShort(own.deck),oppCode:G.vsOpp.code,
     firstMode:G.vsFirstMode||"alternate",firstIsMe:true,
     speed:"normal",skip:false,paused:false,autoNext:false,
     runId:(G.ch?G.ch.runId+1:1),autoNextTimer:null};
@@ -7002,10 +7396,10 @@ function battleHtml(){
       +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
       +G.myDeck.length+"枚／相手:"+esc(G.oppDeckLabel)+"</span>";
   }else{
-    h+='<span id="battleInfo">第'+setNum()+"セット・第"+G.battle+"戦/9　敵："+enemyName()
-      +"　"+enemySkillHtml()+"</span>"
-      +'<span style="font-size:12.5px;color:#aab">自分'+G.myDeck.length+"枚"+((G.retryCount||0)>0?'・'+px("repeat")+'リトライ'+G.retryCount+'回':"")+"／相手:"
-      +esc(G.oppDeckLabel)+"</span>"+goldHtml()+itemsHtml();
+    h+='<span id="battleInfo">第'+G.battle+"戦/9　"+enemyName()+"</span>"
+      +'<span class="topDeckInfo" style="font-size:12.5px;color:#aab">自分'+G.myDeck.length+"枚"
+      +((G.retryCount||0)>0?'・'+px("repeat")+'リトライ'+G.retryCount+'回':"")
+      +"／相手"+esc(G.oppDeckLabel)+"</span>"+goldHtml()+itemsHtml();
   }
   h+=deckButtonHtml()
     +'<button class="sub" style="margin-left:auto" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button>"
@@ -7026,7 +7420,14 @@ function battleHtml(){
     +'<div class="leaderStack">'
     +'<div id="enemyLeader" class="leader'+(leaderTargetable?" targetable":"")
     +(fxLeaderBlastUntil>Date.now()?" leaderExploding":"")
-    +'" onclick="clickEnemyLeader()"><span>'+px("oni")+" "+enemyName()+'</span><span class="hp">'+px("heart")+Math.max(0,G.e.leaderHP)+"</span>"
+    +'" onclick="clickEnemyLeader()">'
+    +(currentOpponent()
+      ?opponentFaceHtml(currentOpponent())
+       +'<span class="oppNameWrap"><span class="oppTitle">'
+       +esc(currentOpponent().title)+'</span><span class="oppName">'
+       +esc(enemyName())+"</span></span>"
+      :'<span>'+px("oni")+" "+esc(enemyName())+"</span>")
+    +'<span class="hp">'+px("heart")+Math.max(0,G.e.leaderHP)+"</span>"
     +floatsHtml("el")+"</div>"
     +'<div class="leaderVs">'+px("sword")+' VS '+px("sword")+'</div>'
     +'<div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"")
@@ -7100,13 +7501,7 @@ function challengeHtml(){
     +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
     +challengeNextRewardHtml()
     +"<h2>"+px("deck")+" 保存デッキ</h2>";
-  const codeRow=(name,deck)=>{
-    const code=encodeDeckCode(name,deck);
-    return code
-      ?'<span class="deckCode">'+esc(code)+"</span>"
-       +'<button class="sub" onclick="copyDeckCode(\''+code+'\')">'+px("copy")+' コピー</button>'
-      :'';
-  };
+  const codeRow=(name,deck)=>deckCodeRowHtml(name,deck);
   const firstLabel=deck=>{
     const r=firstRecordOf(deck);
     return r?px("star")+"初回 "+r.wins+"勝":px("star")+"未挑戦";
@@ -7176,7 +7571,7 @@ function versusHtml(){
   let h="" 
     +(G.vsMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.vsMsg)+"</p>":"")
     +'<div style="margin:12px 0"><input id="vsCodeInput" class="codeInput" '
-    +'placeholder="相手のコード(CL1-…)" '
+    +'placeholder="相手のコード(CL2-…／旧CL1-も可)" '
     +'value="'+esc(G.vsCodeInput)+'" oninput="G.vsCodeInput=this.value"></div>'
     +'<div class="choiceRow"><button style="background:#1565c0" onclick="loadVsOpponent()">'+px("import")+' 読み込む</button></div>';
   if(G.vsOpp){
@@ -7274,6 +7669,7 @@ function viewSavedDeck(id){
 }
 function mulliganHtml(){
   let h='<div class="overlay"><div class="panel"><h1>'+px("shuffle","pxMid")+' マリガン</h1>'
+    +opponentBannerHtml("")
     +'<div class="statChips"><span class="chip">引き直すカードをタップ</span>'
     +(G.mode==="manual"&&G.ch
       ?'<span class="chip">先行 '+(G.ch.firstIsMe?"あなた":"相手")+"</span>":"")
@@ -7301,8 +7697,9 @@ function rewardHtml(){
   const clear=!!G.clearReward;
   const fx=G.rewardFx,flipping=fx&&!fx.done;
   let h='<div class="overlay" onclick="finishRewardFx(event)"><div class="panel"><h1>'
-    +(clear?px("trophy","pxMid")+" ラスボス撃破！"
+    +(clear?px("trophy","pxMid")+" アストレア撃破！"
       :px("party","pxMid")+' 第'+G.battle+"戦 勝利！")+"</h1>"
+    +opponentBannerHtml("撃破")
     +'<div class="statChips"><span class="chip">'+px("gold")+' +'+G.lastGoldGain+'G</span>'
     +(fx
       ?'<span class="chip goldCountChip"><span class="goldBox">'+px("gold")
@@ -7379,6 +7776,7 @@ function freeShopHtml(){
   const isRetry=!!(sh&&sh.retryFree);
   let h='<div class="overlay"><div class="panel shopPanel" style="max-width:980px">'
     +"<h1>"+(isRetry?px("repeat","pxMid")+" リトライショップ":px("gift","pxMid")+" 無料ショップ")+"</h1>"
+    +opponentBannerHtml("次")
     +'<div class="statChips"><span class="chip">'+px("gift")+' 1つだけ無料</span>'
     +(isRetry?'<span class="chip">'+px("repeat")+' リトライ'+(G.retryCount||0)+'回</span>':"")
     +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span>'
@@ -7466,6 +7864,7 @@ function shopHtml(){
   const sh=G.shop;if(!sh)return "";
   let h='<div class="overlay"><div class="panel shopPanel" style="max-width:980px">'
     +"<h1>"+px("cart","pxMid")+" ショップ</h1>"
+    +opponentBannerHtml("次")
     +'<div class="statChips"><span class="chip">'+goldHtml()+'</span>'
     +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span></div>'
     +'<div style="margin:8px 0">'+deckButtonHtml()
@@ -7543,6 +7942,7 @@ function retryHtml(){
   const m=makeCard(cloneTmpl(t));m.id=-900;
   return '<div class="overlay"><div class="panel retryPanel"><h1>'
     +px("skull","pxMid")+" 第"+G.battle+"戦 敗北…</h1>"
+    +opponentBannerHtml("")
     +'<div class="statChips"><span class="chip">'+px("repeat")
     +" リトライ"+((G.retryCount||0)+1)+'回目</span>'
     +'<span class="chip">'+px("deck")+" "+G.myDeck.length+"→"
@@ -7653,6 +8053,7 @@ function overHtml(){
   const clear=G.won&&G.battle>=9;
   let h='<div class="overlay"><div class="panel"><h1>'
     +(clear?px("trophy","pxMid")+" 全9戦クリア！":G.won?px("party","pxMid")+" 勝利！":px("skull","pxMid")+" 敗北…")+"</h1>"
+    +(clear?opponentBannerHtml("撃破"):"")
     +(clear?'<div class="statChips"><span class="chip">'+px("gold")+" "+G.gold+'G</span>'
       +'<span class="chip">'+px("deck")+" "+G.myDeck.length+'枚</span>'
       +'<span class="chip">'+px("repeat")+" リトライ"+(G.retryCount||0)+'回</span></div>'
@@ -7685,18 +8086,28 @@ function deckViewerSections(){
   if((G.screen==="challenge"||G.screen==="versus")&&G.challengeViewDeck)
     return [G.challengeViewDeck];
   if(G.screen==="start"){
-    const sections=[];
+    // タイトルのデッキボタン: 今まで作ったデッキ全部+コード
+    const cd=G.challengeData,sections=[];
+    if(cd.lastClearDeck)
+      sections.push({title:"直近のクリアデッキ",codeName:"直近のクリアデッキ",
+        deck:cd.lastClearDeck});
+    for(const d of cd.decks)
+      sections.push({title:"保存デッキ「"+d.name+"」",codeName:d.name,deck:d.deck});
+    if(!cd.lastClearDeck&&!cd.decks.length)
+      sections.push({title:"保存デッキ",deck:[],emptyNote:"保存デッキ 0"});
     if(G.savedRun&&Array.isArray(G.savedRun.myDeck)){
       sections.push({title:"つづき（第"+G.savedRun.battle+"戦）",
-        deck:G.savedRun.myDeck});
+        codeName:"つづきデッキ",deck:G.savedRun.myDeck});
     }
-    sections.push({title:"初期デッキ",
+    sections.push({title:"初期デッキ",codeName:"初期デッキ",
       deck:starterDeckTemplates()});
     return sections;
   }
-  return [{title:((G.mode==="challenge"&&G.ch&&G.ch.kind==="versus")||G.mode==="manual")
-      ?"「"+G.ch.deckName+"」"
-      :G.mode==="challenge"?"保存デッキ":"デッキ",
+  const ownTitle=((G.mode==="challenge"&&G.ch&&G.ch.kind==="versus")||G.mode==="manual")
+    ?"「"+G.ch.deckName+"」"
+    :G.mode==="challenge"?"保存デッキ":"デッキ";
+  return [{title:ownTitle,
+    codeName:(G.ch&&G.ch.deckName)?G.ch.deckName:"自分のデッキ",
     deck:G.myDeck||[]}];
 }
 function groupedDeck(deck){
@@ -7717,7 +8128,12 @@ function deckSectionHtml(section){
   let costSum=0;
   for(const t of deck){curve[t.cost]=(curve[t.cost]||0)+1;costSum+=t.cost;}
   let h='<h2 class="deckSectionTitle">'+esc(section.title)
-    +'　<span class="deckTotal">全'+deck.length+'枚</span></h2>';
+    +(section.emptyNote?"":'　<span class="deckTotal">全'+deck.length+"枚</span>")
+    +"</h2>";
+  if(section.emptyNote)
+    return h+'<div class="statChips"><span class="chip">'
+      +esc(section.emptyNote)+"</span></div>";
+  if(section.codeName)h+=deckCodeRowHtml(section.codeName,deck);
   h+='<div class="deckCurve"><span>平均コスト '
     +(deck.length?(costSum/deck.length).toFixed(1):"0.0")+"</span>";
   Object.keys(curve).map(Number).sort((a,b)=>a-b).forEach(c=>{
@@ -7739,8 +8155,9 @@ function deckSectionHtml(section){
 }
 function deckViewerHtml(){
   const sections=deckViewerSections();
-  let h='<div class="deckPanel" role="dialog" aria-modal="true" aria-label="自分のデッキ">'
-    +'<div class="deckPanelHead"><h1>'+px("deck","pxMid")+' 自分のデッキ</h1>'
+  let h='<div class="deckPanel" role="dialog" aria-modal="true" aria-label="デッキ一覧">'
+    +'<div class="deckPanelHead"><h1>'+px("deck","pxMid")+" "
+    +(G.screen==="start"?"デッキ一覧":"自分のデッキ")+"</h1>"
     +'<button class="deckCloseBtn" onclick="closeDeckViewer()">閉じる</button></div>'
     ;
   for(const section of sections)h+=deckSectionHtml(section);
@@ -8192,7 +8609,8 @@ document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"){
     const kwEl=document.getElementById("kwPopup");
     const cardEl=document.getElementById("cardPopup");
-    if(kwEl&&!kwEl.hidden)closeKeyword();
+    if(document.getElementById("transformFx"))closeTransformFx();
+    else if(kwEl&&!kwEl.hidden)closeKeyword();
     else if(cardEl&&!cardEl.hidden)closeCardDetail();
     else if(G.deckViewerOpen)closeDeckViewer();
     else if(G.pending)cancelPending();
