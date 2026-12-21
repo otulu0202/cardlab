@@ -1729,95 +1729,31 @@ button.unlockReadyBtn .unlockSpark.s2{right:-13px;top:-13px}
 .card .name{display:none}
 .card{padding-top:5px}
 </style>
-<style id="present-art-only">
-/* 召喚提示は絵だけ(2026-12-21): ユーザー指示「召喚する時はスタッツ表示や
-   カードの枠組みが要らなくて絵だけにしよう」。枠・名前・コスト・
-   攻撃/体力・守護/盾バッジを消し、ただの白い丸の上に絵だけを大きく出す
-   (2026-12-21修正: 装飾なしの白丸が一番マシ、というユーザー評価)。
-   炎の魔女は全身細ドット絵、他カードは20x20ピクセルマップで統一。
-   飛び込み/拡大/縮小の動きとタイミングは従来通り。 */
+<style id="summon-card-present">
+/* 召喚提示はカードらしく(2026-12-21、きむら許可済み):
+   攻撃時のモーションポップアップ(白丸背景+絵を動かす演出)は廃止し、
+   攻撃は盤面上の従来演出(回転・光柱・ダメージ数字)に戻した。
+   召喚時は円背景を使わず、カードの枠・羊皮紙の地・夕景の絵窓という
+   カードらしい背景に、コスト(左上)・攻撃(左下)・体力(右下)の
+   段差八角バッジと名前(召喚時のみ。カード面の名前非表示は維持)を出す。
+   炎の魔女は透過全身絵を絵窓にcontainで収め、他カードは20x20ドット絵。
+   飛び込み/保持/場へ縮小のタイミングは従来通り。 */
 .presentCard,.presentCard.enemy,.presentCard.spell{
-  width:200px;height:240px;margin-left:-100px;margin-top:-120px;
-  padding:0;background:none;border:none;border-radius:0;box-shadow:none}
-.presentCard::before{content:"";display:block;position:absolute;left:50%;top:50%;
-  width:196px;height:196px;transform:translate(-50%,-50%);
-  border:none;border-radius:50%!important;background:#fffdf4;z-index:0}
-.presentCard .pEmoji{position:relative;z-index:1}
-.presentCard .pCost,.presentCard .pName,.presentCard .pText,
-.presentCard .pStats,.presentCard .pAtk,.presentCard .pHp,
-.presentCard .pGuard,.presentCard .pBadges{display:none}
-.presentCard .pEmoji,.presentCard.enemy .pEmoji{
-  flex:1 1 auto;min-height:0;margin:0;padding:0;background:none;
-  border:none;border-radius:0;box-shadow:none;text-shadow:none;
-  display:flex;align-items:center;justify-content:center}
-.presentCard .pEmoji .pxArt{width:168px;height:168px}
-.presentCard .pEmoji:has(>img.pxArt){overflow:visible}
-.presentCard .pEmoji>img.pxArt{object-fit:contain;
-  filter:drop-shadow(4px 4px 0 rgba(10,6,24,.55))}
+  width:192px;height:256px;min-height:0;margin-left:-96px;margin-top:-128px;
+  padding:38px 12px 30px}
+.presentCard .pEmoji{flex:1 1 auto;min-height:0;margin:0;
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.presentCard .pEmoji .pxArt{width:124px;height:124px}
+.presentCard .pEmoji>img.pxArt{position:absolute;inset:0;
+  width:100%!important;height:100%!important;object-fit:contain;
+  image-rendering:pixelated;filter:drop-shadow(4px 4px 0 rgba(10,6,24,.45))}
+.presentCard .pEmoji:has(>img.pxArt){position:relative}
 @media (max-width:640px){
   .presentCard,.presentCard.enemy,.presentCard.spell{
-    width:184px;height:224px;margin-left:-92px;margin-top:-112px}
-  .presentCard .pEmoji .pxArt{width:156px;height:156px}
-  .presentCard::before{width:180px;height:180px}
+    width:176px;height:236px;margin-left:-88px;margin-top:-118px;
+    padding:36px 10px 28px}
+  .presentCard .pEmoji .pxArt{width:112px;height:112px}
 }
-</style>
-<style id="attack-scene">
-/* 攻撃シーンポップアップ(2026-12-21修正): ユーザー評価「立ち絵も変わって
-   るし背景もチープ。ただの白い丸の方がマシ」を受け、背景は装飾なしの
-   白い丸のみ。モーションは再生成フレームを使わず、採用絵ポーズB透過版
-   そのものを引く→回転・前進させて杖を振る動きにする(立ち絵は同一)。
-   被弾は炎の炸裂+粒子を控えめに。合計約1秒、高速短縮・スキップ省略。 */
-.attackScene{position:absolute;left:50%;top:42%;width:min(92vw,360px);height:250px;
-  transform:translate(-50%,-50%);pointer-events:none;z-index:46;
-  animation:attackSceneIn .16s steps(3,end)}
-@keyframes attackSceneIn{from{transform:translate(-50%,-50%) scale(.82)}to{transform:translate(-50%,-50%) scale(1)}}
-.attackScene .asCircle{position:absolute;left:6px;top:50%;width:230px;height:230px;
-  transform:translateY(-50%);border-radius:50%!important;background:#fffdf4}
-.attackScene .asFrame{position:absolute;left:34px;bottom:2px;height:242px;
-  image-rendering:pixelated;transform-origin:50% 92%;
-  animation:asSwing .92s steps(14,end) forwards}
-.attackScene.fast .asFrame{animation-duration:.38s}
-@keyframes asSwing{
-  0%{transform:translate(0,0) rotate(0deg)}
-  28%{transform:translate(-16px,4px) rotate(-5deg)}
-  58%{transform:translate(30px,-6px) rotate(8deg)}
-  72%{transform:translate(22px,-2px) rotate(4deg)}
-  100%{transform:translate(6px,0) rotate(1deg)}}
-.attackScene.enemySide{transform:translate(-50%,-50%) scaleX(-1)}
-.attackScene .asBurst{position:absolute;right:14px;top:50%;width:88px;height:88px;
-  transform:translateY(-50%) scale(.3);opacity:0}
-.attackScene.hit .asBurst{opacity:.92;animation:asBurstPop .4s steps(5,end) forwards}
-@keyframes asBurstPop{0%{transform:translateY(-50%) scale(.3) rotate(0deg)}
-  55%{transform:translateY(-50%) scale(1.1) rotate(12deg)}
-  100%{transform:translateY(-50%) scale(.95) rotate(18deg)}}
-.attackScene .asBurst i{position:absolute;inset:0;display:block;
-  background:#ff8a3a;clip-path:polygon(50% 0,62% 30%,95% 12%,76% 42%,100% 50%,76% 60%,92% 90%,62% 72%,50% 100%,38% 72%,8% 90%,24% 60%,0 50%,24% 42%,5% 12%,38% 30%)}
-.attackScene .asBurst i:nth-child(2){inset:16px;background:#ffd76a}
-.attackScene .asBurst i:nth-child(3){inset:32px;background:#fff6e0}
-.attackScene .asSpark{position:absolute;width:7px;height:7px;background:#ffd76a;
-  animation:asSparkFly .45s steps(5,end) forwards;opacity:0}
-.attackScene.hit .asSpark{opacity:.9}
-@keyframes asSparkFly{from{transform:translate(0,0)}to{transform:translate(var(--sx),var(--sy))}}
-@media (max-width:640px){
-  .attackScene{height:228px}
-  .attackScene .asCircle{width:205px;height:205px}
-  .attackScene .asFrame{height:222px;left:26px}
-  .attackScene .asBurst{width:78px;height:78px}
-}
-</style>
-<style id="pixel-circle-motion">
-/* 白丸の陰影ドット表現+モーション実動化(2026-12-21):
-   ユーザー指示「白い丸に陰影をつけてドットで表現して。あと動いてないから。
-   これからは確認できたら実装するようにして」。
-   丸は36x36ピクセルマップSVG(左上光源・6段階の段差陰影+境界ディザ)。
-   滑らかなグラデーションは使わない。モーションはCSS任せにせず
-   Web Animations APIで明示的に再生し、振幅も大きくする。 */
-.presentCard::before,.attackScene .asCircle{
-  background-color:transparent!important;
-  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2036%2036%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%2712%27%20y%3D%271%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%271%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2721%27%20y%3D%271%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%272%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%272%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%272%27%20width%3D%274%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2724%27%20y%3D%272%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%273%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%273%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2719%27%20y%3D%273%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2726%27%20y%3D%273%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%274%27%20width%3D%2710%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2718%27%20y%3D%274%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2726%27%20y%3D%274%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%275%27%20width%3D%2710%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2717%27%20y%3D%275%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2725%27%20y%3D%275%27%20width%3D%274%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2729%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%276%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%276%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2724%27%20y%3D%276%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2730%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%277%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%277%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%277%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2723%27%20y%3D%277%27%20width%3D%275%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%277%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2729%27%20y%3D%277%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2730%27%20y%3D%277%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2731%27%20y%3D%277%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%278%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%278%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2713%27%20y%3D%278%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2721%27%20y%3D%278%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2727%27%20y%3D%278%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%278%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2729%27%20y%3D%278%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2732%27%20y%3D%278%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%279%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%279%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%279%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%279%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2726%27%20y%3D%279%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2727%27%20y%3D%279%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%279%27%20width%3D%274%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2732%27%20y%3D%279%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2710%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2710%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%2710%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2719%27%20y%3D%2710%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2725%27%20y%3D%2710%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2726%27%20y%3D%2710%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2727%27%20y%3D%2710%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2733%27%20y%3D%2710%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2711%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2711%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%279%27%20y%3D%2711%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2718%27%20y%3D%2711%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2726%27%20y%3D%2711%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2732%27%20y%3D%2711%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2733%27%20y%3D%2711%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2712%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2712%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2712%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2717%27%20y%3D%2712%27%20width%3D%275%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2722%27%20y%3D%2712%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2723%27%20y%3D%2712%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2724%27%20y%3D%2712%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2730%27%20y%3D%2712%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2732%27%20y%3D%2712%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2733%27%20y%3D%2712%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2734%27%20y%3D%2712%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2713%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2713%27%20width%3D%275%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2713%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%2713%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2723%27%20y%3D%2713%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2730%27%20y%3D%2713%27%20width%3D%274%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2734%27%20y%3D%2713%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2714%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2714%27%20width%3D%274%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2714%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%2714%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2714%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2721%27%20y%3D%2714%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2722%27%20y%3D%2714%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%2714%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2730%27%20y%3D%2714%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2731%27%20y%3D%2714%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2734%27%20y%3D%2714%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2715%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2715%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2713%27%20y%3D%2715%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2721%27%20y%3D%2715%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%2715%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2716%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2716%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2716%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2719%27%20y%3D%2716%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2726%27%20y%3D%2716%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2717%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23fffdf4%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2717%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%2717%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2718%27%20y%3D%2717%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2726%27%20y%3D%2717%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2718%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%279%27%20y%3D%2718%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2717%27%20y%3D%2718%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2724%27%20y%3D%2718%27%20width%3D%2711%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2719%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2719%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%2719%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2724%27%20y%3D%2719%27%20width%3D%2711%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2720%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2720%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%2720%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2722%27%20y%3D%2720%27%20width%3D%2713%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2721%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2721%27%20width%3D%274%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2721%27%20width%3D%275%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2711%27%20y%3D%2721%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2721%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2713%27%20y%3D%2721%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2719%27%20y%3D%2721%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2721%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2722%27%20y%3D%2721%27%20width%3D%2712%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2734%27%20y%3D%2721%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2722%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2722%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2722%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2722%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2722%27%20width%3D%2714%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2734%27%20y%3D%2722%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%2723%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2723%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f7ecd2%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2723%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%279%27%20y%3D%2723%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%2723%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2711%27%20y%3D%2723%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2717%27%20y%3D%2723%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2718%27%20y%3D%2723%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2723%27%20width%3D%2714%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2734%27%20y%3D%2723%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2724%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2724%27%20width%3D%277%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%2724%27%20width%3D%275%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%2724%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%2724%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2718%27%20y%3D%2724%27%20width%3D%2715%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2733%27%20y%3D%2724%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%2725%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2725%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2725%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2725%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2725%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%2725%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%2725%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2717%27%20y%3D%2725%27%20width%3D%2716%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2733%27%20y%3D%2725%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2726%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2726%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2726%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2726%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2726%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2713%27%20y%3D%2726%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%2726%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%2726%27%20width%3D%2716%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2732%27%20y%3D%2726%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2727%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2727%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2727%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8d9ae%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2727%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2727%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%2727%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%2727%27%20width%3D%2717%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2732%27%20y%3D%2727%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2728%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2728%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2711%27%20y%3D%2728%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2728%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2713%27%20y%3D%2728%27%20width%3D%2718%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2731%27%20y%3D%2728%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2729%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2729%27%20width%3D%274%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%2729%27%20width%3D%2720%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2730%27%20y%3D%2729%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2730%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2730%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2730%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%2730%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d8c49a%27%2F%3E%3Crect%20x%3D%2711%27%20y%3D%2730%27%20width%3D%2718%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2729%27%20y%3D%2730%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2731%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2731%27%20width%3D%2720%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%2731%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2732%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%2732%27%20width%3D%2716%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2726%27%20y%3D%2732%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2710%27%20y%3D%2733%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2733%27%20width%3D%2712%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2724%27%20y%3D%2733%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2734%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%2734%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%23bfae8c%27%2F%3E%3Crect%20x%3D%2721%27%20y%3D%2734%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23a8946e%27%2F%3E%3C%2Fsvg%3E");
-  background-size:100% 100%;background-repeat:no-repeat;
-  border-radius:0!important;image-rendering:pixelated}
-.attackScene .asFrame{animation:none}
 </style>
 <style id="scout-system">
 /* スカウト制(2026-12-21): 成功時は大げさに。ドット絵の星・破片・金枠のみ、
@@ -2555,39 +2491,6 @@ function spawnImpact(x,y,kind){
   spawnParticles(x,y,gold?"#ffd54f":"#ff40c8",30);
   spawnParticles(x,y,"#ffffff",12);
 }
-/* 攻撃シーンポップアップ(2026-12-21修正): 炎の魔女のみ。
-   背景はただの白い丸。絵は採用絵ポーズB透過版(FLAME_WITCH_PRESENT_ART)
-   そのものをCSSで引く→回転・前進させて杖を振る動きにする。
-   既存の攻撃タイミング(lunge550ms→命中)に重ね、合計約1秒で消える。
-   チャレンジ高速/スキップでは短縮・省略。敵側は左右反転。 */
-function showFlameWitchAttackScene(opp){
-  if(G.mode==="challenge"&&G.ch&&G.ch.skip)return null;
-  const layer=fxLayerEl();if(!layer)return null;
-  const fast=G.mode==="challenge"&&G.ch&&G.ch.speed==="fast";
-  const el=document.createElement("div");
-  el.className="attackScene"+(opp?" enemySide":"")+(fast?" fast":"");
-  let sparks="";
-  const sparkPos=[[262,96,-34,-44],[276,152,30,-50],[256,164,-42,32]];
-  for(const sp of sparkPos)
-    sparks+='<span class="asSpark" style="left:'+sp[0]+'px;top:'+sp[1]+'px;--sx:'+sp[2]+'px;--sy:'+sp[3]+'px"></span>';
-  el.innerHTML='<div class="asCircle"></div>'
-    +'<img class="asFrame" alt="" src="'+FLAME_WITCH_PRESENT_ART+'">'
-    +'<div class="asBurst"><i></i><i></i><i></i></div>'+sparks;
-  layer.appendChild(el);
-  const frame=el.querySelector(".asFrame");
-  if(frame&&frame.animate){
-    frame.animate([
-      {transform:"translate(0px,0px) rotate(0deg)"},
-      {transform:"translate(-12px,6px) rotate(-5deg)",offset:.28},
-      {transform:"translate(38px,-12px) rotate(10deg)",offset:.58},
-      {transform:"translate(34px,-6px) rotate(7deg)",offset:.74},
-      {transform:"translate(10px,0px) rotate(2deg)"}
-    ],{duration:fast?380:920,easing:"steps(18,end)",fill:"forwards"});
-  }
-  setTimeout(()=>{el.classList.add("hit");},fast?220:540);
-  setTimeout(()=>el.remove(),fast?420:1020);
-  return el;
-}
 function spawnDamageNum(x,y,amount,pink){
   const layer=fxLayerEl();if(!layer)return;
   const d=document.createElement("div");d.className="fxDamage"+(pink?" pink":"");
@@ -2834,16 +2737,6 @@ async function summonPresentation(card,opp){
     +'<div class="pEmoji">'+cardArt(card.name,"present")+"</div>"
     +(card.isSpell?"":'<div class="pAtk">'+card.attack+'</div><div class="pHp">'+card.hp+"</div>");
   layer.appendChild(el);SFX.present();
-  const pArt=el.querySelector(".pEmoji");
-  if(pArt&&pArt.animate){
-    pArt.animate([
-      {transform:"translateY(10px) scale(.92)"},
-      {transform:"translateY(-10px) scale(1.05)",offset:.35},
-      {transform:"translateY(2px) scale(1)",offset:.62},
-      {transform:"translateY(-6px) scale(1.03)",offset:.85},
-      {transform:"translateY(0px) scale(1)"}
-    ],{duration:opp?1000:620,easing:"steps(16,end)",fill:"forwards"});
-  }
   await sleep(opp?1050:640);
   const fields=document.querySelectorAll(".field");
   const c=elCenter(fields[opp?0:1]);
@@ -4337,7 +4230,6 @@ async function performAttack(opp,attackerId,target){
   G.message=attacker.name+"の攻撃！";SFX.attack();
   onAllyAttack(attacker,opp);
   G.anim={attackerId,defId,opp,phase:"lunge"};
-  if(attacker.name==="炎の魔女")showFlameWitchAttackScene(opp);
   render();
   // その場1回転の途中で光柱が対象へ伸びる
   const aC=elCenter(cardElById(attackerId));
