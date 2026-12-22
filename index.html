@@ -2698,7 +2698,7 @@ const POOL=[
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
 ["大剣の乙女","",5,3,5,"greatswordMaiden","登場時、最大PPを1増やし、自分のリーダーのHPを3回復。自分のターン開始時、自分のリーダーのHPを3回復し、カードを1枚引く"],
-["城壁の巨女","",5,3,6,"wallGiant","守護。死亡時、見習い兵士(1/1)を2体召喚"],
+["城壁の巨女","",5,3,6,"wallGiant","守護。死亡時、守護を持つ見習い兵士(1/1)を2体召喚"],
 ["戦場の暴君","",5,6,5,"tyrant","自分の場のカードを全て破壊して、破壊した枚数だけコストを下げて出すこともできる。その方法で出したら、相手リーダーと相手のモンスター全体に破壊した枚数だけダメージ"],
 ["竜血の女王","",7,6,8,"dragonQueen","突進。モンスターにのみ3回攻撃できる"],
 /* 2026-12-21追加: PPブースト4枚。通常プール(解放ショップには入れない)。
@@ -3953,7 +3953,7 @@ function handleDeaths(){
 }
 function onDeath(m,opp){
   if(m.ability==="gatherWarrior"){summonTokens(opp,1);}
-  if(m.ability==="wallGiant"){summonTokens(opp,2);}
+  if(m.ability==="wallGiant"){summonTokens(opp,2,null,{guard:true});}
   if(m.ability==="rushDrawDeath"){const r=drawCard(opp);
     if(r!=="burn")G.message=sideName(opp)+"の"+m.name+"！死亡時、1枚ドロー";}
   if(m.ability==="lastToken")summonTokens(opp,1);
@@ -4197,7 +4197,7 @@ function summonTokens(opp,count,variants,opts){
   const summoned=[];
   for(let i=0;i<count;i++){const slot=firstEmpty(opp);if(slot<0)break;
     const t=makeCard({name:"見習い兵士",emoji:"",cost:0,
-      attack:1,hp:1,ability:(opts&&opts.rush)?"charge":"",text:(opts&&opts.rush)?"突進":"",artVariant:(variants&&variants[i])||""});
+      attack:1,hp:1,ability:(opts&&opts.rush)?"charge":(opts&&opts.guard)?"guard":"",text:(opts&&opts.rush)?"突進":(opts&&opts.guard)?"守護":"",artVariant:(variants&&variants[i])||""});
     placeMonster(t,opp,slot,0,false);summoned.push(t);}
   return summoned;
 }
@@ -4697,6 +4697,7 @@ function aiDestroyIndex(opp){
   foe.field.forEach((d,i)=>{if(!d)return;
     let sc=aiThreatValue(d,!opp)+(d.shield?1.8:0);
     if(d.ability==="splitSlime")sc-=2.0; // 死んでも2/1が残る
+    if(d.ability==="wallGiant")sc-=2.8; // 倒しても守護1/1が2体残る
     if(d.ability==="lastToken")sc-=1.6; // 死んでも残る
     if(d.ability==="rushDrawDeath")sc-=1.4; // 倒すと相手が1ドロー
     if(d.deathToken)sc-=1.2;
@@ -6413,6 +6414,7 @@ function aiMonsterValue(m,opp){
   if(m.ability==="iceKnight")v+=1.4; // 毎ターン凍結
   if(m.ability==="dollQueen")v+=2.6; // 手札の機械人形への+1/+0・疾走の加護
   if(m.ability==="splitSlime")v-=1.8; // 死んでも2/1が残る
+  if(m.ability==="wallGiant")v-=2.6; // 死んでも守護1/1が2体残る
   if(m.shield)v+=1.6;
   if(m.deathToken)v-=1.1;               // 死んでも1/1が残る
   if(m.ability==="lastToken")v-=0.9;
@@ -6434,6 +6436,7 @@ function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
   if(m.ability==="iceKnight")v+=1.6;
   if(m.ability==="dollQueen")v+=3.0; // 以後の人形生成への加護の源(付いたバフは女王が倒れても消えない)
   if(m.ability==="splitSlime")v-=1.9; // 死んでも2/1が残る
+  if(m.ability==="wallGiant")v-=2.8; // 倒しても守護1/1が2体残る
   if(m.deathToken)v-=1.1;
   if(m.ability==="lastToken")v-=0.9;
   if(m.ability==="rushDrawDeath")v-=1.2;
@@ -6512,6 +6515,7 @@ function aiCardValue(c,opp,phase,level,useXenh){
       v+=1.8+(space>=2?4.4:0.8);
       break;
     case "guard":v+=1.6;break;
+    case "wallGiant":v+=1.6+2.6;break; // 守護+死亡時の守護1/1×2(遅効性を割引)
     case "enhCopy":v+=tokens(1)*1.4;break;
     case "enhPPGuard":v+=1.6+(s.maxPP<MAX_PP_CAP?2.2:0);break;
     case "lion":v+=1.8;break; // 守護の壁。軽減分はeffCost側で評価済み
@@ -6866,6 +6870,7 @@ function aiValue7(m,own){
   if(m.ability==="iceKnight")v+=own?1.4:1.6;
   if(m.shield)v+=1.6;
   if(m.ability==="rushDrawDeath")v-=1.2; // 死んでも1ドロー
+  if(m.ability==="wallGiant")v-=own?2.6:2.8; // 死んでも守護1/1が2体残る
   if(m.ability==="mechDoll")v-=0.7; // 相手ターン終了で消滅
   if(m.ability==="dollQueen")v+=own?2.6:3.0; // 手札の機械人形への加護
   if(m.frozen)v-=own?1.2:m.atk*0.7;
@@ -6906,12 +6911,12 @@ function aiAttackPlan7(opp){
   faceW=Math.max(0.5,Math.min(1.55,faceW));
   const ownHP=s.leaderHP,foeHP=foe.leaderHP;
   const clone=arr=>arr.map(m=>m?{...m}:null);
-  function addTokens(arr,n,atk,hp){
+  function addTokens(arr,n,atk,hp,guard){
     for(let i=0;i<n;i++){
       const slot=arr.findIndex(m=>!m);
       if(slot<0)return;
-      arr[slot]={id:-1,atk:atk||1,hp:hp||1,maxHP:hp||1,shield:false,guard:false,
-        ability:"",deathToken:false,frozen:false,revived:true,canFace:false};
+      arr[slot]={id:-1,atk:atk||1,hp:hp||1,maxHP:hp||1,shield:false,guard:!!guard,
+        ability:guard?"guard":"",deathToken:false,frozen:false,revived:true,canFace:false};
     }
   }
   function killCheck(arr,idx){
@@ -6921,6 +6926,7 @@ function aiAttackPlan7(opp){
     }
     arr[idx]=null;
     if(m.ability==="lastToken"||m.deathToken)addTokens(arr,1);
+    if(m.ability==="wallGiant")addTokens(arr,2,1,1,true); // 守護1/1×2
     if(m.ability==="splitSlime")addTokens(arr,1,2,1); // 能力なし2/1が残る
   }
   function evaluate(own,foeArr,faceDmg){
