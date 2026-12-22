@@ -2106,13 +2106,8 @@ body:has(#pendingBar) #queueBar{top:122px}
 </style>
 
 <style id="decktabs-20261223">
-/* デッキ一覧タブ(2026-12-23): 作ったデッキ/初期デッキ(ガチャ)。
+/* デッキ一覧(2026-12-23): 作ったデッキだけを普通に表示(タブなし)。
    一覧は名前+一番コストの高いカードだけ。タップで詳細を開く。 */
-.deckTabs{display:flex;gap:8px;margin:10px 0 12px}
-.deckTabBtn{flex:1;padding:12px 6px;font-size:16px;background:#1c2447;color:#cfd8ff;
-  border:3px solid rgba(201,164,92,.45);box-shadow:3px 3px 0 rgba(0,0,0,.5)}
-.deckTabBtn.active{background:#6a1b9a;color:#fff3d6;border-color:#f0d48a}
-.deckTabBtn .tabCount{color:#ffd76a;font-size:13px;margin-left:4px}
 .deckListRows{display:flex;flex-direction:column;gap:8px}
 .deckListRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
   padding:8px 12px;background:rgba(16,14,40,.88);color:#eef2ff;
@@ -2134,7 +2129,6 @@ body:has(#pendingBar) #queueBar{top:122px}
   .deckListRow{gap:9px;padding:7px 9px}
   .deckListRow .dlName{font-size:14.5px}
   .deckListRow .dlTop{width:54px}
-  .deckTabBtn{font-size:14.5px;padding:11px 4px}
 }
 </style>
 
@@ -2210,7 +2204,12 @@ body:has(#pendingBar) #queueBar{top:122px}
 @keyframes gachaBtnPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.28)}}
 .gachaDrawBtn:disabled{opacity:.45;animation:none}
 .gachaResultGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.gachaResultGrid .gSlot{position:relative}
+.gachaResultGrid .gSlot{position:relative;cursor:pointer}
+.gachaResultGrid .gSlot.picked{outline:3px solid #ffd76a;outline-offset:2px;
+  box-shadow:0 0 0 3px rgba(255,215,106,.35),0 0 18px rgba(255,205,80,.55)}
+.gachaResultGrid .gPickTag{position:absolute;left:-4px;top:-6px;z-index:6;
+  background:#6a1b9a;color:#fff3d6;border:2px solid #ffd76a;padding:1px 6px;
+  font-size:11px;font-weight:bold;box-shadow:2px 2px 0 rgba(0,0,0,.55)}
 .gachaResultGrid .card{width:100%;aspect-ratio:66/93;min-height:0;margin:0;box-sizing:border-box}
 .gachaResultGrid .gName{font-size:11px;text-align:center;margin-top:2px;color:#eef1ff;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2849,18 +2848,41 @@ const RARITIES={
   legend:{label:"レジェンド",shopRate:0.05,price:[170,230]}
 };
 function poolIndexByName(n){return POOL.findIndex(r=>r[0]===n);}
-const NEW_CARDS_RARITY={"火花の射手":"normal","門番の兵士":"normal",
-  "からくり職人":"rare","鉄壁の騎士":"normal","炎弾の魔術師":"rare",
-  "スライム娘":"rare","猛進の騎兵":"rare","不死の軍団長":"epic","女王の号令":"legend",
-  "鍛冶の見習い":"epic","炎の雨":"epic","暗殺者":"epic","大火炎":"epic",
-  "増援の総隊長":"epic","総攻撃の将軍":"legend","双頭のドラゴン":"legend","甲賀の忍び":"normal",
-  "大剣の乙女":"rare","城壁の巨女":"rare","戦場の暴君":"epic",
-  "竜血の女王":"legend",
-  "魔力の泉":"rare","精霊の加護":"rare","時詠みの巫女":"epic","星詠みの賢者":"legend",
-  "運命の女神":"legend","捨て身の伝令":"normal","時を待つ占い師":"normal",
-  "血の契約者":"normal","人形遣いの少女":"normal","戦場の指揮官":"legend","宝石少女":"normal","人形工房の主":"rare","人形劇場の女王":"legend","掃討の騎士":"rare","聖騎士":"rare"};
+/* レアリティ全体見直し(2026-12-23): level7同士30000戦(16枚20000+
+   24枚10000、運命の女神は専用6000戦)の保有側勝率を主指標に、
+   プレイ時勝率・コスト帯内順位を併読して全49枚を明示指定。
+   突出3枚(軍曹56.9%・水晶の獅子55.6%・星詠みの賢者55.1%)を筆頭に
+   寄与の高いものをレジェンドへ。内訳は
+   ノーマル16・レア15・エピック11・レジェンド7。
+   レジェンド: 戦場の指揮官・軍曹・水晶の獅子・星詠みの賢者・
+   人形劇場の女王・竜血の女王・運命の女神。 */
+const NEW_CARDS_RARITY={
+  // 1コスト
+  "見習いクノイチ":"normal","妖精の案内人":"normal","妖精使い":"rare",
+  "甲賀の忍び":"normal","捨て身の伝令":"rare","時を待つ占い師":"normal",
+  "血の契約者":"rare","人形遣いの少女":"normal",
+  // 2コスト
+  "氷の騎士":"normal","影の狼":"rare","集う戦士":"normal","御者の娘":"normal",
+  "火花の射手":"rare","門番の兵士":"rare","からくり職人":"normal",
+  "スライム娘":"rare","魔力の泉":"rare","戦場の指揮官":"legend",
+  // 3コスト
+  "炎の魔女":"normal","旗手":"epic","巫女":"epic","不死の軍団長":"rare",
+  "鉄壁の騎士":"rare","炎弾の魔術師":"epic","鍛冶の見習い":"normal",
+  "精霊の加護":"rare","宝石少女":"normal","人形工房の主":"rare",
+  // 4コスト
+  "軍曹":"legend","死体集め":"epic","猛進の騎兵":"normal","炎の雨":"epic",
+  "時詠みの巫女":"normal","掃討の騎士":"rare","聖騎士":"epic",
+  // 5コスト
+  "水晶の獅子":"legend","女王の号令":"epic","暗殺者":"rare",
+  "双頭のドラゴン":"epic","大剣の乙女":"normal","城壁の巨女":"rare",
+  "戦場の暴君":"normal","星詠みの賢者":"legend",
+  // 6コスト以上
+  "大火炎":"epic","増援の総隊長":"epic","人形劇場の女王":"legend",
+  "総攻撃の将軍":"epic","竜血の女王":"legend","運命の女神":"legend"};
 function archetypeOfName(n){
-  if(NEW_CARDS_RARITY[n])return 0; // 2026-12-20追加分は展開号令
+  if(n==="見習いクノイチ"||n==="氷の騎士"||n==="影の狼"||n==="炎の魔女")
+    return -1; // 初期デッキ専用(レアリティ表には載っている)
+  if(NEW_CARDS_RARITY[n])return 0; // 出現プールは展開号令
   const i=poolIndexByName(n);if(i<0)return -1;
   if(i<11)return 0;if(i<23)return 1;if(i<36)return 2;return 3; // 2026-12-23 総進軍削除で展開号令11枚に
 }
@@ -5372,8 +5394,100 @@ function startRun(){
   G.rewardTickets=perks.rewardTickets;
   G.shopTickets=perks.shopTickets;
   G.battle=1;
+  G.startPerks=perks;G.bringCard=null;
+  // ガチャの持ち込みカードがあれば、選んで入れ替える画面へ(2026-12-23)
+  if(gachaState().picks.length)openBringPick();
+  else proceedStartRun();
+}
+function proceedStartRun(){
+  const perks=G.startPerks||challengePerks(challengePerkBest());
+  G.startPerks=null;G.bringCard=null;
   if(perks.deckPick)openDeckPick(); // 50勝特典: 好きなカード1枚追加
   else openFreeShop(); // 一番最初に全て無料のショップへ
+}
+/* ゲーム開始時: 持ち込むカードを選ぶ→初期デッキのどのカードと
+   入れ替えるか選ぶ(2026-12-23)。持ち込みは開始時に1枚消費。 */
+function openBringPick(){
+  cleanupTransientFx();
+  G.screen="bringpick";G.phase="shop";G.p=null;G.e=null;G.shop=null;
+  SFX.button();render();
+}
+function bringPickHtml(){
+  const st=gachaState();
+  const counts={};
+  st.picks.forEach(n=>{counts[n]=(counts[n]||0)+1;});
+  const names=Object.keys(counts).sort((a,b)=>{
+    const ta=gachaTmplByName(a),tb=gachaTmplByName(b);
+    return ((ta?ta.cost:99)-(tb?tb.cost:99))||a.localeCompare(b,"ja");});
+  let h='<div class="overlay"><div class="panel gachaPanel">'
+    +"<h1>"+px("gem","pxMid")+" 持ち込むカード</h1>"
+    +'<div class="gachaResultGrid">';
+  names.forEach((name,i)=>{
+    const t=gachaTmplByName(name);if(!t)return;
+    const m=makeCard(cloneTmpl(t));m.id=-(3200+i);
+    h+='<div class="gSlot">'+cardHtml(m,{preview:true})
+      +(counts[name]>1?'<span class="gPickTag">×'+counts[name]+"</span>":"")
+      +'<div class="gName">'+esc(name)+"</div>"
+      +'<button style="width:100%;margin-top:4px;padding:9px 1px;font-size:12px;white-space:nowrap;'
+      +'background:#6a1b9a" onclick="chooseBringCard(\''+esc(name)+'\')">'
+      +px("star")+" 持ち込む</button></div>";
+  });
+  h+='</div><div class="choiceRow">'
+    +'<button class="sub" style="font-size:16px;padding:13px 26px" '
+    +'onclick="skipBringPick()">持ち込まない '+px("play")+"</button>"
+    +'<button class="sub" style="font-size:16px;padding:13px 20px" '
+    +'onclick="backToStart()">'+px("home")+" タイトル</button>"
+    +"</div></div></div>";
+  return h;
+}
+function chooseBringCard(name){
+  if(G.screen!=="bringpick")return;
+  if(!gachaState().picks.includes(name))return;
+  G.bringCard=name;G.screen="swappick";SFX.button();render();
+}
+function skipBringPick(){
+  if(G.screen!=="bringpick")return;
+  SFX.button();proceedStartRun();
+}
+function swapPickHtml(){
+  const bring=G.bringCard?gachaTmplByName(G.bringCard):null;
+  let h='<div class="overlay"><div class="panel gachaPanel">'
+    +"<h1>"+px("repeat","pxMid")+" 入れ替えるカード</h1>";
+  if(bring){
+    const bm=makeCard(cloneTmpl(bring));bm.id=-3300;
+    h+='<div class="statChips"><span class="chip">'+px("gem")+" "
+      +esc(bring.name)+" ⇄</span></div>";
+  }
+  h+='<div class="gachaResultGrid">';
+  G.myDeck.forEach((t,i)=>{
+    const m=makeCard(cloneTmpl(t));m.id=-(3310+i);
+    h+='<div class="gSlot">'+cardHtml(m,{preview:true})
+      +'<div class="gName">'+esc(t.name)+"</div>"
+      +'<button style="width:100%;margin-top:4px;padding:9px 1px;font-size:12px;white-space:nowrap;'
+      +'background:#2e7d32" onclick="chooseSwapCard('+i+')">'
+      +px("repeat")+" 入れ替える</button></div>";
+  });
+  h+='</div><div class="choiceRow">'
+    +'<button class="sub" style="font-size:16px;padding:13px 26px" '
+    +'onclick="backToBringPick()">'+px("gem")+" 戻る</button>"
+    +'<button class="sub" style="font-size:16px;padding:13px 20px" '
+    +'onclick="backToStart()">'+px("home")+" タイトル</button>"
+    +"</div></div></div>";
+  return h;
+}
+function backToBringPick(){
+  if(G.screen!=="swappick")return;
+  G.bringCard=null;G.screen="bringpick";SFX.button();render();
+}
+function chooseSwapCard(i){
+  if(G.screen!=="swappick"||!G.bringCard)return;
+  const st=gachaState();
+  const pi=st.picks.indexOf(G.bringCard);
+  const t=gachaTmplByName(G.bringCard);
+  if(pi<0||!t||i<0||i>=G.myDeck.length)return;
+  st.picks.splice(pi,1);saveGacha(); // 持ち込みは1枚消費
+  G.myDeck[i]=t;
+  SFX.win();proceedStartRun();
 }
 /* 50勝特典: 初期デッキに好きなカードを1枚追加(全プールから選択・選ばないのも可)。
    選んだら無料ショップへ進む。 */
@@ -8903,24 +9017,29 @@ function cardListHtml(){
 }
 
 /* ================= 初期デッキガチャ(2026-12-23試作) =================
-   初期デッキ7枚をマナカーブ通りの枠で引く: 1コストx1 / 2コストx2 /
-   3コストx2 / 4コストx1 / 5コスト以上x1。7枚セットでガチャ1回。
+   ガチャ1回で1枚だけ引く(2026-12-23変更。初期デッキ7枚全てを
+   変えるのはやり過ぎ)。引いたカードは持ち込みカードとして貯まり、
+   ゲーム開始を押したときに「持ち込むカードを選ぶ→初期デッキの
+   どのカードと入れ替えるか選ぶ」画面で1枚だけ入れ替えられる。
+   持ち込みは開始時に1枚消費される。
    1日1回無料、2回目以降はガチャ石(初回プレゼント5000石)。
    原神スタミナ課金方式で回すごとに値段が上がり、24時(日付変更)で
    回数と価格がリセットされる。実際の課金はしない試作。
-   枠の中はレアリティによらず全て等確率で抽選(2026-12-23)。
-   同じデッキ内で同名は重複しない(引き直し)。
+   レアリティで確率が変わる(2026-12-23変更。等確率を廃止):
+   先にレアリティを ノーマル55/レア28/エピック12/レジェンド5 で抽選し、
+   そのレアリティの中から等確率。該当が無ければ近い
+   レアリティへ落として抽選する。
    本編で敵を1人倒すごとにガチャ石100個、最後のボスは200個で
    1周ちょうど1000個(2026-12-23追加)。
    解放済みのカードだけ出る(2026-12-23変更)。解放ロック中と
-   登場OFFのカードは全枠から除外する。変更前に引いたデッキは
-   そのまま使える。 */
+   登場OFFのカードは全枠から除外する(登場OFFで母数を絞って
+   狙い撃ちできる仕様として維持)。変更前に引いた旧ガチャ
+   デッキ(7枚全て)はそのまま使える。 */
 const GACHA_KEY="cardlab-gacha-v1";
 const GACHA_GIFT_STONES=5000;
 const GACHA_WIN_STONES=100; // 本編で敵を1人倒すごとに獲得
 const GACHA_FINAL_BOSS_STONES=200; // 最後のボス(第9戦)だけ200(1周1000石)
 const GACHA_PRICES=[0,100,200,300,400,600,800,1000,1200,1500]; // index=今日の回数(0始まり)
-const GACHA_SLOTS=[1,2,2,3,3,4,5]; // 5は「5コスト以上」枠
 function gachaToday(){
   const d=new Date();
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
@@ -8938,7 +9057,9 @@ function gachaState(){
     countToday:typeof st.countToday==="number"?Math.max(0,Math.floor(st.countToday)):0,
     totalDraws:typeof st.totalDraws==="number"?Math.max(0,Math.floor(st.totalDraws)):0,
     decks:Array.isArray(st.decks)?st.decks.filter(d=>d&&Array.isArray(d.cards)
-      &&d.cards.length===7&&d.cards.every(n=>typeof n==="string")):[]
+      &&d.cards.length===7&&d.cards.every(n=>typeof n==="string")):[],
+    picks:Array.isArray(st.picks)
+      ?st.picks.filter(n=>typeof n==="string"):[]
   };
   if(!G.gacha.giftClaimed){
     G.gacha.giftClaimed=true;G.gacha.stones+=GACHA_GIFT_STONES;
@@ -8957,24 +9078,30 @@ function gachaPrice(){
   const st=gachaRefreshDay();
   return GACHA_PRICES[Math.min(st.countToday,GACHA_PRICES.length-1)];
 }
-function gachaPoolForSlot(slot){
+function gachaPool(){
   // 解放済みのみ: ロック中・登場OFFは除外(報酬・ショップと同じ出現条件)
-  return cardListMainTemplates().filter(t=>(slot>=5?t.cost>=5:t.cost===slot)
-    &&!isCardUnavailableForPlayer(t.name));
+  return cardListMainTemplates()
+    .filter(t=>!isCardUnavailableForPlayer(t.name));
 }
-function gachaRollOne(slot,usedNames){
-  const rows=gachaPoolForSlot(slot).filter(t=>!usedNames.includes(t.name));
-  const pool=rows.length?rows:gachaPoolForSlot(slot);
-  // 枠内のカードはレアリティによらず全て等確率(2026-12-23)
+const GACHA_RARITY_RATES=[0.55,0.28,0.12,0.05]; // [normal,rare,epic,legend]
+function gachaRollOne(){
+  const pool=gachaPool();
+  // レアリティによる確率変動(2026-12-23): 先にレアリティを抽選し、
+  // そのレアリティの中から等確率。該当が無ければ
+  // 下のレアリティ→上のレアリティの順に近い方へ落とす。
+  const want=rollRarity(GACHA_RARITY_RATES);
+  const order=["normal","rare","epic","legend"];
+  const wi=order.indexOf(want);
+  const tryOrder=[wi];
+  for(let d=1;d<4;d++){if(wi-d>=0)tryOrder.push(wi-d);if(wi+d<4)tryOrder.push(wi+d);}
+  for(const i of tryOrder){
+    const cand=pool.filter(t=>rarityOfName(t.name)===order[i]);
+    if(cand.length)return cand[Math.floor(Math.random()*cand.length)];
+  }
   return pool[Math.floor(Math.random()*pool.length)];
 }
-function gachaRollDeck(){
-  const used=[],out=[];
-  for(const slot of GACHA_SLOTS){
-    const t=gachaRollOne(slot,used);
-    used.push(t.name);out.push(t.name);
-  }
-  return out;
+function gachaRollCard(){
+  return gachaRollOne().name;
 }
 function gachaTmplByName(name){
   const t=cardListMainTemplates().find(x=>x.name===name);
@@ -9148,17 +9275,9 @@ function gachaHtml(){
       +px("gift")+" プレゼント "+GACHA_GIFT_STONES+"石</p>";
   if(G.gachaMsg)
     h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'+esc(G.gachaMsg)+"</p>";
-  // 祭壇: 放射光+後光の前で7枚が扇形に並び、中央の1枚が浮く
+  // 祭壇: 放射光+後光の前で1枚だけが浮く(1枚引き)
   h+='<div class="gachaStage"><div class="gachaRays"></div><div class="gachaHalo"></div>'
-    +'<div class="gachaFan">';
-  GACHA_SLOTS.forEach((slot,i)=>{
-    const ang=(i-3)*11, lift=Math.abs(i-3)*9, dx=(i-3)*36;
-    h+='<div class="gachaFanCard'+(slot>=5?" big":"")+'" style="transform:translateX('+dx+'px) rotate('
-      +ang+'deg) translateY('+lift+'px);z-index:'+(i===3?1:2)+'">'
-      +gachaBackArt(slot>=5?"legend":i%2?"epic":"rare")
-      +'<span class="fanCost">'+(slot>=5?"5+":slot)+"</span></div>";
-  });
-  h+='</div><div class="gachaHeroGlow"></div>'
+    +'<div class="gachaHeroGlow"></div>'
     +'<div class="gachaHeroWrap"><div class="gachaBackCard idle">'
     +gachaBackArt("legend")+"</div></div>"
     +'<span class="gachaSpark" style="left:12%;top:16%">'+px("sparkle")+"</span>"
@@ -9168,7 +9287,7 @@ function gachaHtml(){
     +'<div class="gachaPedestal"></div></div>'
     +'<div style="text-align:center">'
     +'<button class="gachaDrawBtn" onclick="drawGacha()"'+(canDraw?"":" disabled")+">"
-    +px("sparkle")+" 7枚引く"
+    +px("sparkle")+" 1枚引く"
     +(free?'<span class="freeBadge">無料</span>'
       :' <span class="stoneChip" style="padding:1px 8px;border:2px solid #7fd4ff">'
        +px("gem")+" "+price+"石</span>")
@@ -9176,25 +9295,40 @@ function gachaHtml(){
   if(!canDraw)
     h+='<p style="text-align:center;color:#ff8fa0;font-weight:bold">'
       +px("gem")+" 石が足りない(あと"+(price-st.stones)+"石)</p>";
-  if(G.gachaResult&&G.gachaResult.length===7){
-    h+="<h2>"+px("deck")+" "+esc(G.gachaResultName||"ガチャデッキ")+"</h2>"
+  if(G.gachaLastDraw){
+    const t=gachaTmplByName(G.gachaLastDraw);
+    if(t){
+      const m=makeCard(cloneTmpl(t));m.id=-3000;
+      h+="<h2>"+px("star")+" "+esc(G.gachaLastDraw)+"</h2>"
+        +'<div class="gachaResultGrid" style="grid-template-columns:repeat(4,1fr)">'
+        +'<div class="gSlot" style="grid-column:2/4;max-width:150px;margin:0 auto;width:100%">'
+        +cardHtml(m,{preview:true})
+        +'<div class="gName">'+esc(G.gachaLastDraw)+"</div></div></div>";
+    }
+  }
+  if(st.picks.length){
+    // 持ち込みカード一覧(同名は×n)。ゲーム開始時に1枚選んで入れ替える
+    const counts={};
+    st.picks.forEach(n=>{counts[n]=(counts[n]||0)+1;});
+    const names=Object.keys(counts).sort((a,b)=>{
+      const ta=gachaTmplByName(a),tb=gachaTmplByName(b);
+      return ((ta?ta.cost:99)-(tb?tb.cost:99))||a.localeCompare(b,"ja");});
+    h+="<h2>"+px("gem")+" 持ち込み "+st.picks.length+"枚</h2>"
       +'<div class="gachaResultGrid">';
-    G.gachaResult.forEach((name,i)=>{
+    names.forEach((name,i)=>{
       const t=gachaTmplByName(name);if(!t)return;
-      const m=makeCard(cloneTmpl(t));m.id=-(3000+i);
+      const m=makeCard(cloneTmpl(t));m.id=-(3050+i);
       h+='<div class="gSlot">'+cardHtml(m,{preview:true})
-        +(isCardLocked(name)?'<span class="gachaLockTag">'+px("lock")+" 未解放</span>":"")
+        +(counts[name]>1?'<span class="gPickTag">×'+counts[name]+"</span>":"")
         +'<div class="gName">'+esc(name)+"</div></div>";
     });
-    h+='</div><div class="choiceRow">'
-      +'<button style="font-size:18px;padding:14px 34px;background:#2e7d32" '
-      +'onclick="startRunWithGachaResult()">'+px("play")+" このデッキで開始</button>"
-      +"</div>";
+    h+="</div>";
   }
   if(st.decks.length){
-    h+="<h2>"+px("deck")+" ガチャデッキ</h2>";
+    h+="<h2>"+px("deck")+" 旧ガチャデッキ</h2>";
     st.decks.forEach((d,i)=>{
-      h+='<div class="gachaDeckRow"><span class="gdName">'+px("deck")+" "+esc(d.name)+"</span>"
+      h+='<div class="gachaDeckRow"><span class="gdName">'+px("deck")+" "
+        +esc(d.pick?d.pick:d.name)+"</span>"
         +'<button style="background:#2e7d32" onclick="startRunWithGachaDeck('+i+')">'
         +px("play")+" 開始</button>"
         +'<button class="warn" onclick="deleteGachaDeck('+i+')">削除</button>'
@@ -9214,13 +9348,11 @@ function drawGacha(){
   const price=gachaPrice();
   if(price>0&&st.stones<price){G.gachaMsg="石が足りない";render();return;}
   st.stones-=price;st.countToday++;st.totalDraws++;
-  const cards=gachaRollDeck();
-  const name="ガチャデッキ"+st.totalDraws;
-  st.decks.unshift({name:name,cards:cards.slice(),date:gachaToday()});
+  const name=gachaRollCard();
+  st.picks.push(name);
   saveGacha();
-  G.gachaMsg="";G.gachaGiftMsg=false;
-  G.gachaResult=cards;G.gachaResultName=name;
-  showGachaFx(cards,()=>{
+  G.gachaMsg="";G.gachaGiftMsg=false;G.gachaLastDraw=name;
+  showGachaFx([name],()=>{
     SFX.win();render();
     const ov=document.querySelector(".overlay");
     if(ov)ov.scrollTop=0;
@@ -9257,7 +9389,7 @@ function showGachaFx(cards,done){
     if(fxId!==gachaFxSeq||finished)return;
     if(idx>=cards.length){finish();return;}
     clearTimers();
-    const name=cards[idx],slot=GACHA_SLOTS[idx],last=idx===cards.length-1;
+    const name=cards[idx],last=idx===cards.length-1;
     const t=gachaTmplByName(name),r=rarityOfName(name);
     const tm=GACHA_FX_TIMING[r]||GACHA_FX_TIMING.normal;
     const tame=tm.tame+(last?560:0);
@@ -9287,8 +9419,8 @@ function showGachaFx(cards,done){
     el.style.setProperty("--gfGlowSoft",tm.soft);
     el.innerHTML='<div class="gfVignette"></div><div class="gfPanel">'
       +'<div class="gfPips">'+pips+"</div>"
-      +'<div class="gfSlotLabel'+(last?" big":"")+'">'
-      +(slot>=5?"5コスト以上":slot+"コスト")+"</div>"
+      +'<div class="gfSlotLabel big">'
+      +(t?t.cost+"コスト":"")+"</div>"
       +'<div class="gfStage"><div class="gfPillar"></div>'
       +'<div class="gfRing r1"></div><div class="gfRing r2"></div>'+moteHtml
       +'<div class="gfCardWrap"><div class="gfSpin">'
@@ -9398,9 +9530,6 @@ function startRunWithDeckNames(names){
   G.battle=1;
   if(perks.deckPick)openDeckPick();
   else openFreeShop();
-}
-function startRunWithGachaResult(){
-  if(G.gachaResult)startRunWithDeckNames(G.gachaResult);
 }
 function startRunWithGachaDeck(i){
   const st=gachaState();
@@ -10071,8 +10200,8 @@ function deckSectionHtml(section){
   else h+=deckCardsHtml(deck);
   return h;
 }
-/* デッキ一覧タブ(2026-12-23): タイトルから開いたときだけ
-   「作ったデッキ」「初期デッキ」(ガチャで出た初期デッキ)の2タブ。
+/* デッキ一覧(2026-12-23): タイトルから開いたときは作ったデッキだけを
+   普通に表示する(タブは両方とも不要で削除)。
    一覧は量が多いのでデッキ名と一番コストの高いカードだけ表示し、
    タップで詳細(コード・マナカーブ・全カード・開始・削除)を開く。
    戦闘中などの自分のデッキ確認は従来通り1セクション表示。 */
@@ -10090,16 +10219,8 @@ function deckTopCard(deck){
   }
   return best;
 }
-function deckListEntries(tab){
+function deckListEntries(){
   const cd=G.challengeData,out=[];
-  if(tab==="gacha"){
-    gachaState().decks.forEach((d,i)=>{
-      out.push({key:"gacha:"+i,name:d.name,codeName:d.name,
-        deck:d.cards.map(gachaTmplByName).filter(Boolean),
-        gachaIndex:i});
-    });
-    return out;
-  }
   if(cd.lastClearDeck)
     out.push({key:"lastClear",name:"直近のクリアデッキ",
       codeName:"直近のクリアデッキ",deck:cd.lastClearDeck,lastClear:true});
@@ -10115,11 +10236,7 @@ function deckListEntries(tab){
 }
 function deckListActionsHtml(e){
   let h='<div class="deckListActions">';
-  if(e.gachaIndex!=null)
-    h+='<button style="background:#2e7d32" onclick="startGachaDeckFromList('+e.gachaIndex+')">'
-      +px("play")+' 開始</button>'
-      +'<button class="warn" onclick="deleteGachaDeckFromList('+e.gachaIndex+')">削除</button>';
-  else if(e.savedId){
+  if(e.savedId){
     if(G.challengeData.unlocked)
       h+='<button style="background:#2e7d32" onclick="startSavedDeckFromList(\''+e.savedId+'\')">'
         +px("trophy")+' チャレンジ開始</button>';
@@ -10159,17 +10276,8 @@ function deckViewerHtml(){
     +(G.screen==="start"?"デッキ一覧":"自分のデッキ")+"</h1>"
     +'<button class="deckCloseBtn" onclick="closeDeckViewer()">閉じる</button></div>';
   if(G.screen==="start"){
-    const tab=G.deckListTab==="gacha"?"gacha":"made";
-    const made=deckListEntries("made"),gacha=deckListEntries("gacha");
-    const entries=tab==="gacha"?gacha:made;
-    h+='<div class="deckTabs" role="tablist">'
-      +'<button class="deckTabBtn'+(tab==="made"?" active":"")+'" role="tab" '
-      +'onclick="setDeckListTab(\'made\')">'+px("deck")+' 作ったデッキ'
-      +'<span class="tabCount">'+made.length+"</span></button>"
-      +'<button class="deckTabBtn'+(tab==="gacha"?" active":"")+'" role="tab" '
-      +'onclick="setDeckListTab(\'gacha\')">'+px("gem")+' 初期デッキ'
-      +'<span class="tabCount">'+gacha.length+"</span></button></div>"
-      +'<div class="deckListRows">';
+    const entries=deckListEntries();
+    h+='<div class="deckListRows" style="margin-top:10px">';
     if(entries.length)entries.forEach((e,i)=>{h+=deckListRowHtml(e,i);});
     else h+='<div class="statChips"><span class="chip">0</span></div>';
     h+="</div>";
@@ -10190,22 +10298,9 @@ function refreshDeckViewer(){
   const panel2=el.querySelector(".deckPanel");
   if(panel2)panel2.scrollTop=top;
 }
-function setDeckListTab(tab){
-  G.deckListTab=tab==="gacha"?"gacha":"made";
-  G.deckListOpen=null;
-  SFX.button();refreshDeckViewer();
-}
 function toggleDeckListRow(key){
   G.deckListOpen=G.deckListOpen===key?null:key;
   SFX.button();refreshDeckViewer();
-}
-function startGachaDeckFromList(i){
-  closeDeckViewer();startRunWithGachaDeck(i);
-}
-function deleteGachaDeckFromList(i){
-  const st=gachaState();
-  st.decks.splice(i,1);saveGacha();
-  G.deckListOpen=null;SFX.button();refreshDeckViewer();
 }
 function deleteSavedDeckFromList(id){
   deleteSavedDeck(id);
@@ -10226,7 +10321,6 @@ function startStarterFromList(){
 function openDeckViewer(){
   const el=document.getElementById("deckViewer");
   if(!el)return;
-  if(G.screen==="start"&&!G.deckListTab)G.deckListTab="made";
   el.innerHTML=deckViewerHtml();
   el.hidden=false;
   G.deckViewerOpen=true;
@@ -10332,6 +10426,8 @@ function render(){
   if(G.screen==="ticketshop"){morphApp(ticketShopHtml());refreshAttackArrow();return;}
   if(G.screen==="cardlist"){morphApp(cardListHtml());refreshAttackArrow();return;}
   if(G.screen==="gacha"){morphApp(gachaHtml());refreshAttackArrow();return;}
+  if(G.screen==="bringpick"){morphApp(bringPickHtml());refreshAttackArrow();return;}
+  if(G.screen==="swappick"){morphApp(swapPickHtml());refreshAttackArrow();return;}
   if(G.screen==="freeshop"){morphApp(freeShopHtml());refreshAttackArrow();return;}
   if(G.screen==="retry"){morphApp(retryHtml());refreshAttackArrow();return;}
   if(G.screen==="deckpick"){morphApp(deckPickHtml());refreshAttackArrow();return;}
