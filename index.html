@@ -2104,6 +2104,71 @@ body:has(#pendingBar) #queueBar{top:122px}
 .cardListOff{position:absolute;right:-3px;top:24px;z-index:8;background:#4a148c;color:#fff;border:2px solid #cdb4f0;padding:1px 5px;font-size:11px;line-height:1.3;box-shadow:2px 2px 0 rgba(0,0,0,.55);pointer-events:none}
 @media(max-width:640px){.cardListGrid{gap:6px}.cardListName{font-size:11.5px}.costFilterBtn{min-width:29px;padding:6px 4px;font-size:14px}.cardListFilters{gap:4px}}
 </style>
+
+<style id="gacha-20261223">
+/* 初期デッキガチャ(2026-12-23試作): ドット/段差のみ、説明文なし */
+.gachaPanel{max-width:640px}
+.gachaHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.gachaHead h1{margin:0}
+.stoneChip{border-color:#7fd4ff!important;background:rgba(10,40,70,.9)!important;color:#cfeeff}
+.stoneChip .pxIcon{width:20px;height:20px;vertical-align:-4px}
+.freeBadge{display:inline-block;background:#2e7d32;color:#fff;border:2px solid #8fd694;
+  box-shadow:3px 3px 0 rgba(0,0,0,.5);padding:1px 8px;font-size:13px;margin-left:6px}
+.gachaBackWrap{display:flex;justify-content:center;margin:14px 0 6px}
+.gachaBackCard{width:150px;height:212px;position:relative;
+  filter:drop-shadow(6px 7px 0 rgba(0,0,0,.55))}
+.gachaBackCard svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+.gachaBackCard.idle{animation:gachaIdle 1.6s steps(8,end) infinite}
+@keyframes gachaIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.gachaCurve{display:flex;gap:6px;justify-content:center;margin:10px 0;flex-wrap:wrap}
+.gachaCurve .slot{width:38px;height:38px;display:flex;align-items:center;justify-content:center;
+  border:3px solid #c9a45c;background:rgba(20,16,48,.9);color:#ffd76a;
+  font-size:19px;font-weight:bold;box-shadow:3px 3px 0 rgba(0,0,0,.5)}
+.gachaCurve .slot.big{border-color:#e84a5f;color:#ff8fa0;width:52px}
+.gachaDrawBtn{font-size:21px;padding:16px 46px;background:#6a1b9a}
+.gachaDrawBtn:disabled{opacity:.45}
+.gachaResultGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.gachaResultGrid .gSlot{position:relative}
+.gachaResultGrid .card{width:100%;aspect-ratio:66/93;min-height:0;margin:0;box-sizing:border-box}
+.gachaResultGrid .gName{font-size:11px;text-align:center;margin-top:2px;color:#eef1ff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gachaLockTag{position:absolute;top:-6px;right:-4px;z-index:6;background:#341a52;
+  border:2px solid #cdb4f0;color:#e8c8ff;font-size:11px;padding:0 5px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5)}
+.gachaDeckRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+  border:3px solid rgba(201,164,92,.6);background:rgba(16,14,40,.85);
+  padding:8px 10px;margin:8px 0;box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+.gachaDeckRow .gdName{font-weight:bold;color:#ffd76a}
+.gachaDeckRow .gdMeta{font-size:12px;color:#cfd8ff;width:100%;text-align:center}
+#gachaFx{position:fixed;inset:0;z-index:86;display:flex;align-items:center;
+  justify-content:center;padding:16px;background:rgba(2,4,14,.86)}
+.gfPanel{display:flex;flex-direction:column;align-items:center;gap:10px}
+.gfCount{font-size:20px;font-weight:bold;color:#ffd76a;letter-spacing:2px;
+  text-shadow:3px 3px 0 #5a3400}
+.gfStage{position:relative;width:172px;height:242px;perspective:640px}
+.gfSpin{position:absolute;inset:0;transform-style:preserve-3d;
+  animation:tfSpin 1.05s steps(24,end) forwards}
+.gfFace{position:absolute;inset:0;backface-visibility:hidden;
+  -webkit-backface-visibility:hidden}
+.gfFace.gfFront{transform:rotateY(180deg)}
+.gfFace>.card{width:100%;height:100%;min-height:0;margin:0}
+.gfFace .gachaBackCard{width:100%;height:100%}
+.gfStage .flipBurst{top:50%}
+#gachaFx.gfDone .gfSpin{animation:tfLand .2s steps(4,end) forwards}
+#gachaFx.gfDone .gfBackFace{visibility:hidden}
+.gfName{font-size:22px;font-weight:bold;color:#fff3d6;min-height:30px;
+  text-shadow:3px 3px 0 rgba(0,0,0,.7)}
+.gfRarity{font-size:15px;min-height:22px}
+.gfFoot{height:64px;display:flex;align-items:flex-start;gap:10px}
+.gfFoot button{font-size:17px;padding:11px 34px}
+.gfGlow-rare{box-shadow:0 0 0 4px rgba(127,212,255,.9),0 0 0 8px rgba(58,123,217,.45)}
+.gfGlow-epic{box-shadow:0 0 0 4px #e8c8ff,0 0 0 8px rgba(154,95,192,.8),0 0 0 12px rgba(106,79,163,.45)}
+.gfGlow-legend{box-shadow:0 0 0 4px #fff3b0,0 0 0 8px #ffd76a,0 0 0 12px rgba(217,154,31,.7),0 0 0 16px rgba(201,74,58,.4)}
+@media (max-width:640px){
+  .gfStage{width:156px;height:220px}
+  .gachaBackCard{width:132px;height:186px}
+}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -2117,7 +2182,7 @@ body:has(#pendingBar) #queueBar{top:122px}
 /* ================= ドット絵アイコン(UI用) =================
    12x12のピクセルマップ文字列からinline SVGを生成する。
    OS絵文字は使わない(キャラクター絵もCARD_ARTのドット絵)。 */
-const PX_ICONS={ticket:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},ticketGold:{p:{k:"#191007",r:"#d99a1f",R:"#ffd76a",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},lock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg..gk.../..kkkkkkkk../.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},unlock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg.....k./..kkkkkkk.gk/.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},heart:{p:{k:"#191007",r:"#e83a4a",R:"#ff8a96",d:"#a31624",w:"#fff3f3"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRwRrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},heartOff:{p:{k:"#5a6478",r:"#232c4a",R:"#39466e",d:"#161e38"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRRrrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},gold:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".....kk...../....kGGk..../...kkGGkk.../..kddddddk../.kgGGGGGGgk./kgGwGGGGGGdk/kgGGGGGGGGdk/kgGGGGGGdddk/.kgGGGGddgk./.kggggggggk./..kkkkkkkk../............"},coin:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6"},r:"...kkkkkk.../..kGGGGGGk../.kGwGGGGGGk./.kGGkkkkGGk./kGGGkwwkGGGk/kGGGkwGGGGGk/kGGGkGGkGGGk/.kGGkkkkGGk./.kGGGGGGGgk./..kggggggk../...kkkkkk.../............"},soundOn:{p:{k:"#191007",w:"#eef1ff",b:"#7fd4ff"},r:"............/......k...b./.....kwk...b/..kk.kwwk.b./.kwwkkwwwk.b/kwwwwwwwwk.b/kwwwwwwwwk.b/.kwwkkwwwk.b/..kk.kwwk.b./.....kwk...b/......k...b./............"},soundOff:{p:{k:"#191007",w:"#8b96b8",r:"#e84a5f"},r:"............/......k..r.r/.....kwk..r./..kk.kwwkr.r/.kwwkkwwwkr./kwwwwwwwwk../kwwwwwwwwkr./.kwwkkwwwkr./..kk.kwwkr.r/.....kwk..r./......k..r.r/............"},deck:{p:{k:"#191007",w:"#f7ecd2",b:"#3a5bd9",g:"#ffd76a",d:"#8a6d3b"},r:"..kkkkkkkk../.kwwwwwwwwk./.kwbbbbbbwk./.kwbggggbwk./.kwbgwwgbwk./.kwbggggbwk./.kwbbbbbbwk./.kwwwwwwwwk./.kwddddddwk./.kwwwwwwwwk./..kkkkkkkk../............"},sword:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:"..........kk/.........ksk/........kssk/..k....kssk./.ksk..kssk../.ksskkkssk../..ksskkssk../...kssgkk.../..kggkggk.../.kggk.kbbk../.kk...kbbk../.......kk..."},trophy:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".kkkkkkkkkk./kgkGGGGGGkgk/kgkGwGGGGkgk/.kkGGGGGGkk./..kGGGGGGk../...kGGGGk.../....kGGk..../....kddk..../...kGGGGk.../..kGGGGGGk../..kkkkkkkk../............"},cart:{p:{k:"#191007",s:"#dfe8ff",g:"#c9a45c",r:"#e84a5f"},r:"............/kk........../.kkkkkkkkkk./..ksssssssk./..ksrsskssk./..ksssssssk./...kkkkkkk../....k...k.../...kkk.kkk../...ksk.ksk../...kkk.kkk../............"},gift:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",g:"#ffd76a",b:"#3a5bd9"},r:"...kk..kk.../..krrkkrrk../..krrkkrrk../.kkkkkkkkkk./.kbbbbgbbbbk/.kkkkkgkkkk./.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kkkkkkkkkk./............"},shuffle:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694"},r:"............/......kkkk../.....kbbbbkk/..kkkkbbkkbk/.kbbbbk..kk./..kkkk....../......kkkk../..kkkkggkk../.kggggk.kk../..kkkkggkkbk/.....kggggkk/......kkkk.."},trash:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",d:"#4a5878"},r:"....kkkk..../...kssssk.../.kkkkkkkkkk./.kSSSSSSSSk./..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../...kssssk.../...kkkkkk.../............"},home:{p:{k:"#191007",r:"#c94a3a",w:"#f7ecd2",d:"#6e4a22"},r:".....kk...../....krrk..../...krrrrk.../..krrrrrrk../.krrrrrrrrk./kkkkkkkkkkkk/.kwwwwwwwwk./.kwwkkkkwwk./.kwwkddkwwk./.kwwkddkwwk./.kkkkkkkkkk./............"},robot:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",b:"#7fd4ff",r:"#e84a5f"},r:".....kk...../....krrk..../.....kk...../.kkkkkkkkkk./kskSSSSSSksk/kskSbSSbSksk/.kSSSSSSSSk./.kSkkkkkkSk./.kSSSSSSSSk./..kkkkkkkk../...k....k.../..kkk..kkk.."},gamepad:{p:{k:"#191007",p:"#6a4fa3",P:"#9a7ac8",w:"#eef1ff",r:"#e84a5f",g:"#8fd694"},r:"............/..kkkkkkkk../.kPPPPPPPPk./kPPwPPPPrrPk/kPwwwPPPrgPk/kPPwPPPPggPk/kPPPPPPPPPPk/.kkkPPPPkkk./..kk....kk../............/............/............"},chart:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694",y:"#ffd76a",r:"#e84a5f"},r:"............/.k.....kk.../.k....krrk../.k....krrk../.k.kk.krrk../.kkggkrrk.../.kkggkrrk.../.kbbkrrk..../.kbbkrrk..../.kyykrrk..../.kkkkkkkkkk./............"},copy:{p:{k:"#191007",w:"#f7ecd2",s:"#9fb4d8",b:"#3a5bd9"},r:"...kkkkkkk../..kwwwwwwwk./..kwbbbbbwk./..kwbbbbbwk./.kkkkkkkwkk./.kwwwwwwk.k./.kwbbbbbkk../.kwbbbbbwk../.kwbbbbbwk../.kwwwwwwwk../.kkkkkkkkk../............"},import:{p:{k:"#191007",b:"#7fd4ff",w:"#eef1ff",g:"#c9a45c"},r:".....kk...../....kbbk..../....kbbk..../..k.kbbk.k../...kbbbbk.../....kbbk..../.....kk...../.kkkkkkkkkk./.kggggggggk./.kggggggggk./.kkkkkkkkkk./............"},check:{p:{k:"#191007",g:"#4caf50",G:"#8fd694",w:"#eaffea"},r:"............/..........kk/.........kGk/........kGk./.kk....kGk../kGGk..kGk.../kGGGkkGk..../.kGGGGGk..../..kGGGk...../...kGk....../....k......./............"},star:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",d:"#d99a1f"},r:".....kk...../....kYYk..../....kYYk..../.kkkkYYkkkk./kYYYYYYYYYdk/.kYYYYYYddk./..kYYYYddk../..kYYkkddk../.kYYk..kddk./.kYk....kdk./.kk......kk./............"},warn:{p:{k:"#191007",y:"#ffd76a",d:"#191007"},r:".....kk...../....kyyk..../....kyyk..../...kyddyk.../...kyddyk.../..kyyddyyk../..kyyddyyk../.kyyyyyyyyk./.kyyyddyyyk./kyyyyyyyyyyk/kkkkkkkkkkkk/............"},skull:{p:{k:"#191007",w:"#f2ecd8",d:"#191007"},r:"...kkkkkk.../..kwwwwwwk../.kwwwwwwwwk./.kwwkkkkwwk./.kwkddddkwk./.kwwkkkkwwk./..kwwwwwwk../...kwkwkwk../...kkkkkkk../............/............/............"},shield:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#eef1ff",g:"#ffd76a"},r:".kkkkkkkkkk./kBBbbbbbbBBk/kBbwwwwwwbBk/kBbwggggwbBk/kBbwgwwgwbBk/.kbwgwwgwbbk/.kbbggggbbk./..kbbbbbbk../...kbbbbk.../....kbbk..../.....kk...../............"},snow:{p:{k:"#bdefff",b:"#7fd4ff"},r:".....bb...../.b...bb...b./..b..bb..b../...bbbbbb.../.bbbbbbbbbb./....bbbb..../.bbbbbbbbbb./...bbbbbb.../..b..bb..b../.b...bb...b./.....bb...../............"},zzz:{p:{k:"#191007",b:"#7fd4ff",p:"#9a7ac8"},r:"............/.kkkk......./.kbbbk..kkk./....bk.kpppk/...bk....pk./..bk....pk../.kbbbk.kpppk/.kkkk..kkk../............/............/............/............"},run:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#f7ecd2",b:"#7fd4ff"},r:"............/..bb......../.bbbb.kkk.../..bb.kRRRk../....kRRRRk../.bb.kRRRRk../....kRRRRkk./....kRRRRRRk/....kwwwwwwk/....kkkkkkkk/............/............"},hourglass:{p:{k:"#191007",g:"#c9a45c",s:"#ffd76a",w:"#bdefff"},r:".kkkkkkkkkk./.kggggggggk./..kwwwwwwk../...kwsswk.../....kssk..../.....kk...../....kssk..../...kssssk.../..kssssssk../.kggggggggk./.kkkkkkkkkk./............"},guardShield:{p:{k:"#102a3a",w:"#ffffff",L:"#cfeeff",b:"#8fd8ff"},r:"....kkkk..../...kwwwwk.../..kwLLLLbk../..kwLLLLbk../..kwLLLLbk../..kLLLLLbk../..kLLLLLbk../...kLLLbk.../...kLLLbk.../....kLbk..../.....kk...../............"},target:{p:{k:"#191007",r:"#e83a4a",w:"#f7ecd2"},r:"...kkkkkk.../..krrrrrrk../.krwwwwwwrk./.krwrrrrwrk./krwrwwwwrwrk/krwrwrrwrwrk/krwrwrrwrwrk/krwrwwwwrwrk/.krwrrrrwrk./.krwwwwwwrk./..krrrrrrk../...kkkkkk..."},play:{p:{k:"#191007",g:"#4caf50",G:"#8fd694"},r:"............/..kk......../..kGk......./..kGGk....../..kGGGk...../..kGGGGk..../..kGGGk...../..kGGk....../..kGk......./..kk......../............/............"},pause:{p:{k:"#191007",w:"#eef1ff"},r:"............/..kkk..kkk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kkk..kkk../............/............"},ff:{p:{k:"#191007",g:"#ffd76a",G:"#fff3b0"},r:"............/.kk....kk.../.kGk...kGk../.kGGk..kGGk./.kGGGk.kGGGk/.kGGGGkkGGGk/.kGGGk.kGGGk/.kGGk..kGGk./.kGk...kGk../.kk....kk.../............/............"},flag:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",b:"#6e4a22",g:"#ffd76a"},r:"..kk......../..kbkkkkkkk./..kbkRRRRRrk/..kbkRgggrrk/..kbkRRRRRrk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},compass:{p:{k:"#191007",g:"#c9a45c",w:"#f7ecd2",r:"#e84a5f",b:"#3a5bd9"},r:"...kkkkkk.../..kggggggk../.kgwwwwwwgk./.kgwwrrwwgk./kgwwwrrwwwgk/kgwwrrrrwwgk/kgwwbbbbwwgk/kgwwwbbwwwgk/.kgwwbbwwgk./.kgwwwwwwgk./..kggggggk../...kkkkkk..."},feather:{p:{k:"#191007",w:"#eef1ff",b:"#bdefff",d:"#7a8ab0"},r:".......kkk../......kwwwk./.....kwbwwk./....kwbwwk../...kwbwwk.../..kwbwwk..../.kwbwwk...../.kwbwk....../kdwk......../kk........../............/............"},horn:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",r:"#c94a3a"},r:"..........kk/.........kGG/........kGGk/.......kGGgk/..kkkkkGGgk./.krrrrGGGGk./.krrrrGGGGk./..kkkkkGGgk./.......kGGgk/........kGGk/.........kGG/..........kk"},bomb:{p:{k:"#191007",d:"#2a3048",D:"#4a5878",y:"#ffd76a",o:"#ff8a3a"},r:".......y.y../......yoy.../.......y..../.....kkk..../....kDDDk.../...kDDDDDk../..kDDddddDk./..kDddddddk./..kdddddddk./...kdddddk../....kkkkk.../............"},swirl:{p:{k:"#191007",p:"#9a7ac8",P:"#cdb4f0",b:"#7fd4ff"},r:"...kkkkkk.../..kPPPPPPk../.kPPkkkkPPk./.kPk....kPk./kPk.kbbk.kPk/kPk.kbPk.kPk/kPk.kPPk.kPk/.kPk.kkkkPk./.kPk....kPk./.kPPkkkkPPk./..kPPPPPPk../...kkkkkk..."},sparkle:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",w:"#ffffff"},r:".....kk...../....kYYk..../....kYYk..../.kk.kYYk.kk./kYYkkYYkkYYk/.kYYYYYYYYk./..kYYwwYYk../.kYYYYYYYYk./kYYkkYYkkYYk/.kk.kYYk.kk./....kYYk..../.....kk....."},oni:{p:{k:"#191007",r:"#c94a3a",R:"#e87a5a",w:"#f7ecd2",y:"#ffd76a"},r:".kk......kk./.kyk....kyk./..kykkkkkyk./..kRRRRRRk../.kRwwRRwwRk./.kRwkRRkwRk./.kRRRRRRRRk./.kRwwwwwwRk./..kRwkwkwk../...kkkkkk.../............/............"},person:{p:{k:"#191007",s:"#f0c8a0",b:"#3a5bd9",B:"#7fa8e8",h:"#4a3220"},r:"....kkkk..../...khhhhk.../...kssssk.../...kskssk.../....kssk..../..kkbbbbkk../.kBbBBBBbBk./.kBbBBBBbBk./.kkBBBBBBkk./...kbbbbk.../...kkkkkk.../............"},hand:{p:{k:"#191007",s:"#f0c8a0",S:"#ffd9b0"},r:"...k.k.k..../..ksksksk.../..kskskskk../..kssssssk../.kssssssssk./.kSsssssssk./.kSssssssk../..ksssssk.../...kkkkk..../............/............/............"},save:{p:{k:"#191007",b:"#3a5bd9",w:"#eef1ff",s:"#9fb4d8"},r:".kkkkkkkkk../.kbbbbbbbkkk/.kbwwwwwwkk./.kbwsssswkk./.kbwwwwwwbk./.kbbbbbbbbk./.kbkkkkkkbk./.kbkwwwwkbk./.kbkwwwwkbk./.kbkkkkkkbk./.kkkkkkkkkk./............"},party:{p:{k:"#191007",y:"#ffd76a",r:"#e84a5f",b:"#7fd4ff",g:"#8fd694",p:"#cdb4f0"},r:".r..y...b.../..r...y...b./.kkkkkkkk.../krybgrypbkk./.kppppppk.../..kppppk..../...kppk..g../....kk....../..g....r..../.g......r.../............/............"},goalFlag:{p:{k:"#191007",w:"#f7ecd2",d:"#2a3048",b:"#6e4a22"},r:"..kkkkkkkkk./..kbkwdkwdk./..kbkdkwdkwk/..kbkwdkwdk./..kbkdkwdkwk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},repeat:{p:{k:"#191007",g:"#8fd694",b:"#7fd4ff"},r:"............/...kkkkkkk../..kgggggggkk/.kgk.....kkb/.kgk.......b/.kgk......../........bkb./.b.......bkb/.kbk....kbk./..kkbbbbbbk./...kkkkkk.../............"},swords:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:".kk......kk./.ksk....ksk./.kssk..kssk./..ksskkkssk./...ksskkssk./....kssssk../...kggkggk../..kggk.kggk./.kbbk...kbbk/.kbbk...kbbk/..kk.....kk./............"},dice:{p:{k:"#191007",w:"#f7ecd2",r:"#e84a5f",d:"#2a3048"},r:".kkkkkkkkkk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kwwwwwwwwk./.kwwwrrwwwk./.kwwwrrwwwk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kkkkkkkkkk./............"}};
+const PX_ICONS={ticket:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},ticketGold:{p:{k:"#191007",r:"#d99a1f",R:"#ffd76a",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},lock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg..gk.../..kkkkkkkk../.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},unlock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg.....k./..kkkkkkk.gk/.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},heart:{p:{k:"#191007",r:"#e83a4a",R:"#ff8a96",d:"#a31624",w:"#fff3f3"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRwRrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},heartOff:{p:{k:"#5a6478",r:"#232c4a",R:"#39466e",d:"#161e38"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRRrrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},gold:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".....kk...../....kGGk..../...kkGGkk.../..kddddddk../.kgGGGGGGgk./kgGwGGGGGGdk/kgGGGGGGGGdk/kgGGGGGGdddk/.kgGGGGddgk./.kggggggggk./..kkkkkkkk../............"},coin:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6"},r:"...kkkkkk.../..kGGGGGGk../.kGwGGGGGGk./.kGGkkkkGGk./kGGGkwwkGGGk/kGGGkwGGGGGk/kGGGkGGkGGGk/.kGGkkkkGGk./.kGGGGGGGgk./..kggggggk../...kkkkkk.../............"},soundOn:{p:{k:"#191007",w:"#eef1ff",b:"#7fd4ff"},r:"............/......k...b./.....kwk...b/..kk.kwwk.b./.kwwkkwwwk.b/kwwwwwwwwk.b/kwwwwwwwwk.b/.kwwkkwwwk.b/..kk.kwwk.b./.....kwk...b/......k...b./............"},soundOff:{p:{k:"#191007",w:"#8b96b8",r:"#e84a5f"},r:"............/......k..r.r/.....kwk..r./..kk.kwwkr.r/.kwwkkwwwkr./kwwwwwwwwk../kwwwwwwwwkr./.kwwkkwwwkr./..kk.kwwkr.r/.....kwk..r./......k..r.r/............"},deck:{p:{k:"#191007",w:"#f7ecd2",b:"#3a5bd9",g:"#ffd76a",d:"#8a6d3b"},r:"..kkkkkkkk../.kwwwwwwwwk./.kwbbbbbbwk./.kwbggggbwk./.kwbgwwgbwk./.kwbggggbwk./.kwbbbbbbwk./.kwwwwwwwwk./.kwddddddwk./.kwwwwwwwwk./..kkkkkkkk../............"},sword:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:"..........kk/.........ksk/........kssk/..k....kssk./.ksk..kssk../.ksskkkssk../..ksskkssk../...kssgkk.../..kggkggk.../.kggk.kbbk../.kk...kbbk../.......kk..."},trophy:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".kkkkkkkkkk./kgkGGGGGGkgk/kgkGwGGGGkgk/.kkGGGGGGkk./..kGGGGGGk../...kGGGGk.../....kGGk..../....kddk..../...kGGGGk.../..kGGGGGGk../..kkkkkkkk../............"},cart:{p:{k:"#191007",s:"#dfe8ff",g:"#c9a45c",r:"#e84a5f"},r:"............/kk........../.kkkkkkkkkk./..ksssssssk./..ksrsskssk./..ksssssssk./...kkkkkkk../....k...k.../...kkk.kkk../...ksk.ksk../...kkk.kkk../............"},gift:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",g:"#ffd76a",b:"#3a5bd9"},r:"...kk..kk.../..krrkkrrk../..krrkkrrk../.kkkkkkkkkk./.kbbbbgbbbbk/.kkkkkgkkkk./.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kkkkkkkkkk./............"},shuffle:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694"},r:"............/......kkkk../.....kbbbbkk/..kkkkbbkkbk/.kbbbbk..kk./..kkkk....../......kkkk../..kkkkggkk../.kggggk.kk../..kkkkggkkbk/.....kggggkk/......kkkk.."},trash:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",d:"#4a5878"},r:"....kkkk..../...kssssk.../.kkkkkkkkkk./.kSSSSSSSSk./..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../...kssssk.../...kkkkkk.../............"},home:{p:{k:"#191007",r:"#c94a3a",w:"#f7ecd2",d:"#6e4a22"},r:".....kk...../....krrk..../...krrrrk.../..krrrrrrk../.krrrrrrrrk./kkkkkkkkkkkk/.kwwwwwwwwk./.kwwkkkkwwk./.kwwkddkwwk./.kwwkddkwwk./.kkkkkkkkkk./............"},robot:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",b:"#7fd4ff",r:"#e84a5f"},r:".....kk...../....krrk..../.....kk...../.kkkkkkkkkk./kskSSSSSSksk/kskSbSSbSksk/.kSSSSSSSSk./.kSkkkkkkSk./.kSSSSSSSSk./..kkkkkkkk../...k....k.../..kkk..kkk.."},gamepad:{p:{k:"#191007",p:"#6a4fa3",P:"#9a7ac8",w:"#eef1ff",r:"#e84a5f",g:"#8fd694"},r:"............/..kkkkkkkk../.kPPPPPPPPk./kPPwPPPPrrPk/kPwwwPPPrgPk/kPPwPPPPggPk/kPPPPPPPPPPk/.kkkPPPPkkk./..kk....kk../............/............/............"},chart:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694",y:"#ffd76a",r:"#e84a5f"},r:"............/.k.....kk.../.k....krrk../.k....krrk../.k.kk.krrk../.kkggkrrk.../.kkggkrrk.../.kbbkrrk..../.kbbkrrk..../.kyykrrk..../.kkkkkkkkkk./............"},copy:{p:{k:"#191007",w:"#f7ecd2",s:"#9fb4d8",b:"#3a5bd9"},r:"...kkkkkkk../..kwwwwwwwk./..kwbbbbbwk./..kwbbbbbwk./.kkkkkkkwkk./.kwwwwwwk.k./.kwbbbbbkk../.kwbbbbbwk../.kwbbbbbwk../.kwwwwwwwk../.kkkkkkkkk../............"},import:{p:{k:"#191007",b:"#7fd4ff",w:"#eef1ff",g:"#c9a45c"},r:".....kk...../....kbbk..../....kbbk..../..k.kbbk.k../...kbbbbk.../....kbbk..../.....kk...../.kkkkkkkkkk./.kggggggggk./.kggggggggk./.kkkkkkkkkk./............"},check:{p:{k:"#191007",g:"#4caf50",G:"#8fd694",w:"#eaffea"},r:"............/..........kk/.........kGk/........kGk./.kk....kGk../kGGk..kGk.../kGGGkkGk..../.kGGGGGk..../..kGGGk...../...kGk....../....k......./............"},star:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",d:"#d99a1f"},r:".....kk...../....kYYk..../....kYYk..../.kkkkYYkkkk./kYYYYYYYYYdk/.kYYYYYYddk./..kYYYYddk../..kYYkkddk../.kYYk..kddk./.kYk....kdk./.kk......kk./............"},warn:{p:{k:"#191007",y:"#ffd76a",d:"#191007"},r:".....kk...../....kyyk..../....kyyk..../...kyddyk.../...kyddyk.../..kyyddyyk../..kyyddyyk../.kyyyyyyyyk./.kyyyddyyyk./kyyyyyyyyyyk/kkkkkkkkkkkk/............"},skull:{p:{k:"#191007",w:"#f2ecd8",d:"#191007"},r:"...kkkkkk.../..kwwwwwwk../.kwwwwwwwwk./.kwwkkkkwwk./.kwkddddkwk./.kwwkkkkwwk./..kwwwwwwk../...kwkwkwk../...kkkkkkk../............/............/............"},shield:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#eef1ff",g:"#ffd76a"},r:".kkkkkkkkkk./kBBbbbbbbBBk/kBbwwwwwwbBk/kBbwggggwbBk/kBbwgwwgwbBk/.kbwgwwgwbbk/.kbbggggbbk./..kbbbbbbk../...kbbbbk.../....kbbk..../.....kk...../............"},snow:{p:{k:"#bdefff",b:"#7fd4ff"},r:".....bb...../.b...bb...b./..b..bb..b../...bbbbbb.../.bbbbbbbbbb./....bbbb..../.bbbbbbbbbb./...bbbbbb.../..b..bb..b../.b...bb...b./.....bb...../............"},zzz:{p:{k:"#191007",b:"#7fd4ff",p:"#9a7ac8"},r:"............/.kkkk......./.kbbbk..kkk./....bk.kpppk/...bk....pk./..bk....pk../.kbbbk.kpppk/.kkkk..kkk../............/............/............/............"},run:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#f7ecd2",b:"#7fd4ff"},r:"............/..bb......../.bbbb.kkk.../..bb.kRRRk../....kRRRRk../.bb.kRRRRk../....kRRRRkk./....kRRRRRRk/....kwwwwwwk/....kkkkkkkk/............/............"},hourglass:{p:{k:"#191007",g:"#c9a45c",s:"#ffd76a",w:"#bdefff"},r:".kkkkkkkkkk./.kggggggggk./..kwwwwwwk../...kwsswk.../....kssk..../.....kk...../....kssk..../...kssssk.../..kssssssk../.kggggggggk./.kkkkkkkkkk./............"},guardShield:{p:{k:"#102a3a",w:"#ffffff",L:"#cfeeff",b:"#8fd8ff"},r:"....kkkk..../...kwwwwk.../..kwLLLLbk../..kwLLLLbk../..kwLLLLbk../..kLLLLLbk../..kLLLLLbk../...kLLLbk.../...kLLLbk.../....kLbk..../.....kk...../............"},target:{p:{k:"#191007",r:"#e83a4a",w:"#f7ecd2"},r:"...kkkkkk.../..krrrrrrk../.krwwwwwwrk./.krwrrrrwrk./krwrwwwwrwrk/krwrwrrwrwrk/krwrwrrwrwrk/krwrwwwwrwrk/.krwrrrrwrk./.krwwwwwwrk./..krrrrrrk../...kkkkkk..."},play:{p:{k:"#191007",g:"#4caf50",G:"#8fd694"},r:"............/..kk......../..kGk......./..kGGk....../..kGGGk...../..kGGGGk..../..kGGGk...../..kGGk....../..kGk......./..kk......../............/............"},pause:{p:{k:"#191007",w:"#eef1ff"},r:"............/..kkk..kkk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kkk..kkk../............/............"},ff:{p:{k:"#191007",g:"#ffd76a",G:"#fff3b0"},r:"............/.kk....kk.../.kGk...kGk../.kGGk..kGGk./.kGGGk.kGGGk/.kGGGGkkGGGk/.kGGGk.kGGGk/.kGGk..kGGk./.kGk...kGk../.kk....kk.../............/............"},flag:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",b:"#6e4a22",g:"#ffd76a"},r:"..kk......../..kbkkkkkkk./..kbkRRRRRrk/..kbkRgggrrk/..kbkRRRRRrk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},compass:{p:{k:"#191007",g:"#c9a45c",w:"#f7ecd2",r:"#e84a5f",b:"#3a5bd9"},r:"...kkkkkk.../..kggggggk../.kgwwwwwwgk./.kgwwrrwwgk./kgwwwrrwwwgk/kgwwrrrrwwgk/kgwwbbbbwwgk/kgwwwbbwwwgk/.kgwwbbwwgk./.kgwwwwwwgk./..kggggggk../...kkkkkk..."},feather:{p:{k:"#191007",w:"#eef1ff",b:"#bdefff",d:"#7a8ab0"},r:".......kkk../......kwwwk./.....kwbwwk./....kwbwwk../...kwbwwk.../..kwbwwk..../.kwbwwk...../.kwbwk....../kdwk......../kk........../............/............"},horn:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",r:"#c94a3a"},r:"..........kk/.........kGG/........kGGk/.......kGGgk/..kkkkkGGgk./.krrrrGGGGk./.krrrrGGGGk./..kkkkkGGgk./.......kGGgk/........kGGk/.........kGG/..........kk"},bomb:{p:{k:"#191007",d:"#2a3048",D:"#4a5878",y:"#ffd76a",o:"#ff8a3a"},r:".......y.y../......yoy.../.......y..../.....kkk..../....kDDDk.../...kDDDDDk../..kDDddddDk./..kDddddddk./..kdddddddk./...kdddddk../....kkkkk.../............"},swirl:{p:{k:"#191007",p:"#9a7ac8",P:"#cdb4f0",b:"#7fd4ff"},r:"...kkkkkk.../..kPPPPPPk../.kPPkkkkPPk./.kPk....kPk./kPk.kbbk.kPk/kPk.kbPk.kPk/kPk.kPPk.kPk/.kPk.kkkkPk./.kPk....kPk./.kPPkkkkPPk./..kPPPPPPk../...kkkkkk..."},sparkle:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",w:"#ffffff"},r:".....kk...../....kYYk..../....kYYk..../.kk.kYYk.kk./kYYkkYYkkYYk/.kYYYYYYYYk./..kYYwwYYk../.kYYYYYYYYk./kYYkkYYkkYYk/.kk.kYYk.kk./....kYYk..../.....kk....."},oni:{p:{k:"#191007",r:"#c94a3a",R:"#e87a5a",w:"#f7ecd2",y:"#ffd76a"},r:".kk......kk./.kyk....kyk./..kykkkkkyk./..kRRRRRRk../.kRwwRRwwRk./.kRwkRRkwRk./.kRRRRRRRRk./.kRwwwwwwRk./..kRwkwkwk../...kkkkkk.../............/............"},person:{p:{k:"#191007",s:"#f0c8a0",b:"#3a5bd9",B:"#7fa8e8",h:"#4a3220"},r:"....kkkk..../...khhhhk.../...kssssk.../...kskssk.../....kssk..../..kkbbbbkk../.kBbBBBBbBk./.kBbBBBBbBk./.kkBBBBBBkk./...kbbbbk.../...kkkkkk.../............"},hand:{p:{k:"#191007",s:"#f0c8a0",S:"#ffd9b0"},r:"...k.k.k..../..ksksksk.../..kskskskk../..kssssssk../.kssssssssk./.kSsssssssk./.kSssssssk../..ksssssk.../...kkkkk..../............/............/............"},save:{p:{k:"#191007",b:"#3a5bd9",w:"#eef1ff",s:"#9fb4d8"},r:".kkkkkkkkk../.kbbbbbbbkkk/.kbwwwwwwkk./.kbwsssswkk./.kbwwwwwwbk./.kbbbbbbbbk./.kbkkkkkkbk./.kbkwwwwkbk./.kbkwwwwkbk./.kbkkkkkkbk./.kkkkkkkkkk./............"},party:{p:{k:"#191007",y:"#ffd76a",r:"#e84a5f",b:"#7fd4ff",g:"#8fd694",p:"#cdb4f0"},r:".r..y...b.../..r...y...b./.kkkkkkkk.../krybgrypbkk./.kppppppk.../..kppppk..../...kppk..g../....kk....../..g....r..../.g......r.../............/............"},goalFlag:{p:{k:"#191007",w:"#f7ecd2",d:"#2a3048",b:"#6e4a22"},r:"..kkkkkkkkk./..kbkwdkwdk./..kbkdkwdkwk/..kbkwdkwdk./..kbkdkwdkwk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},repeat:{p:{k:"#191007",g:"#8fd694",b:"#7fd4ff"},r:"............/...kkkkkkk../..kgggggggkk/.kgk.....kkb/.kgk.......b/.kgk......../........bkb./.b.......bkb/.kbk....kbk./..kkbbbbbbk./...kkkkkk.../............"},swords:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:".kk......kk./.ksk....ksk./.kssk..kssk./..ksskkkssk./...ksskkssk./....kssssk../...kggkggk../..kggk.kggk./.kbbk...kbbk/.kbbk...kbbk/..kk.....kk./............"},gem:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#ffffff",p:"#9a5fc0"},r:"....kkkk..../..kkBBBBkk../.kBwwBBBBBk./kBwBBBBBBpBk/kBBBBBBBBppk/.kBBBBBBppk./..kBBBBppk../...kBBppk.../....kBpk..../.....kk...../............/............"},dice:{p:{k:"#191007",w:"#f7ecd2",r:"#e84a5f",d:"#2a3048"},r:".kkkkkkkkkk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kwwwwwwwwk./.kwwwrrwwwk./.kwwwrrwwwk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kkkkkkkkkk./............"}};
 const pxCache={};
 function px(name,cls){
   const key=name+"|"+(cls||"");
@@ -8547,6 +8612,9 @@ function startHtml(){
       ?'<span class="unlockBadge">'+px("unlock")+' 解放できる</span>':"")
     +'</button></div>'
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#1565c0" onclick="openCardList()">'+px("deck")+' カード一覧</button></div>'
+    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openGacha()">'+px("gem")+' 初期デッキガチャ'
+    +(gachaPrice()===0?'<span class="freeBadge">無料</span>':"")
+    +' '+px("gem")+gachaState().stones+'石</button></div>'
     +'<div style="margin-top:14px">'+deckButtonHtml()
     +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
     +"</div></div>";
@@ -8638,6 +8706,347 @@ function cardListHtml(){
     +'</div></div></div>';
   return h;
 }
+
+/* ================= 初期デッキガチャ(2026-12-23試作) =================
+   初期デッキ7枚をマナカーブ通りの枠で引く: 1コストx1 / 2コストx2 /
+   3コストx2 / 4コストx1 / 5コスト以上x1。7枚セットでガチャ1回。
+   1日1回無料、2回目以降はガチャ石(1石=1円換算、初回プレゼント5000石)。
+   原神スタミナ課金方式で回すごとに値段が上がり、24時(日付変更)で
+   回数と価格がリセットされる。実際の課金はしない試作。
+   枠の中はレアリティ重み(normal55/rare28/epic12/legend5)で抽選。
+   同じデッキ内で同名は重複しない(引き直し)。
+   解放ロック中のカードも出る。そのデッキでは使える(所有コピーは
+   使用可の既存ルール)が、解放状態自体は変わらず、報酬・ショップには
+   出ないまま。登場OFFも同様にガチャでは出る。 */
+const GACHA_KEY="cardlab-gacha-v1";
+const GACHA_GIFT_STONES=5000;
+const GACHA_PRICES=[0,100,200,300,400,600,800,1000,1200,1500]; // index=今日の回数(0始まり)
+const GACHA_SLOTS=[1,2,2,3,3,4,5]; // 5は「5コスト以上」枠
+function gachaToday(){
+  const d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
+    +"-"+String(d.getDate()).padStart(2,"0");
+}
+function gachaState(){
+  if(G.gacha)return G.gacha;
+  let st=null;
+  try{st=JSON.parse(storageGet(GACHA_KEY)||"null");}catch(e){st=null;}
+  if(!st||typeof st!=="object")st={};
+  G.gacha={
+    stones:typeof st.stones==="number"?Math.max(0,Math.floor(st.stones)):0,
+    giftClaimed:!!st.giftClaimed,
+    date:typeof st.date==="string"?st.date:"",
+    countToday:typeof st.countToday==="number"?Math.max(0,Math.floor(st.countToday)):0,
+    totalDraws:typeof st.totalDraws==="number"?Math.max(0,Math.floor(st.totalDraws)):0,
+    decks:Array.isArray(st.decks)?st.decks.filter(d=>d&&Array.isArray(d.cards)
+      &&d.cards.length===7&&d.cards.every(n=>typeof n==="string")):[]
+  };
+  if(!G.gacha.giftClaimed){
+    G.gacha.giftClaimed=true;G.gacha.stones+=GACHA_GIFT_STONES;
+    G.gachaGiftPending=true;
+    try{storageSet(GACHA_KEY,JSON.stringify(G.gacha));}catch(e){}
+  }
+  return G.gacha;
+}
+function saveGacha(){storageSet(GACHA_KEY,JSON.stringify(gachaState()));}
+function gachaRefreshDay(){
+  const st=gachaState();
+  if(st.date!==gachaToday()){st.date=gachaToday();st.countToday=0;saveGacha();}
+  return st;
+}
+function gachaPrice(){
+  const st=gachaRefreshDay();
+  return GACHA_PRICES[Math.min(st.countToday,GACHA_PRICES.length-1)];
+}
+function gachaPoolForSlot(slot){
+  return cardListMainTemplates().filter(t=>slot>=5?t.cost>=5:t.cost===slot);
+}
+function gachaRollOne(slot,usedNames){
+  const rows=gachaPoolForSlot(slot).filter(t=>!usedNames.includes(t.name));
+  const pool=rows.length?rows:gachaPoolForSlot(slot);
+  const weights={normal:55,rare:28,epic:12,legend:5};
+  let total=0;
+  const ws=pool.map(t=>{const w=weights[rarityOfName(t.name)]||55;total+=w;return w;});
+  let x=Math.random()*total;
+  for(let i=0;i<pool.length;i++){x-=ws[i];if(x<0)return pool[i];}
+  return pool[pool.length-1];
+}
+function gachaRollDeck(){
+  const used=[],out=[];
+  for(const slot of GACHA_SLOTS){
+    const t=gachaRollOne(slot,used);
+    used.push(t.name);out.push(t.name);
+  }
+  return out;
+}
+function gachaTmplByName(name){
+  const t=cardListMainTemplates().find(x=>x.name===name);
+  return t?cloneTmpl(t):null;
+}
+/* ガチャ専用カード裏面(ドット絵 30x42): 紫地+金の枠+中央の宝石と翼 */
+const GACHA_BACK_CACHE={};
+function gachaBackArt(rarity){
+  const key=rarity||"normal";
+  if(GACHA_BACK_CACHE[key])return GACHA_BACK_CACHE[key];
+  const pal={
+    k:"#14081f",d:"#3a1a5e",b:"#241040",f:"#2e1650",a:"#c9a45c",
+    g:"#ffd76a",c:"#7fd4ff",w:"#ffffff",p:"#cdb4f0",
+    r:key==="legend"?"#e84a5f":key==="epic"?"#9a5fc0":key==="rare"?"#3a7bd9":"#6a4fa3"
+  };
+  const W=30,H=42,grid=[];
+  for(let y=0;y<H;y++){
+    const row=[];
+    for(let x=0;x<W;x++){
+      let ch="b";
+      if(x===0||y===0||x===W-1||y===H-1)ch="k";
+      else if(x===1||y===1||x===W-2||y===H-2)ch="a";
+      else if(x===2||y===2||x===W-3||y===H-3)ch="d";
+      else if(x===3||y===3||x===W-4||y===H-4)ch="g";
+      else if(x===4||y===4||x===W-5||y===H-5)ch="k";
+      else if((x+y)%4===0)ch="f";
+      if((x===5||x===W-6)&&(y===5||y===H-6))ch="r";
+      row.push(ch);
+    }
+    grid.push(row);
+  }
+  const put=(x,y,ch)=>{if(grid[y]&&grid[y][x]!==undefined)grid[y][x]=ch;};
+  // 中央の大きな宝石(菱形)
+  const cx=14,cy=19;
+  const gemRows=[
+    [0,"g"],[-1,"g"],[1,"g"],
+    [-2,"g"],[-1,"w"],[0,"c"],[1,"c"],[2,"g"]
+  ];
+  for(let dy=-7;dy<=7;dy++){
+    const half=7-Math.abs(dy);
+    for(let dx=-half;dx<=half;dx++){
+      let ch="r";
+      if(Math.abs(dx)===half)ch="k";
+      else if(dx<=-half+2&&dy<0)ch="w";
+      else if(dx<0)ch="c";
+      else if(dx>half-3)ch="p";
+      put(cx+dx,cy+dy,ch);put(cx+1+dx,cy+dy,ch);
+    }
+  }
+  put(cx,cy-9,"g");put(cx+1,cy-9,"g");put(cx,cy+9,"g");put(cx+1,cy+9,"g");
+  // 左右の翼(金の段差バー)
+  for(const wy of [cy-3,cy-1,cy+1,cy+3]){
+    const len=wy===cy-1||wy===cy+1?4:3;
+    for(let i=0;i<len;i++){put(5+i,wy,"a");put(W-6-i,wy,"a");}
+  }
+  // 上下の小菱形
+  for(const yy of [8,H-9]){
+    put(cx,yy,"g");put(cx+1,yy,"g");
+    put(cx,yy-1,"k");put(cx+1,yy-1,"k");
+    put(cx,yy+1,"k");put(cx+1,yy+1,"k");
+    put(cx-1,yy,"k");put(cx+2,yy,"k");
+  }
+  let rects="";
+  for(let y=0;y<H;y++){
+    let x=0;
+    while(x<W){
+      const ch=grid[y][x];let x2=x+1;
+      while(x2<W&&grid[y][x2]===ch)x2++;
+      rects+='<rect x="'+x+'" y="'+y+'" width="'+(x2-x)+'" height="1" fill="'+pal[ch]+'"/>';
+      x=x2;
+    }
+  }
+  const html='<svg viewBox="0 0 30 42" preserveAspectRatio="none" aria-hidden="true">'+rects+"</svg>";
+  GACHA_BACK_CACHE[key]=html;return html;
+}
+function openGacha(){
+  SFX.button();stopChallenge();G.mode="run";G.ch=null;
+  const st=gachaRefreshDay();
+  G.gachaGiftMsg=!!G.gachaGiftPending;G.gachaGiftPending=false;
+  G.screen="gacha";G.phase="gacha";render();
+}
+function gachaHtml(){
+  const st=gachaRefreshDay();
+  const price=gachaPrice();
+  const free=price===0;
+  const canDraw=free||st.stones>=price;
+  let h='<div class="overlay"><div class="panel gachaPanel">'
+    +'<div class="gachaHead"><h1>'+px("gem","pxMid")+' 初期デッキガチャ</h1>'
+    +'<span class="chip stoneChip">'+px("gem")+" "+st.stones+"石</span>"
+    +'<span class="chip">'+px("repeat")+" 今日"+st.countToday+"回</span></div>";
+  if(G.gachaGiftMsg)
+    h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'
+      +px("gift")+" プレゼント "+GACHA_GIFT_STONES+"石(5000円分)</p>";
+  if(G.gachaMsg)
+    h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'+esc(G.gachaMsg)+"</p>";
+  h+='<div class="gachaBackWrap"><div class="gachaBackCard idle">'
+    +gachaBackArt("legend")+"</div></div>"
+    +'<div class="gachaCurve">';
+  for(const slot of GACHA_SLOTS)
+    h+='<span class="slot'+(slot>=5?" big":"")+'">'+(slot>=5?"5+":slot)+"</span>";
+  h+='</div><div style="text-align:center">'
+    +'<button class="gachaDrawBtn" onclick="drawGacha()"'+(canDraw?"":" disabled")+">"
+    +px("sparkle")+" 7枚引く"
+    +(free?'<span class="freeBadge">無料</span>'
+      :' <span class="stoneChip" style="padding:1px 8px;border:2px solid #7fd4ff">'
+       +px("gem")+" "+price+"石</span>")
+    +"</button></div>";
+  if(!canDraw)
+    h+='<p style="text-align:center;color:#ff8fa0;font-weight:bold">'
+      +px("gem")+" 石が足りない(あと"+(price-st.stones)+"石)</p>";
+  if(G.gachaResult&&G.gachaResult.length===7){
+    h+="<h2>"+px("deck")+" "+esc(G.gachaResultName||"ガチャデッキ")+"</h2>"
+      +'<div class="gachaResultGrid">';
+    G.gachaResult.forEach((name,i)=>{
+      const t=gachaTmplByName(name);if(!t)return;
+      const m=makeCard(cloneTmpl(t));m.id=-(3000+i);
+      h+='<div class="gSlot">'+cardHtml(m,{preview:true})
+        +(isCardLocked(name)?'<span class="gachaLockTag">'+px("lock")+" 未解放</span>":"")
+        +'<div class="gName">'+esc(name)+"</div></div>";
+    });
+    h+='</div><div class="choiceRow">'
+      +'<button style="font-size:18px;padding:14px 34px;background:#2e7d32" '
+      +'onclick="startRunWithGachaResult()">'+px("play")+" このデッキで開始</button>"
+      +"</div>";
+  }
+  if(st.decks.length){
+    h+="<h2>"+px("deck")+" ガチャデッキ</h2>";
+    st.decks.forEach((d,i)=>{
+      h+='<div class="gachaDeckRow"><span class="gdName">'+px("deck")+" "+esc(d.name)+"</span>"
+        +'<button style="background:#2e7d32" onclick="startRunWithGachaDeck('+i+')">'
+        +px("play")+" 開始</button>"
+        +'<button class="warn" onclick="deleteGachaDeck('+i+')">削除</button>'
+        +'<span class="gdMeta">'+d.cards.map(esc).join(" / ")+"</span></div>";
+    });
+  }
+  h+='<div style="margin-top:16px;text-align:center">'
+    +'<button class="sub" onclick="backToStart()">'+px("home")+" タイトル</button>"
+    +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
+    +"</div></div>";
+  return h;
+}
+let gachaFxSeq=0;
+function drawGacha(){
+  if(G.screen!=="gacha")return;
+  const st=gachaRefreshDay();
+  const price=gachaPrice();
+  if(price>0&&st.stones<price){G.gachaMsg="石が足りない";render();return;}
+  st.stones-=price;st.countToday++;st.totalDraws++;
+  const cards=gachaRollDeck();
+  const name="ガチャデッキ"+st.totalDraws;
+  st.decks.unshift({name:name,cards:cards.slice(),date:gachaToday()});
+  saveGacha();
+  G.gachaMsg="";G.gachaGiftMsg=false;
+  G.gachaResult=cards;G.gachaResultName=name;
+  showGachaFx(cards,()=>{
+    SFX.win();render();
+    const ov=document.querySelector(".overlay");
+    if(ov)ov.scrollTop=0;
+  });
+}
+/* 1枚ずつ: 裏面が変化演出の回転(tfSpin)で表に変わる。
+   レアリティの光漏れ+ドット破片+めくり音は報酬演出と同じ言語。 */
+function showGachaFx(cards,done){
+  closeGachaFx(true);
+  const fxId=++gachaFxSeq;
+  const el=document.createElement("div");
+  el.id="gachaFx";el.setAttribute("role","dialog");el.setAttribute("aria-label","ガチャ");
+  document.body.appendChild(el);
+  let idx=0,timer=null,finished=false;
+  const finish=()=>{
+    if(finished)return;finished=true;
+    if(timer)clearTimeout(timer);
+    el.remove();
+    if(done)done();
+  };
+  const showOne=()=>{
+    if(fxId!==gachaFxSeq||finished)return;
+    if(idx>=cards.length){finish();return;}
+    const name=cards[idx];
+    const t=gachaTmplByName(name);
+    const r=rarityOfName(name);
+    const m=makeCard(cloneTmpl(t));m.id=-(3100+idx);
+    const sparks=r==="legend"?4:r==="epic"?3:r==="rare"?2:0;
+    let sparkHtml="";
+    for(let si=0;si<sparks;si++)
+      sparkHtml+='<span class="leakSpark s'+(si+1)+'" style="animation-delay:'
+        +(si*90)+'ms;opacity:0;animation:leakSparkPop .5s steps(6,end) forwards;animation-delay:'
+        +(si*90)+'ms">'+px("sparkle")+"</span>";
+    el.classList.remove("gfDone");
+    el.innerHTML='<div class="gfPanel">'
+      +'<div class="gfCount">'+(idx+1)+" / 7</div>"
+      +'<div class="gfStage"><div class="gfSpin">'
+      +'<div class="gfFace gfBackFace"><div class="gachaBackCard gfGlow-'+r+'">'
+      +gachaBackArt(r)+"</div>"+sparkHtml+"</div>"
+      +'<div class="gfFace gfFront">'+cardHtml(m,{preview:true})+"</div>"
+      +"</div>"
+      +burstHtml(r==="legend"?24:r==="epic"?16:r==="rare"?10:6,
+        r==="legend"?["#ffd76a","#fff3b0","#e84a5f","#ffffff"]:
+        r==="epic"?["#cdb4f0","#9a5fc0","#ffffff"]:
+        r==="rare"?["#7fd4ff","#dfe8ff","#ffffff"]:["#fff3d6","#ffd76a"],
+        760,4242+idx*131,1.25)
+      +"</div>"
+      +'<div class="gfName" style="visibility:hidden">'+esc(name)+"</div>"
+      +'<div class="gfRarity" style="visibility:hidden"><span class="rarity '+r+'">'
+      +RARITIES[r].label+"</span>"
+      +(isCardLocked(name)?' <span class="rarity epic">'+px("lock")+" 未解放</span>":"")
+      +"</div>"
+      +'<div class="gfFoot"><button class="sub" onclick="skipGachaFx()">'
+      +px("ff")+" スキップ</button></div>"
+      +"</div>";
+    el.querySelectorAll(".gfFace .card").forEach(c=>c.removeAttribute("onclick"));
+    SFX.skill();
+    timer=setTimeout(()=>{
+      if(fxId!==gachaFxSeq||finished)return;
+      SFX[r==="legend"?"flipLegend":r==="epic"?"flipEpic":
+        r==="rare"?"flipRare":"flipNormal"]();
+      el.classList.add("gfDone");
+      const nm=el.querySelector(".gfName"),rr=el.querySelector(".gfRarity");
+      if(nm)nm.style.visibility="visible";
+      if(rr)rr.style.visibility="visible";
+      timer=setTimeout(()=>{idx++;showOne();},r==="legend"?1050:760);
+    },820);
+  };
+  el.addEventListener("click",ev=>{
+    if(ev.target.closest&&ev.target.closest("button"))return;
+    // タップで次の1枚へ(演出中でも進める)
+    if(timer)clearTimeout(timer);
+    idx++;showOne();
+  });
+  G.gachaFxFinish=finish;
+  showOne();
+}
+function skipGachaFx(){
+  if(G.gachaFxFinish){const f=G.gachaFxFinish;G.gachaFxFinish=null;f();}
+}
+function closeGachaFx(silent){
+  gachaFxSeq++;
+  const el=document.getElementById("gachaFx");
+  if(el)el.remove();
+  G.gachaFxFinish=null;
+}
+function startRunWithDeckNames(names){
+  const deck=names.map(gachaTmplByName).filter(Boolean);
+  if(deck.length!==7)return;
+  SFX.button();stopChallenge();
+  G.mode="run";G.playerSkill=0;G.enemySkill=0;G.clearReward=false;
+  G.myDeck=deck;
+  G.items=[];G.shop=null;G.lastGoldGain=0;
+  G.retryCount=0;G.retryCard=null;G.finalBossDeckIndex=null;
+  const perks=challengePerks(challengePerkBest());
+  G.gold=perks.startGold;
+  G.rewardTickets=perks.rewardTickets;
+  G.shopTickets=perks.shopTickets;
+  G.battle=1;
+  if(perks.deckPick)openDeckPick();
+  else openFreeShop();
+}
+function startRunWithGachaResult(){
+  if(G.gachaResult)startRunWithDeckNames(G.gachaResult);
+}
+function startRunWithGachaDeck(i){
+  const st=gachaState();
+  if(st.decks[i])startRunWithDeckNames(st.decks[i].cards);
+}
+function deleteGachaDeck(i){
+  const st=gachaState();
+  st.decks.splice(i,1);saveGacha();SFX.button();render();
+}
+
 function openCardList(){SFX.button();G.screen="cardlist";render();}
 function setCardListCost(c){
   const ov=document.querySelector(".overlay");
@@ -9422,6 +9831,7 @@ function render(){
   if(G.screen==="versus"){morphApp(versusScreenHtml());refreshAttackArrow();return;}
   if(G.screen==="ticketshop"){morphApp(ticketShopHtml());refreshAttackArrow();return;}
   if(G.screen==="cardlist"){morphApp(cardListHtml());refreshAttackArrow();return;}
+  if(G.screen==="gacha"){morphApp(gachaHtml());refreshAttackArrow();return;}
   if(G.screen==="freeshop"){morphApp(freeShopHtml());refreshAttackArrow();return;}
   if(G.screen==="retry"){morphApp(retryHtml());refreshAttackArrow();return;}
   if(G.screen==="deckpick"){morphApp(deckPickHtml());refreshAttackArrow();return;}
