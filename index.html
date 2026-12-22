@@ -2633,9 +2633,9 @@ const POOL=[
 ["御者の娘","",2,2,2,"lastToken","死亡時、見習い兵士(1/1)を1体召喚"],
 ["妖精の案内人","",1,1,1,"bounce","登場時、味方1体を手札に戻し、相手のモンスター1体に1ダメージ"],
 ["巫女","",3,1,4,"totem","味方全体+1攻撃"],
-["軍曹","",4,1,4,"token2BuffAll","登場時、見習い兵士(1/1)を2体召喚し、味方全体+1/+1"],
+["軍曹","",4,1,4,"token2BuffAll","登場時、見習い兵士(1/1)を2体召喚。エンハンス6：6PPで出すと、味方全体+1/+1"],
 ["死体集め","",4,3,3,"corpse","登場時、墓地のカードをランダムに2枚まで召喚(登場時効果は発動しない)"],
-["水晶の獅子","",5,2,5,"lion","守護。相手モンスターの数だけコスト-1"],
+["水晶の獅子","",6,2,5,"lion","守護。相手モンスターの数だけコスト-1"],
 ["不死の軍団長","",3,1,1,"undeadLord","登場時、味方全体に「死亡時、見習い兵士(1/1)を1体召喚」を付与"],
 ["女王の号令","",5,2,2,"queenOrder","疾走。登場時、鉄壁の騎士を1体召喚"],
 ["妖精使い","",1,1,1,"fairyTamer","登場時、フェアリー(1コスト1/1)2枚を手札に加える"],
@@ -2923,7 +2923,8 @@ const LOCKED_CARDS=[
   "からくり職人","御者の娘","スライム娘", // 2コスト(3枚)
   "炎弾の魔術師","鍛冶の見習い",              // 3コスト
   "炎の雨", // 4コスト(親子の義勇兵は2026-12-22削除で解放枠15枚に)
-  "女王の号令","暗殺者","水晶の獅子","双頭のドラゴン", // 5コスト(水晶の獅子・双頭のドラゴンは2026-12-23に5コスト化)
+  "女王の号令","暗殺者","双頭のドラゴン", // 5コスト(双頭のドラゴンは2026-12-23に5コスト化)
+  "水晶の獅子", // 6コスト(2026-12-23に5→6コストへ調整)
   "大火炎","増援の総隊長",            // 6コスト
   "総攻撃の将軍"                       // 7コスト
 ];
@@ -3798,7 +3799,7 @@ function enhanceLabel(kind){
    自動でエンハンスのコストを消費して追加効果が発動する。
    PPが足りなければ通常コストで出る。
    ショップの「強化」(enh)とは別物。対象は能力キーで引く。 */
-const XENHANCE_COST={commander:4,doubleStorm:8}; // 戦場の指揮官: エンハンス4 / 双頭のドラゴン: エンハンス8(2026-12-23)
+const XENHANCE_COST={commander:4,doubleStorm:8,token2BuffAll:6}; // 戦場の指揮官: エンハンス4 / 双頭のドラゴン: エンハンス8 / 軍曹: エンハンス6(2026-12-23)
 function isEnhanceCard(c){return !!(c&&XENHANCE_COST[c.ability]);}
 // 今このカードを出したら実際に払うコストとエンハンス発動可否。
 // availPP省略時は現在の残りPPで判定する(先行入力キューでは予約分を引いた値)。
@@ -4337,9 +4338,12 @@ function onSummon(m,opp){
         SFX.buff();}
       break;
     case "token2BuffAll":{
-      // 軍曹(2026-12-23、旧・猛進の騎兵の効果): 見習い兵士2体召喚→自身と召喚した分を含む味方全体+1/+1
-      summonTokens(opp,2);buffAll(opp,1,1);
-      G.message=sideName(opp)+"の"+m.name+"！見習い兵士2体召喚、味方全体+1/+1";
+      // 軍曹(2026-12-23): 通常4コストは見習い兵士2体召喚のみ。
+      // エンハンス6で出したときだけ、自身と召喚した分を含む味方全体+1/+1
+      summonTokens(opp,2);
+      if(m.xenhUsed){buffAll(opp,1,1);
+        G.message=sideName(opp)+"の"+m.name+"！エンハンス！見習い兵士2体召喚、味方全体+1/+1";}
+      else G.message=sideName(opp)+"の"+m.name+"！見習い兵士2体召喚";
       SFX.buff();break;}
     case "randomPingDraw":{
       // 猛進の騎兵(2026-12-23修正): 相手の場のカード1枚にランダムに3ダメージ(リーダーには飛ばない)+2ドロー
@@ -6335,7 +6339,7 @@ function aiSummonScore(c,opp){
   // 旧ボス級AI用: 軍曹・妖精使い・掃討を先に、全体バフ系を後に回す
   let sc=effCost(c,opp)*10;
   const foeField=side(!opp).field.filter(m=>m).length;
-  if(c.ability==="token2BuffAll")sc-=22; // 軍曹: 全体バフは他の召喚の後
+  if(c.ability==="token2BuffAll")sc+=side(opp).pp>=6?-22:10; // 軍曹: エンハンス時は全体バフを他の召喚の後、通常時はトークンを先に
   else if(c.ability==="fairyTamer")
     sc+=side(opp).hand.length>=HAND_LIMIT?11:22; // 手札8枚ではフェアリー1枚が燃える
   else if(c.ability==="sweepKnight")sc+=foeField>=2?24:8;
@@ -6441,9 +6445,10 @@ function aiCardValue(c,opp,phase,level,useXenh){
       break;
     case "token2Plain":v+=tokens(2);break;
     case "token2BuffAll":{
-      // 見習い兵士2体+自身と召喚分を含む味方全体+1/+1(場が埋まっている分は割引)
+      // 見習い兵士2体。全体+1/+1はエンハンス6で出したときだけ
+      // (追加2PP分は下で引く。場が埋まっている分は割引)
       const summoned=Math.min(2,Math.max(0,space-1));
-      v+=summoned*1.9+(ownCount+1+summoned)*1.4;break;}
+      v+=summoned*1.9+(useXenh?(ownCount+1+summoned)*1.4:0);break;}
     case "lastToken":v+=1.7;break;
     case "fairyTamer":{
       // 出した直後の手札は1枚減るので、入るフェアリーは
@@ -6623,6 +6628,7 @@ function aiPlayOrder(c,useXenh){
   if(c.ability==="tyrant")return useXenh?1:6; // 破壊して出すなら他の召喚の前
   // エンハンスの全体+1/+1は、他の召喚を出し切ってから(全員に乗せる)
   if(c.ability==="commander")return useXenh?10:7;
+  if(c.ability==="token2BuffAll")return useXenh?10:3; // 軍曹: エンハンス時は全体バフを最後に、通常時はトークンを先に
   return order[c.ability]!==undefined?order[c.ability]:6;
 }
 // PP予算内で出すカードの組み合わせを全探索して最善を選ぶ。
