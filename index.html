@@ -8711,7 +8711,7 @@ function cardListHtml(){
 /* ================= 初期デッキガチャ(2026-12-23試作) =================
    初期デッキ7枚をマナカーブ通りの枠で引く: 1コストx1 / 2コストx2 /
    3コストx2 / 4コストx1 / 5コスト以上x1。7枚セットでガチャ1回。
-   1日1回無料、2回目以降はガチャ石(1石=1円換算、初回プレゼント5000石)。
+   1日1回無料、2回目以降はガチャ石(初回プレゼント5000石)。
    原神スタミナ課金方式で回すごとに値段が上がり、24時(日付変更)で
    回数と価格がリセットされる。実際の課金はしない試作。
    枠の中はレアリティ重み(normal55/rare28/epic12/legend5)で抽選。
@@ -8871,7 +8871,7 @@ function gachaHtml(){
     +'<span class="chip">'+px("repeat")+" 今日"+st.countToday+"回</span></div>";
   if(G.gachaGiftMsg)
     h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'
-      +px("gift")+" プレゼント "+GACHA_GIFT_STONES+"石(5000円分)</p>";
+      +px("gift")+" プレゼント "+GACHA_GIFT_STONES+"石</p>";
   if(G.gachaMsg)
     h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'+esc(G.gachaMsg)+"</p>";
   h+='<div class="gachaBackWrap"><div class="gachaBackCard idle">'
