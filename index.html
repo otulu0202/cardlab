@@ -4795,23 +4795,20 @@ function challengeNextRewardHtml(){
   const perkRemain=perks.next
     ?(inRun?Math.max(1,perks.next.wins-cur):perks.next.remain)
     :null;
-  const showTicket=nextTicket&&(!perks.next||ticketRemain<=perkRemain);
-  if(showTicket)
+  // 金色枠は常に特典側(2026-12-22 ユーザー指示)。
+  // 解放チケットの節目は目立たせない小さなチップだけ残す。
+  if(perks.next)
+    h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
+      +'　<span class="remain">あと'+perkRemain+"勝</span></div>";
+  else if(nextTicket)
     h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：合計'+nextTicket.wins+"勝で "
       +px("ticketGold")+"解放チケット"+nextTicket.tickets+"枚"
       +'　<span class="remain">あと'+ticketRemain+"勝</span></div>";
-  else if(perks.next)
-    h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
-      +'　<span class="remain">あと'+perkRemain+"勝</span></div>";
   else
     h+='<div class="nextReward nextRewardBig">'+px("party","pxMid")+' 報酬コンプリート</div>';
-  if(nextTicket&&perks.next&&showTicket)
-    h+='<div class="statChips"><span class="chip">'+px("gift")+" 特典："
-      +perks.next.wins+"勝で"+esc(perks.next.label.replace("リロール券","券"))
-      +" あと"+perkRemain+"勝</span></div>";
-  else if(nextTicket&&perks.next)
-    h+='<div class="statChips"><span class="chip">'+px("ticketGold")+" 合計"
-      +nextTicket.wins+"勝でチケット"+nextTicket.tickets+"枚 あと"+ticketRemain+"勝</span></div>";
+  if(nextTicket&&perks.next)
+    h+='<div class="statChips"><span class="chip">'+px("ticketGold")
+      +" あと"+ticketRemain+"勝で"+nextTicket.tickets+"枚</span></div>";
   return h;
 }
 function startRun(){
