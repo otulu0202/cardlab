@@ -2445,7 +2445,7 @@ const POOL=[
 ["炎の雨","",4,1,1,"aoe2","登場時、相手のモンスター全体に2ダメージ。自分のリーダーに2ダメージ"],
 ["暗殺者","",5,5,1,"destroyMonster","登場時、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
 ["大火炎","",6,1,1,"aoe3","登場時、相手のモンスター全体に3ダメージ。自分のリーダーに2ダメージ"],
-["増援の総隊長","",6,3,4,"fillTokens","登場時、見習い兵士(1/2)を場に出せるだけ召喚"],
+["増援の総隊長","",6,2,2,"reinforcement","登場時、自分のデッキから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードの登場時効果は発動する"],
 ["総攻撃の将軍","",7,4,4,"generalAssault","登場時、見習い兵士(1/1)を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
 ["双頭のドラゴン","",8,3,3,"doubleStorm","疾走。2回攻撃できる"],
 /* 2026-12-21追加: 甲賀の忍び。通常プール(解放ショップには入れない。今後の追加カードも通常プール)。
@@ -2725,7 +2725,7 @@ const DAMAGE_ABILITIES=["pingMonster","pingAny","pingAny1","aoe2","aoe3","destro
   "sniperCard","finalDragon","weaken","premonition","sweepKnight",
   "charge","rushDrawDeath","bloodPing","randomPingDraw"]; // 突進はダメージ系(2026-12-22 穴埋め)
 const SUMMON_ABILITIES=["wolfToken","lastToken","token2Plain","corpse","undeadLord",
-  "queenOrder","fairyTamer","splitSlime","token2BuffAll","fillTokens","generalAssault","fateGoddess","dollMaker","dollGuide","dollWorkshop","dollQueen","starSage"];
+  "queenOrder","fairyTamer","splitSlime","token2BuffAll","reinforcement","generalAssault","fateGoddess","dollMaker","dollGuide","dollWorkshop","dollQueen","starSage"];
 const BUFF_ABILITIES=["banner","totem","token2BuffAll","paladinBuff","smuggler","tailor",
   "forgeMaster","gemTech","forgeLord","forgeGod","handBuffAll","generalAssault",
   "doubleBuff","shieldPriest","sanctuary","bell","shieldGiant",
@@ -3962,8 +3962,23 @@ function beginPending(kind,monster,paidCost){
     has=G.e.field.some(m=>m);
   else has=G.p.field.some(m=>m&&!((kind==="bounce"||kind==="paladinBuff")&&m.id===monster.id));
   if(!has){G.message=monster.name+"の効果は対象がいなかった";return;}
-  G.pending={kind,sourceId:monster.id,card:monster,paidCost:paidCost||0,isSpell:false};
+  const pend={kind,sourceId:monster.id,card:monster,paidCost:paidCost||0,isSpell:false,
+    noCancelSummon:!!G._reinforceSummon};
+  // 増援の総隊長で2体の登場時効果が両方対象選択になる場合は順番に選ぶ
+  if(G.pending){(G.pendingQueue=G.pendingQueue||[]).push(pend);return;}
+  G.pending=pend;
   G.message=pendingPrompt(kind);
+}
+function advancePending(){
+  if(G.pending||G.phase==="finished"){if(G.phase==="finished")G.pendingQueue=[];return;}
+  const q=G.pendingQueue||[];
+  while(q.length){
+    const pend=q.shift();
+    // 対象が消えていたら飛ばす
+    if(["freezeWitch","weaken","pingMonster","destroyMonster","bloodPing","bouncePing"].includes(pend.kind)
+       &&!G.e.field.some(m=>m))continue;
+    G.pending=pend;G.message=pendingPrompt(pend.kind);return;
+  }
 }
 const MAX_PP_CAP=10; // 最大PPの上限(ターン開始の増加もここで頭打ち)
 function boostMaxPP(opp){
@@ -4171,11 +4186,26 @@ function onSummon(m,opp){
       for(const c of s.hand)if(!c.isSpell){c.attack+=1;c.hp+=1;c.maxHP+=1;n++;}
       G.message=sideName(opp)+"の"+m.name+"！手札のモンスター"+n+"枚が+1/+1";
       break;}
-    case "fillTokens":{
-      const space=s.field.filter(x=>!x).length;
-      summonCustomTokens(opp,Array.from({length:space},()=>[1,2]));
-      G.message=sideName(opp)+"の"+m.name+"！1/2を"+space+"体召喚";
-      break;}
+    case "reinforcement":{
+      // 増援の総隊長(2026-12-23): 自分のデッキから4コストと3コストを
+      // ランダムに1枚ずつ召喚。登場時効果も発動する(placeMonster経由)。
+      // 該当コストがデッキに無い/場に空きが無い分は不発。
+      const names=[];
+      for(const cost of [4,3]){
+        if(G.phase==="finished")break;
+        const slot=firstEmpty(opp);if(slot<0)break;
+        const cand=s.deck.filter(c=>!c.isSpell&&c.cost===cost);
+        if(!cand.length)continue;
+        const picked=cand[Math.floor(Math.random()*cand.length)];
+        s.deck.splice(s.deck.findIndex(c=>c.id===picked.id),1);
+        G._reinforceSummon=true;
+        placeMonster(picked,opp,slot,0,false);
+        G._reinforceSummon=false;
+        names.push(picked.name);
+      }
+      if(!G.pending)G.message=sideName(opp)+"の"+m.name+"！"+(names.length?
+        "デッキから「"+names.join("」「")+"」を召喚":"デッキに召喚できるカードがなかった");
+      SFX.skill();break;}
     case "aoe2":resolveAoeSpell(opp,m,2);break;
     case "aoe3":resolveAoeSpell(opp,m,3);break;
     case "manaSpring":case "spiritBlessing":{
@@ -4375,7 +4405,7 @@ function cpuBounceIndex(opp,excludeId,level){
     if(["wolfToken","draw1","commander","token2BuffAll","token2Plain","banner","shieldPriest","freezeWitch","fairyTamer",
       "sniperCard","march","gemTech","sweepKnight","queenOrder","corpse",
       "undeadLord","forgeLord","forgeGod","sanctuary","pingMonster","pingAny",
-      "destroyMonster","dollGuide","dollWorkshop","fillTokens",
+      "destroyMonster","dollGuide","dollWorkshop","reinforcement",
       "generalAssault","handBuffAll","manaSpring","spiritBlessing",
       "timeShrineMaiden","starSage","fateGoddess","greatswordMaiden","randomPingDraw","paladinBuff",
       "enhPPGuard","aoe2","aoe3","delayedDraw","dollMaker","dollQueen"].includes(x.ability))sc+=4;
@@ -5493,12 +5523,13 @@ function applyPending(index,opp){
     onCardPlayed(false);SFX.summon();
     resolvePremonition(false,spell,index);
   }
+  advancePending();
   render();processQueue();
 }
 function cancelPending(){
   if(!G.pending)return;const pend=G.pending;G.pending=null;SFX.button();
   if(pend.isSkill){G.message="スカウトを取り消した(PPは減っていない)";render();return;}
-  if(pend.afterBounce){G.message=pend.card.name+"のダメージを見送った";render();processQueue();return;}
+  if(pend.afterBounce||pend.noCancelSummon){G.message=pend.card.name+"の効果を見送った";advancePending();render();processQueue();return;}
   if(pend.isSpell){G.message=pend.card.name+"の使用を取り消した";render();return;}
   const f=findOnField(pend.sourceId,false);
   if(f){G.p.field[f.index]=null;const m=f.m;
@@ -5511,7 +5542,7 @@ function cancelPending(){
 }
 function druidPick(drawIt){
   if(!G.pending)return;const pend=G.pending;G.pending=null;SFX.button();
-  druidChoice(pend.card,false,drawIt);render();processQueue();
+  druidChoice(pend.card,false,drawIt);advancePending();render();processQueue();
 }
 /* カードの短いタップ: 原則は詳細ポップアップ。ただし対象選択中・
    攻撃者選択中の敵タップは従来通り対象確定として扱い、ポップアップは開かない。
@@ -5550,7 +5581,7 @@ function clickEnemyLeader(){
       const amt=pend.kind==="pingAny1"?1:2;
       damageLeader(true,amt);
       G.message=pend.card.name+"！相手リーダーに"+amt+"ダメージ";
-      SFX.hit();render();processQueue();
+      SFX.hit();advancePending();render();processQueue();
     }
     return;
   }
@@ -6118,8 +6149,17 @@ function aiCardValue(c,opp,phase,level,useXenh){
         gain+=(!d.shield&&d.hp<=amt)?aiThreatValue(d,!opp)*0.9:amt*0.55;
       v+=gain-(foeField.length===1?2.4:0)-(s.leaderHP<=6?2.2:1.2); // 自傷2点込み
       break;}
-    case "fillTokens":
-      v+=Math.max(0,space-1)*2.5;break;
+    case "reinforcement":{
+      // デッキの4コスト・3コスト平均スタッツ+登場時効果分。空き・候補不足は割引
+      let slots=Math.max(0,space-1),gain=0;
+      for(const cost of [4,3]){
+        if(slots<=0)break;
+        const cand=s.deck.filter(x=>!x.isSpell&&x.cost===cost);
+        if(!cand.length)continue;
+        const avg=cand.reduce((sum,x)=>sum+x.attack*1.05+x.hp*0.8,0)/cand.length;
+        gain+=Math.max(2,avg*0.9)+1.2;slots--;
+      }
+      v+=gain-(gain?0:4.5);break;}
     case "generalAssault":{
       const ready=s.field.filter(m=>m&&canAttackNow(m,opp,false)).length;
       v+=tokens(3)+(ready+Math.min(3,Math.max(0,space-1)))*1.7
@@ -6177,7 +6217,7 @@ function aiPlayOrder(c,useXenh){
     greatswordMaiden:0,enhPPGuard:0,
     fairyTamer:1,sweepKnight:2,aoe2:2,aoe3:2,
     pingMonster:2,pingAny:2,pingAny1:2,destroyMonster:2,bloodPing:2,randomPingDraw:2,delayedDraw:1,dollQueen:0.5,dollMaker:1,dollGuide:1,dollWorkshop:1,draw1:1,rushDrawDeath:7,mechDoll:7,wolfToken:3,token2Plain:3,
-    token2BuffAll:10,fillTokens:3,corpse:4,totem:5,paladinBuff:9,
+    token2BuffAll:10,reinforcement:5,corpse:4,totem:5,paladinBuff:9,
     handBuffAll:6,generalAssault:6,queenOrder:7,doubleStorm:7,dragonQueen:7,fateGoddess:7.5,
     undeadLord:8,banner:9,bounce:11};
   if(c.ability==="tyrant")return useXenh?1:6; // 破壊して出すなら他の召喚の前
@@ -8341,7 +8381,7 @@ function pendingHtml(){
       +'<button onclick="druidPick(true)">1枚ドローする</button>';
   }
   h+='<button class="sub" onclick="cancelPending()">キャンセル'
-    +(p.isSkill?"":p.isSpell?"":"(召喚を取り消してPP返却)")+"</button></div>";
+    +(p.isSkill?"":p.isSpell?"":p.noCancelSummon||p.afterBounce?"(効果を見送る)":"(召喚を取り消してPP返却)")+"</button></div>";
   return h;
 }
 function battleHtml(){
