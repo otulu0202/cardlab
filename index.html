@@ -2683,7 +2683,7 @@ const POOL=[
 ["鉄壁の騎士","",3,2,3,"guard","守護"],
 ["炎弾の魔術師","",3,2,2,"pingAny","登場時、敵のリーダーかモンスター1体に2ダメージ"],
 ["スライム娘","",2,2,1,"splitSlime","死亡時、能力を失ったスライム娘(2/1)を1体召喚"],
-["猛進の騎兵","",4,3,2,"randomPingDraw","登場時、ランダムな相手に3ダメージ。カードを2枚引く"],
+["猛進の騎兵","",4,3,2,"randomPingDraw","登場時、相手の場のカード1枚にランダムに3ダメージ。カードを2枚引く"],
 ["鍛冶の見習い","",3,2,2,"handBuffAll","登場時、手札のモンスター全体+1/+1"],
 ["炎の雨","",4,1,1,"aoe2","登場時、相手のモンスター全体に2ダメージ。自分のリーダーに2ダメージ"],
 ["暗殺者","",5,5,1,"destroyMonster","登場時、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
@@ -4342,14 +4342,11 @@ function onSummon(m,opp){
       G.message=sideName(opp)+"の"+m.name+"！見習い兵士2体召喚、味方全体+1/+1";
       SFX.buff();break;}
     case "randomPingDraw":{
-      // 猛進の騎兵(2026-12-23): ランダムな相手(リーダー含む)に3ダメージ+2ドロー
+      // 猛進の騎兵(2026-12-23修正): 相手の場のカード1枚にランダムに3ダメージ(リーダーには飛ばない)+2ドロー
       const foes=side(!opp).field.map((x,i)=>x?i:-1).filter(i=>i>=0);
-      const pick=Math.floor(Math.random()*(foes.length+1))-1; // -1=リーダー
-      if(pick<0){damageLeader(!opp,3);
-        G.message=sideName(opp)+"の"+m.name+"！相手リーダーに3ダメージ";}
-      else dealPingDamage(opp,foes[pick],3,m.name);
+      if(foes.length)dealPingDamage(opp,foes[Math.floor(Math.random()*foes.length)],3,m.name);
       if(G.phase!=="finished"){drawCard(opp);drawCard(opp);
-        G.message=sideName(opp)+"の"+m.name+"！ランダムな相手に3ダメージ、2枚ドロー";}
+        G.message=sideName(opp)+"の"+m.name+(foes.length?"！相手の場のカードに3ダメージ、2枚ドロー":"！2枚ドロー");}
       break;}
     case "paladinBuff":
       if(opp||G.mode==="challenge"){
@@ -6366,7 +6363,7 @@ function aiSummonScore(c,opp){
   else if(c.ability==="pingAny1")sc+=5;
   else if(c.ability==="generalAssault")sc-=8;
   else if(c.ability==="starSage")sc+=20; // 4/4+星の大英霊5/5突進・守護
-  else if(c.ability==="randomPingDraw")sc+=16;
+  else if(c.ability==="randomPingDraw")sc+=side(!opp).field.some(m=>m)?16:8; // 場に相手がいないと2ドローのみ
   else if(c.ability==="paladinBuff")sc+=side(opp).field.some(m=>m)?14:-10;
   else if(c.ability==="corpse")
     sc+=side(opp).discard.some(x=>x.inDeck&&!x.isSpell)?18:-30;
@@ -6459,12 +6456,12 @@ function aiCardValue(c,opp,phase,level,useXenh){
     case "paladinBuff":
       v+=ownCount>=1?3.4:-2.6;break; // 味方1人に+2/+2
     case "randomPingDraw":{
-      // ランダムな相手(リーダー含む)に3ダメージ+2ドロー
+      // 相手の場のカード1枚にランダムに3ダメージ(リーダーには飛ばない)+2ドロー
       const foeN=foeField.length;
-      let gain=3*0.75; // リーダーに当たる分
+      let gain=0;
       for(const d of foeField)
         gain+=(!d.shield&&d.hp<=3)?aiThreatValue(d,!opp)*0.8:1.5;
-      v+=gain/(foeN+1)+3.6;break;}
+      v+=(foeN?gain/foeN:0)+3.6;break;}
     case "corpse":{
       // 墓地からランダムに2枚まで(登場時効果なし・初期スタッツ)
       const cand=s.discard.filter(x=>x.inDeck&&!x.isSpell);
