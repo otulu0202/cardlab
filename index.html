@@ -2456,7 +2456,7 @@ const POOL=[
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
 ["大剣の乙女","",5,3,5,"greatswordMaiden","登場時、最大PPを1増やす。自分のターン開始時、自分のリーダーのHPを3回復"],
 ["城壁の巨女","",5,3,6,"guard","守護"],
-["戦場の暴君","",5,6,5,"tyrant","守護。自分の場のカードを全て破壊して、破壊した枚数-1コストで出すこともできる"],
+["戦場の暴君","",5,6,5,"tyrant","自分の場のカードを全て破壊して、破壊した枚数-1コストで出すこともできる"],
 ["竜血の女王","",7,6,8,"dragonQueen","突進。モンスターにのみ3回攻撃できる"],
 /* 2026-12-21追加: PPブースト4枚。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
@@ -2740,7 +2740,7 @@ function cardBiasCats(t){
   const cats=[];
   if(cost<=2)cats.push("low");
   if(cost>=5)cats.push("high");
-  if(ability==="guard"||ability==="tyrant"||ability==="lion"||text.includes("守護"))cats.push("guard");
+  if(ability==="guard"||ability==="lion"||text.includes("守護"))cats.push("guard");
   if(DAMAGE_ABILITIES.includes(ability))cats.push("damage");
   if(SUMMON_ABILITIES.includes(ability))cats.push("summon");
   if(BUFF_ABILITIES.includes(ability))cats.push("buff");
@@ -3487,7 +3487,7 @@ function makeCard(t){return{id:nextID++,name:t.name,emoji:t.emoji,cost:t.cost,at
   inDeck:false,baseTmpl:cloneTmpl(t)};}
 function toDiscard(opp,card){if(card&&card.inDeck)side(opp).discard.push(card);}
 function defaultShield(a){return a==="shieldKnight"||a==="shieldGiant"||a==="saint"||a==="holyQueen";}
-function defaultGuard(a){return a==="guard"||a==="lion"||a==="enhPPGuard"||a==="tyrant"||a==="starSpirit";}
+function defaultGuard(a){return a==="guard"||a==="lion"||a==="enhPPGuard"||a==="starSpirit";}
 function hasGuard(opp){return side(opp).field.some(m=>m&&m.guard);}
 function isLegalAttackTarget(opp,target){
   // 守護がいる間は守護モンスターしか攻撃できない(リーダーも不可)
@@ -6150,7 +6150,6 @@ function aiCardValue(c,opp,phase,level,useXenh){
       // 星の大英霊5/5突進・守護(相手ターン終了で破壊される分を割引)
       v+=space>=2?7.2:1.0;break;
     case "tyrant":
-      v+=1.8; // 守護の壁
       if(useXenh){
         // 自分の場を全て破壊する痛み(死亡時トークン等は価値の割引で概算)
         for(const m of s.field)if(m)v-=aiMonsterValue(m,opp)*0.92;
