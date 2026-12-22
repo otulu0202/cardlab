@@ -2357,7 +2357,7 @@ body:has(#pendingBar) #queueBar{top:122px}
 /* ================= ドット絵アイコン(UI用) =================
    12x12のピクセルマップ文字列からinline SVGを生成する。
    OS絵文字は使わない(キャラクター絵もCARD_ARTのドット絵)。 */
-const PX_ICONS={ticket:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},ticketGold:{p:{k:"#191007",r:"#d99a1f",R:"#ffd76a",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},lock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg..gk.../..kkkkkkkk../.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},unlock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg.....k./..kkkkkkk.gk/.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},heart:{p:{k:"#191007",r:"#e83a4a",R:"#ff8a96",d:"#a31624",w:"#fff3f3"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRwRrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},heartOff:{p:{k:"#5a6478",r:"#232c4a",R:"#39466e",d:"#161e38"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRRrrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},gold:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".....kk...../....kGGk..../...kkGGkk.../..kddddddk../.kgGGGGGGgk./kgGwGGGGGGdk/kgGGGGGGGGdk/kgGGGGGGdddk/.kgGGGGddgk./.kggggggggk./..kkkkkkkk../............"},coin:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6"},r:"...kkkkkk.../..kGGGGGGk../.kGwGGGGGGk./.kGGkkkkGGk./kGGGkwwkGGGk/kGGGkwGGGGGk/kGGGkGGkGGGk/.kGGkkkkGGk./.kGGGGGGGgk./..kggggggk../...kkkkkk.../............"},soundOn:{p:{k:"#191007",w:"#eef1ff",b:"#7fd4ff"},r:"............/......k...b./.....kwk...b/..kk.kwwk.b./.kwwkkwwwk.b/kwwwwwwwwk.b/kwwwwwwwwk.b/.kwwkkwwwk.b/..kk.kwwk.b./.....kwk...b/......k...b./............"},soundOff:{p:{k:"#191007",w:"#8b96b8",r:"#e84a5f"},r:"............/......k..r.r/.....kwk..r./..kk.kwwkr.r/.kwwkkwwwkr./kwwwwwwwwk../kwwwwwwwwkr./.kwwkkwwwkr./..kk.kwwkr.r/.....kwk..r./......k..r.r/............"},deck:{p:{k:"#191007",w:"#f7ecd2",b:"#3a5bd9",g:"#ffd76a",d:"#8a6d3b"},r:"..kkkkkkkk../.kwwwwwwwwk./.kwbbbbbbwk./.kwbggggbwk./.kwbgwwgbwk./.kwbggggbwk./.kwbbbbbbwk./.kwwwwwwwwk./.kwddddddwk./.kwwwwwwwwk./..kkkkkkkk../............"},sword:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:"..........kk/.........ksk/........kssk/..k....kssk./.ksk..kssk../.ksskkkssk../..ksskkssk../...kssgkk.../..kggkggk.../.kggk.kbbk../.kk...kbbk../.......kk..."},trophy:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".kkkkkkkkkk./kgkGGGGGGkgk/kgkGwGGGGkgk/.kkGGGGGGkk./..kGGGGGGk../...kGGGGk.../....kGGk..../....kddk..../...kGGGGk.../..kGGGGGGk../..kkkkkkkk../............"},cart:{p:{k:"#191007",s:"#dfe8ff",g:"#c9a45c",r:"#e84a5f"},r:"............/kk........../.kkkkkkkkkk./..ksssssssk./..ksrsskssk./..ksssssssk./...kkkkkkk../....k...k.../...kkk.kkk../...ksk.ksk../...kkk.kkk../............"},gift:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",g:"#ffd76a",b:"#3a5bd9"},r:"...kk..kk.../..krrkkrrk../..krrkkrrk../.kkkkkkkkkk./.kbbbbgbbbbk/.kkkkkgkkkk./.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kkkkkkkkkk./............"},shuffle:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694"},r:"............/......kkkk../.....kbbbbkk/..kkkkbbkkbk/.kbbbbk..kk./..kkkk....../......kkkk../..kkkkggkk../.kggggk.kk../..kkkkggkkbk/.....kggggkk/......kkkk.."},trash:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",d:"#4a5878"},r:"....kkkk..../...kssssk.../.kkkkkkkkkk./.kSSSSSSSSk./..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../...kssssk.../...kkkkkk.../............"},home:{p:{k:"#191007",r:"#c94a3a",w:"#f7ecd2",d:"#6e4a22"},r:".....kk...../....krrk..../...krrrrk.../..krrrrrrk../.krrrrrrrrk./kkkkkkkkkkkk/.kwwwwwwwwk./.kwwkkkkwwk./.kwwkddkwwk./.kwwkddkwwk./.kkkkkkkkkk./............"},robot:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",b:"#7fd4ff",r:"#e84a5f"},r:".....kk...../....krrk..../.....kk...../.kkkkkkkkkk./kskSSSSSSksk/kskSbSSbSksk/.kSSSSSSSSk./.kSkkkkkkSk./.kSSSSSSSSk./..kkkkkkkk../...k....k.../..kkk..kkk.."},gamepad:{p:{k:"#191007",p:"#6a4fa3",P:"#9a7ac8",w:"#eef1ff",r:"#e84a5f",g:"#8fd694"},r:"............/..kkkkkkkk../.kPPPPPPPPk./kPPwPPPPrrPk/kPwwwPPPrgPk/kPPwPPPPggPk/kPPPPPPPPPPk/.kkkPPPPkkk./..kk....kk../............/............/............"},chart:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694",y:"#ffd76a",r:"#e84a5f"},r:"............/.k.....kk.../.k....krrk../.k....krrk../.k.kk.krrk../.kkggkrrk.../.kkggkrrk.../.kbbkrrk..../.kbbkrrk..../.kyykrrk..../.kkkkkkkkkk./............"},copy:{p:{k:"#191007",w:"#f7ecd2",s:"#9fb4d8",b:"#3a5bd9"},r:"...kkkkkkk../..kwwwwwwwk./..kwbbbbbwk./..kwbbbbbwk./.kkkkkkkwkk./.kwwwwwwk.k./.kwbbbbbkk../.kwbbbbbwk../.kwbbbbbwk../.kwwwwwwwk../.kkkkkkkkk../............"},import:{p:{k:"#191007",b:"#7fd4ff",w:"#eef1ff",g:"#c9a45c"},r:".....kk...../....kbbk..../....kbbk..../..k.kbbk.k../...kbbbbk.../....kbbk..../.....kk...../.kkkkkkkkkk./.kggggggggk./.kggggggggk./.kkkkkkkkkk./............"},check:{p:{k:"#191007",g:"#4caf50",G:"#8fd694",w:"#eaffea"},r:"............/..........kk/.........kGk/........kGk./.kk....kGk../kGGk..kGk.../kGGGkkGk..../.kGGGGGk..../..kGGGk...../...kGk....../....k......./............"},star:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",d:"#d99a1f"},r:".....kk...../....kYYk..../....kYYk..../.kkkkYYkkkk./kYYYYYYYYYdk/.kYYYYYYddk./..kYYYYddk../..kYYkkddk../.kYYk..kddk./.kYk....kdk./.kk......kk./............"},warn:{p:{k:"#191007",y:"#ffd76a",d:"#191007"},r:".....kk...../....kyyk..../....kyyk..../...kyddyk.../...kyddyk.../..kyyddyyk../..kyyddyyk../.kyyyyyyyyk./.kyyyddyyyk./kyyyyyyyyyyk/kkkkkkkkkkkk/............"},skull:{p:{k:"#191007",w:"#f2ecd8",d:"#191007"},r:"...kkkkkk.../..kwwwwwwk../.kwwwwwwwwk./.kwwkkkkwwk./.kwkddddkwk./.kwwkkkkwwk./..kwwwwwwk../...kwkwkwk../...kkkkkkk../............/............/............"},shield:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#eef1ff",g:"#ffd76a"},r:".kkkkkkkkkk./kBBbbbbbbBBk/kBbwwwwwwbBk/kBbwggggwbBk/kBbwgwwgwbBk/.kbwgwwgwbbk/.kbbggggbbk./..kbbbbbbk../...kbbbbk.../....kbbk..../.....kk...../............"},snow:{p:{k:"#bdefff",b:"#7fd4ff"},r:".....bb...../.b...bb...b./..b..bb..b../...bbbbbb.../.bbbbbbbbbb./....bbbb..../.bbbbbbbbbb./...bbbbbb.../..b..bb..b../.b...bb...b./.....bb...../............"},zzz:{p:{k:"#191007",b:"#7fd4ff",p:"#9a7ac8"},r:"............/.kkkk......./.kbbbk..kkk./....bk.kpppk/...bk....pk./..bk....pk../.kbbbk.kpppk/.kkkk..kkk../............/............/............/............"},run:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#f7ecd2",b:"#7fd4ff"},r:"............/..bb......../.bbbb.kkk.../..bb.kRRRk../....kRRRRk../.bb.kRRRRk../....kRRRRkk./....kRRRRRRk/....kwwwwwwk/....kkkkkkkk/............/............"},hourglass:{p:{k:"#191007",g:"#c9a45c",s:"#ffd76a",w:"#bdefff"},r:".kkkkkkkkkk./.kggggggggk./..kwwwwwwk../...kwsswk.../....kssk..../.....kk...../....kssk..../...kssssk.../..kssssssk../.kggggggggk./.kkkkkkkkkk./............"},guardShield:{p:{k:"#102a3a",w:"#ffffff",L:"#cfeeff",b:"#8fd8ff"},r:"....kkkk..../...kwwwwk.../..kwLLLLbk../..kwLLLLbk../..kwLLLLbk../..kLLLLLbk../..kLLLLLbk../...kLLLbk.../...kLLLbk.../....kLbk..../.....kk...../............"},target:{p:{k:"#191007",r:"#e83a4a",w:"#f7ecd2"},r:"...kkkkkk.../..krrrrrrk../.krwwwwwwrk./.krwrrrrwrk./krwrwwwwrwrk/krwrwrrwrwrk/krwrwrrwrwrk/krwrwwwwrwrk/.krwrrrrwrk./.krwwwwwwrk./..krrrrrrk../...kkkkkk..."},play:{p:{k:"#191007",g:"#4caf50",G:"#8fd694"},r:"............/..kk......../..kGk......./..kGGk....../..kGGGk...../..kGGGGk..../..kGGGk...../..kGGk....../..kGk......./..kk......../............/............"},pause:{p:{k:"#191007",w:"#eef1ff"},r:"............/..kkk..kkk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kkk..kkk../............/............"},ff:{p:{k:"#191007",g:"#ffd76a",G:"#fff3b0"},r:"............/.kk....kk.../.kGk...kGk../.kGGk..kGGk./.kGGGk.kGGGk/.kGGGGkkGGGk/.kGGGk.kGGGk/.kGGk..kGGk./.kGk...kGk../.kk....kk.../............/............"},flag:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",b:"#6e4a22",g:"#ffd76a"},r:"..kk......../..kbkkkkkkk./..kbkRRRRRrk/..kbkRgggrrk/..kbkRRRRRrk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},compass:{p:{k:"#191007",g:"#c9a45c",w:"#f7ecd2",r:"#e84a5f",b:"#3a5bd9"},r:"...kkkkkk.../..kggggggk../.kgwwwwwwgk./.kgwwrrwwgk./kgwwwrrwwwgk/kgwwrrrrwwgk/kgwwbbbbwwgk/kgwwwbbwwwgk/.kgwwbbwwgk./.kgwwwwwwgk./..kggggggk../...kkkkkk..."},feather:{p:{k:"#191007",w:"#eef1ff",b:"#bdefff",d:"#7a8ab0"},r:".......kkk../......kwwwk./.....kwbwwk./....kwbwwk../...kwbwwk.../..kwbwwk..../.kwbwwk...../.kwbwk....../kdwk......../kk........../............/............"},horn:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",r:"#c94a3a"},r:"..........kk/.........kGG/........kGGk/.......kGGgk/..kkkkkGGgk./.krrrrGGGGk./.krrrrGGGGk./..kkkkkGGgk./.......kGGgk/........kGGk/.........kGG/..........kk"},bomb:{p:{k:"#191007",d:"#2a3048",D:"#4a5878",y:"#ffd76a",o:"#ff8a3a"},r:".......y.y../......yoy.../.......y..../.....kkk..../....kDDDk.../...kDDDDDk../..kDDddddDk./..kDddddddk./..kdddddddk./...kdddddk../....kkkkk.../............"},swirl:{p:{k:"#191007",p:"#9a7ac8",P:"#cdb4f0",b:"#7fd4ff"},r:"...kkkkkk.../..kPPPPPPk../.kPPkkkkPPk./.kPk....kPk./kPk.kbbk.kPk/kPk.kbPk.kPk/kPk.kPPk.kPk/.kPk.kkkkPk./.kPk....kPk./.kPPkkkkPPk./..kPPPPPPk../...kkkkkk..."},sparkle:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",w:"#ffffff"},r:".....kk...../....kYYk..../....kYYk..../.kk.kYYk.kk./kYYkkYYkkYYk/.kYYYYYYYYk./..kYYwwYYk../.kYYYYYYYYk./kYYkkYYkkYYk/.kk.kYYk.kk./....kYYk..../.....kk....."},oni:{p:{k:"#191007",r:"#c94a3a",R:"#e87a5a",w:"#f7ecd2",y:"#ffd76a"},r:".kk......kk./.kyk....kyk./..kykkkkkyk./..kRRRRRRk../.kRwwRRwwRk./.kRwkRRkwRk./.kRRRRRRRRk./.kRwwwwwwRk./..kRwkwkwk../...kkkkkk.../............/............"},person:{p:{k:"#191007",s:"#f0c8a0",b:"#3a5bd9",B:"#7fa8e8",h:"#4a3220"},r:"....kkkk..../...khhhhk.../...kssssk.../...kskssk.../....kssk..../..kkbbbbkk../.kBbBBBBbBk./.kBbBBBBbBk./.kkBBBBBBkk./...kbbbbk.../...kkkkkk.../............"},hand:{p:{k:"#191007",s:"#f0c8a0",S:"#ffd9b0"},r:"...k.k.k..../..ksksksk.../..kskskskk../..kssssssk../.kssssssssk./.kSsssssssk./.kSssssssk../..ksssssk.../...kkkkk..../............/............/............"},save:{p:{k:"#191007",b:"#3a5bd9",w:"#eef1ff",s:"#9fb4d8"},r:".kkkkkkkkk../.kbbbbbbbkkk/.kbwwwwwwkk./.kbwsssswkk./.kbwwwwwwbk./.kbbbbbbbbk./.kbkkkkkkbk./.kbkwwwwkbk./.kbkwwwwkbk./.kbkkkkkkbk./.kkkkkkkkkk./............"},party:{p:{k:"#191007",y:"#ffd76a",r:"#e84a5f",b:"#7fd4ff",g:"#8fd694",p:"#cdb4f0"},r:".r..y...b.../..r...y...b./.kkkkkkkk.../krybgrypbkk./.kppppppk.../..kppppk..../...kppk..g../....kk....../..g....r..../.g......r.../............/............"},goalFlag:{p:{k:"#191007",w:"#f7ecd2",d:"#2a3048",b:"#6e4a22"},r:"..kkkkkkkkk./..kbkwdkwdk./..kbkdkwdkwk/..kbkwdkwdk./..kbkdkwdkwk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},repeat:{p:{k:"#191007",g:"#8fd694",b:"#7fd4ff"},r:"............/...kkkkkkk../..kgggggggkk/.kgk.....kkb/.kgk.......b/.kgk......../........bkb./.b.......bkb/.kbk....kbk./..kkbbbbbbk./...kkkkkk.../............"},swords:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:".kk......kk./.ksk....ksk./.kssk..kssk./..ksskkkssk./...ksskkssk./....kssssk../...kggkggk../..kggk.kggk./.kbbk...kbbk/.kbbk...kbbk/..kk.....kk./............"},gem:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#ffffff",p:"#9a5fc0"},r:"....kkkk..../..kkBBBBkk../.kBwwBBBBBk./kBwBBBBBBpBk/kBBBBBBBBppk/.kBBBBBBppk./..kBBBBppk../...kBBppk.../....kBpk..../.....kk...../............/............"},dice:{p:{k:"#191007",w:"#f7ecd2",r:"#e84a5f",d:"#2a3048"},r:".kkkkkkkkkk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kwwwwwwwwk./.kwwwrrwwwk./.kwwwrrwwwk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kkkkkkkkkk./............"}};
+const PX_ICONS={ticket:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},ticketGold:{p:{k:"#191007",r:"#d99a1f",R:"#ffd76a",w:"#fff3d6"},r:"............/.kkkkkkkkkk./krRRrrrrrrrk/krRrrwwrrrrk/kkrrrrwwrrkk/.krrrrrrrrk./kkrrrrrrrrkk/krRrrrrrrRrk/krRrrwwrrrrk/krRrrwwrrrrk/.kkkkkkkkkk./............"},lock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg..gk.../..kkkkkkkk../.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},unlock:{p:{k:"#191007",g:"#c9a45c",G:"#f0d48a",d:"#7a5c22"},r:"....kkkk..../...kgGGgk.../...kg..gk.../...kg.....k./..kkkkkkk.gk/.kgGGGGGGgk./.kgGkkkkGgk./.kgGkddkGgk./.kgGGddGGgk./.kgGGGGGGgk./..kkkkkkkk../............"},heart:{p:{k:"#191007",r:"#e83a4a",R:"#ff8a96",d:"#a31624",w:"#fff3f3"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRwRrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},heartOff:{p:{k:"#5a6478",r:"#232c4a",R:"#39466e",d:"#161e38"},r:"............/.kkk....kkk./kRRRkkkkrrrk/kRRrrrrrrrdk/kRRrrrrrrrdk/.krrrrrrrdk./.krrrrrrdk../..krrrrrdk../...krrrdk.../....krdk..../.....kk...../............"},gold:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".....kk...../....kGGk..../...kkGGkk.../..kddddddk../.kgGGGGGGgk./kgGwGGGGGGdk/kgGGGGGGGGdk/kgGGGGGGdddk/.kgGGGGddgk./.kggggggggk./..kkkkkkkk../............"},coin:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6"},r:"...kkkkkk.../..kGGGGGGk../.kGwGGGGGGk./.kGGkkkkGGk./kGGGkwwkGGGk/kGGGkwGGGGGk/kGGGkGGkGGGk/.kGGkkkkGGk./.kGGGGGGGgk./..kggggggk../...kkkkkk.../............"},soundOn:{p:{k:"#191007",w:"#eef1ff",b:"#7fd4ff"},r:"............/......k...b./.....kwk...b/..kk.kwwk.b./.kwwkkwwwk.b/kwwwwwwwwk.b/kwwwwwwwwk.b/.kwwkkwwwk.b/..kk.kwwk.b./.....kwk...b/......k...b./............"},soundOff:{p:{k:"#191007",w:"#8b96b8",r:"#e84a5f"},r:"............/......k..r.r/.....kwk..r./..kk.kwwkr.r/.kwwkkwwwkr./kwwwwwwwwk../kwwwwwwwwkr./.kwwkkwwwkr./..kk.kwwkr.r/.....kwk..r./......k..r.r/............"},deck:{p:{k:"#191007",w:"#f7ecd2",b:"#3a5bd9",g:"#ffd76a",d:"#8a6d3b"},r:"..kkkkkkkk../.kwwwwwwwwk./.kwbbbbbbwk./.kwbggggbwk./.kwbgwwgbwk./.kwbggggbwk./.kwbbbbbbwk./.kwwwwwwwwk./.kwddddddwk./.kwwwwwwwwk./..kkkkkkkk../............"},sword:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:"..........kk/.........ksk/........kssk/..k....kssk./.ksk..kssk../.ksskkkssk../..ksskkssk../...kssgkk.../..kggkggk.../.kggk.kbbk../.kk...kbbk../.......kk..."},trophy:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",w:"#fff3d6",d:"#8a5c0a"},r:".kkkkkkkkkk./kgkGGGGGGkgk/kgkGwGGGGkgk/.kkGGGGGGkk./..kGGGGGGk../...kGGGGk.../....kGGk..../....kddk..../...kGGGGk.../..kGGGGGGk../..kkkkkkkk../............"},cart:{p:{k:"#191007",s:"#dfe8ff",g:"#c9a45c",r:"#e84a5f"},r:"............/kk........../.kkkkkkkkkk./..ksssssssk./..ksrsskssk./..ksssssssk./...kkkkkkk../....k...k.../...kkk.kkk../...ksk.ksk../...kkk.kkk../............"},gift:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",g:"#ffd76a",b:"#3a5bd9"},r:"...kk..kk.../..krrkkrrk../..krrkkrrk../.kkkkkkkkkk./.kbbbbgbbbbk/.kkkkkgkkkk./.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kbbbkgkbbbk/.kkkkkkkkkk./............"},shuffle:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694"},r:"............/......kkkk../.....kbbbbkk/..kkkkbbkkbk/.kbbbbk..kk./..kkkk....../......kkkk../..kkkkggkk../.kggggk.kk../..kkkkggkkbk/.....kggggkk/......kkkk.."},trash:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",d:"#4a5878"},r:"....kkkk..../...kssssk.../.kkkkkkkkkk./.kSSSSSSSSk./..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../..ksdssdsk../...kssssk.../...kkkkkk.../............"},home:{p:{k:"#191007",r:"#c94a3a",w:"#f7ecd2",d:"#6e4a22"},r:".....kk...../....krrk..../...krrrrk.../..krrrrrrk../.krrrrrrrrk./kkkkkkkkkkkk/.kwwwwwwwwk./.kwwkkkkwwk./.kwwkddkwwk./.kwwkddkwwk./.kkkkkkkkkk./............"},robot:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",b:"#7fd4ff",r:"#e84a5f"},r:".....kk...../....krrk..../.....kk...../.kkkkkkkkkk./kskSSSSSSksk/kskSbSSbSksk/.kSSSSSSSSk./.kSkkkkkkSk./.kSSSSSSSSk./..kkkkkkkk../...k....k.../..kkk..kkk.."},gamepad:{p:{k:"#191007",p:"#6a4fa3",P:"#9a7ac8",w:"#eef1ff",r:"#e84a5f",g:"#8fd694"},r:"............/..kkkkkkkk../.kPPPPPPPPk./kPPwPPPPrrPk/kPwwwPPPrgPk/kPPwPPPPggPk/kPPPPPPPPPPk/.kkkPPPPkkk./..kk....kk../............/............/............"},chart:{p:{k:"#191007",b:"#7fd4ff",g:"#8fd694",y:"#ffd76a",r:"#e84a5f"},r:"............/.k.....kk.../.k....krrk../.k....krrk../.k.kk.krrk../.kkggkrrk.../.kkggkrrk.../.kbbkrrk..../.kbbkrrk..../.kyykrrk..../.kkkkkkkkkk./............"},copy:{p:{k:"#191007",w:"#f7ecd2",s:"#9fb4d8",b:"#3a5bd9"},r:"...kkkkkkk../..kwwwwwwwk./..kwbbbbbwk./..kwbbbbbwk./.kkkkkkkwkk./.kwwwwwwk.k./.kwbbbbbkk../.kwbbbbbwk../.kwbbbbbwk../.kwwwwwwwk../.kkkkkkkkk../............"},import:{p:{k:"#191007",b:"#7fd4ff",w:"#eef1ff",g:"#c9a45c"},r:".....kk...../....kbbk..../....kbbk..../..k.kbbk.k../...kbbbbk.../....kbbk..../.....kk...../.kkkkkkkkkk./.kggggggggk./.kggggggggk./.kkkkkkkkkk./............"},check:{p:{k:"#191007",g:"#4caf50",G:"#8fd694",w:"#eaffea"},r:"............/..........kk/.........kGk/........kGk./.kk....kGk../kGGk..kGk.../kGGGkkGk..../.kGGGGGk..../..kGGGk...../...kGk....../....k......./............"},star:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",d:"#d99a1f"},r:".....kk...../....kYYk..../....kYYk..../.kkkkYYkkkk./kYYYYYYYYYdk/.kYYYYYYddk./..kYYYYddk../..kYYkkddk../.kYYk..kddk./.kYk....kdk./.kk......kk./............"},warn:{p:{k:"#191007",y:"#ffd76a",d:"#191007"},r:".....kk...../....kyyk..../....kyyk..../...kyddyk.../...kyddyk.../..kyyddyyk../..kyyddyyk../.kyyyyyyyyk./.kyyyddyyyk./kyyyyyyyyyyk/kkkkkkkkkkkk/............"},skull:{p:{k:"#191007",w:"#f2ecd8",d:"#191007"},r:"...kkkkkk.../..kwwwwwwk../.kwwwwwwwwk./.kwwkkkkwwk./.kwkddddkwk./.kwwkkkkwwk./..kwwwwwwk../...kwkwkwk../...kkkkkkk../............/............/............"},shield:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#eef1ff",g:"#ffd76a"},r:".kkkkkkkkkk./kBBbbbbbbBBk/kBbwwwwwwbBk/kBbwggggwbBk/kBbwgwwgwbBk/.kbwgwwgwbbk/.kbbggggbbk./..kbbbbbbk../...kbbbbk.../....kbbk..../.....kk...../............"},snow:{p:{k:"#bdefff",b:"#7fd4ff"},r:".....bb...../.b...bb...b./..b..bb..b../...bbbbbb.../.bbbbbbbbbb./....bbbb..../.bbbbbbbbbb./...bbbbbb.../..b..bb..b../.b...bb...b./.....bb...../............"},zzz:{p:{k:"#191007",b:"#7fd4ff",p:"#9a7ac8"},r:"............/.kkkk......./.kbbbk..kkk./....bk.kpppk/...bk....pk./..bk....pk../.kbbbk.kpppk/.kkkk..kkk../............/............/............/............"},run:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",w:"#f7ecd2",b:"#7fd4ff"},r:"............/..bb......../.bbbb.kkk.../..bb.kRRRk../....kRRRRk../.bb.kRRRRk../....kRRRRkk./....kRRRRRRk/....kwwwwwwk/....kkkkkkkk/............/............"},hourglass:{p:{k:"#191007",g:"#c9a45c",s:"#ffd76a",w:"#bdefff"},r:".kkkkkkkkkk./.kggggggggk./..kwwwwwwk../...kwsswk.../....kssk..../.....kk...../....kssk..../...kssssk.../..kssssssk../.kggggggggk./.kkkkkkkkkk./............"},guardShield:{p:{k:"#102a3a",w:"#ffffff",L:"#cfeeff",b:"#8fd8ff"},r:"....kkkk..../...kwwwwk.../..kwLLLLbk../..kwLLLLbk../..kwLLLLbk../..kLLLLLbk../..kLLLLLbk../...kLLLbk.../...kLLLbk.../....kLbk..../.....kk...../............"},target:{p:{k:"#191007",r:"#e83a4a",w:"#f7ecd2"},r:"...kkkkkk.../..krrrrrrk../.krwwwwwwrk./.krwrrrrwrk./krwrwwwwrwrk/krwrwrrwrwrk/krwrwrrwrwrk/krwrwwwwrwrk/.krwrrrrwrk./.krwwwwwwrk./..krrrrrrk../...kkkkkk..."},play:{p:{k:"#191007",g:"#4caf50",G:"#8fd694"},r:"............/..kk......../..kGk......./..kGGk....../..kGGGk...../..kGGGGk..../..kGGGk...../..kGGk....../..kGk......./..kk......../............/............"},pause:{p:{k:"#191007",w:"#eef1ff"},r:"............/..kkk..kkk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kwk..kwk../..kkk..kkk../............/............"},ff:{p:{k:"#191007",g:"#ffd76a",G:"#fff3b0"},r:"............/.kk....kk.../.kGk...kGk../.kGGk..kGGk./.kGGGk.kGGGk/.kGGGGkkGGGk/.kGGGk.kGGGk/.kGGk..kGGk./.kGk...kGk../.kk....kk.../............/............"},flag:{p:{k:"#191007",r:"#e84a5f",R:"#ff8fa0",b:"#6e4a22",g:"#ffd76a"},r:"..kk......../..kbkkkkkkk./..kbkRRRRRrk/..kbkRgggrrk/..kbkRRRRRrk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},compass:{p:{k:"#191007",g:"#c9a45c",w:"#f7ecd2",r:"#e84a5f",b:"#3a5bd9"},r:"...kkkkkk.../..kggggggk../.kgwwwwwwgk./.kgwwrrwwgk./kgwwwrrwwwgk/kgwwrrrrwwgk/kgwwbbbbwwgk/kgwwwbbwwwgk/.kgwwbbwwgk./.kgwwwwwwgk./..kggggggk../...kkkkkk..."},feather:{p:{k:"#191007",w:"#eef1ff",b:"#bdefff",d:"#7a8ab0"},r:".......kkk../......kwwwk./.....kwbwwk./....kwbwwk../...kwbwwk.../..kwbwwk..../.kwbwwk...../.kwbwk....../kdwk......../kk........../............/............"},horn:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",r:"#c94a3a"},r:"..........kk/.........kGG/........kGGk/.......kGGgk/..kkkkkGGgk./.krrrrGGGGk./.krrrrGGGGk./..kkkkkGGgk./.......kGGgk/........kGGk/.........kGG/..........kk"},bomb:{p:{k:"#191007",d:"#2a3048",D:"#4a5878",y:"#ffd76a",o:"#ff8a3a"},r:".......y.y../......yoy.../.......y..../.....kkk..../....kDDDk.../...kDDDDDk../..kDDddddDk./..kDddddddk./..kdddddddk./...kdddddk../....kkkkk.../............"},swirl:{p:{k:"#191007",p:"#9a7ac8",P:"#cdb4f0",b:"#7fd4ff"},r:"...kkkkkk.../..kPPPPPPk../.kPPkkkkPPk./.kPk....kPk./kPk.kbbk.kPk/kPk.kbPk.kPk/kPk.kPPk.kPk/.kPk.kkkkPk./.kPk....kPk./.kPPkkkkPPk./..kPPPPPPk../...kkkkkk..."},sparkle:{p:{k:"#191007",y:"#ffd76a",Y:"#fff3b0",w:"#ffffff"},r:".....kk...../....kYYk..../....kYYk..../.kk.kYYk.kk./kYYkkYYkkYYk/.kYYYYYYYYk./..kYYwwYYk../.kYYYYYYYYk./kYYkkYYkkYYk/.kk.kYYk.kk./....kYYk..../.....kk....."},oni:{p:{k:"#191007",r:"#c94a3a",R:"#e87a5a",w:"#f7ecd2",y:"#ffd76a"},r:".kk......kk./.kyk....kyk./..kykkkkkyk./..kRRRRRRk../.kRwwRRwwRk./.kRwkRRkwRk./.kRRRRRRRRk./.kRwwwwwwRk./..kRwkwkwk../...kkkkkk.../............/............"},person:{p:{k:"#191007",s:"#f0c8a0",b:"#3a5bd9",B:"#7fa8e8",h:"#4a3220"},r:"....kkkk..../...khhhhk.../...kssssk.../...kskssk.../....kssk..../..kkbbbbkk../.kBbBBBBbBk./.kBbBBBBbBk./.kkBBBBBBkk./...kbbbbk.../...kkkkkk.../............"},hand:{p:{k:"#191007",s:"#f0c8a0",S:"#ffd9b0"},r:"...k.k.k..../..ksksksk.../..kskskskk../..kssssssk../.kssssssssk./.kSsssssssk./.kSssssssk../..ksssssk.../...kkkkk..../............/............/............"},save:{p:{k:"#191007",b:"#3a5bd9",w:"#eef1ff",s:"#9fb4d8"},r:".kkkkkkkkk../.kbbbbbbbkkk/.kbwwwwwwkk./.kbwsssswkk./.kbwwwwwwbk./.kbbbbbbbbk./.kbkkkkkkbk./.kbkwwwwkbk./.kbkwwwwkbk./.kbkkkkkkbk./.kkkkkkkkkk./............"},party:{p:{k:"#191007",y:"#ffd76a",r:"#e84a5f",b:"#7fd4ff",g:"#8fd694",p:"#cdb4f0"},r:".r..y...b.../..r...y...b./.kkkkkkkk.../krybgrypbkk./.kppppppk.../..kppppk..../...kppk..g../....kk....../..g....r..../.g......r.../............/............"},goalFlag:{p:{k:"#191007",w:"#f7ecd2",d:"#2a3048",b:"#6e4a22"},r:"..kkkkkkkkk./..kbkwdkwdk./..kbkdkwdkwk/..kbkwdkwdk./..kbkdkwdkwk/..kbkkkkkkk./..kbk......./..kbk......./..kbk......./..kbk......./.kkkk......./............"},repeat:{p:{k:"#191007",g:"#8fd694",b:"#7fd4ff"},r:"............/...kkkkkkk../..kgggggggkk/.kgk.....kkb/.kgk.......b/.kgk......../........bkb./.b.......bkb/.kbk....kbk./..kkbbbbbbk./...kkkkkk.../............"},swords:{p:{k:"#191007",s:"#dfe8ff",S:"#9fb4d8",g:"#c9a45c",b:"#6e4a22"},r:".kk......kk./.ksk....ksk./.kssk..kssk./..ksskkkssk./...ksskkssk./....kssssk../...kggkggk../..kggk.kggk./.kbbk...kbbk/.kbbk...kbbk/..kk.....kk./............"},gem:{p:{k:"#191007",b:"#3a7bd9",B:"#7fd4ff",w:"#ffffff",p:"#9a5fc0"},r:"....kkkk..../..kkBBBBkk../.kBwwBBBBBk./kBwBBBBBBpBk/kBBBBBBBBppk/.kBBBBBBppk./..kBBBBppk../...kBBppk.../....kBpk..../.....kk...../............/............"},fairyWing:{p:{k:"#191007",p:"#ff8fa0",P:"#ffd3dc",g:"#8fd694",y:"#ffd76a",w:"#ffffff"},r:"............/..kk....kk../.kPPk..kPPk./kPwwPkkPwwPk/kPPPPyyPPPPk/.kPPkyyykPPk/..kkkyyykkk./....kyyyk.../...kggggk.../..kggggggk../...kkkkkk.../............"},gearDoll:{p:{k:"#191007",s:"#9fb4d8",S:"#dfe8ff",b:"#7fd4ff",g:"#ffd76a"},r:".....kk...../....kssk..../..kksssskk../.kssSSSSssk./kssSbbbbSssk/kskSbSSbSksk/kssSbbbbSssk/.kssSSSSssk./..kksssskk../....kssk..../.....kk...../............"},flame:{p:{k:"#191007",r:"#e84a2a",o:"#ff8a3a",y:"#ffd76a",w:"#fff3b0"},r:".....kk...../....koyk..../...koyyk..../...koyyk..../..koyyyok.../.koywwwyok../.koywwwyork./koyywwyyorrk/koryyyyyorrk/.korrrrrrok./..kkkkkkkk../............"},crown:{p:{k:"#191007",g:"#d99a1f",G:"#ffd76a",r:"#e84a5f",b:"#7fd4ff",w:"#fff3d6"},r:"............/.kk..kk..kk./kGGkkGGkkGGk/kGGGGGGGGGGk/kGwGgrrgGwGk/kGGGGbbGGGGk/.kGGGGGGGGk./.kggggggggk./..kkkkkkkk../............/............/............"},dice:{p:{k:"#191007",w:"#f7ecd2",r:"#e84a5f",d:"#2a3048"},r:".kkkkkkkkkk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kwwwwwwwwk./.kwwwrrwwwk./.kwwwrrwwwk./.kwwwwwwwwk./.kwddwwddwk./.kwddwwddwk./.kkkkkkkkkk./............"}};
 const pxCache={};
 function px(name,cls){
   const key=name+"|"+(cls||"");
@@ -2974,26 +2974,27 @@ function randomPoolCard(rarity,excludeNames,arch){
 // カードを1枚買うとだいたい買えなくなる」水準に合わせてある。
 const GOLD_BY_BATTLE={1:[35,45],2:[55,65],3:[75,90],4:[45,55],5:[65,80],6:[90,110],7:[55,70],8:[80,95],9:[90,110]};
 function randInt(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1));}
-/* アイテムは試合ではなくデッキ構築に影響するものだけ(2026-12-20見直し)。
-   偏重アイテムは報酬・ショップ・変化の提示で対象カテゴリの重みを2倍にする
-   (複数所持で重なったら最大4倍まで)。 */
+/* アイテムはデッキコンセプト寄りの偏重のみ(2026-12-23見直し)。
+   フェアリー系・機械人形系など、報酬・ショップの提示で対象カテゴリの
+   重みを2倍にする(複数所持で重なったら最大4倍まで)。
+   ショップでは未所持アイテムから3つ並ぶ。 */
 const ITEMS=[
- {id:"compass",icon:"compass",name:"選択の羅針盤",desc:"報酬 4択",
-  detail:"戦闘後のカード報酬が3択から4択になる。欲しいカードを引きやすくなる。"},
- {id:"flag",icon:"flag",name:"軍旗",desc:"ショップ +1枚",
-  detail:"ショップに並ぶカードが1枚増える。買うカードの選択肢が増える。"},
- {id:"biasLow",icon:"feather",name:"羽根の行軍靴",desc:"2コスト以下 ↑",bias:"low",
-  detail:"報酬・ショップで、2コスト以下のカードが出やすくなる（出現の重み2倍）。"},
- {id:"biasHigh",icon:"horn",name:"竜の呼び笛",desc:"5コスト以上 ↑",bias:"high",
-  detail:"報酬・ショップで、5コスト以上のカードが出やすくなる（出現の重み2倍）。"},
- {id:"biasGuard",icon:"guardShield",name:"城壁の紋章",desc:"守護 ↑",bias:"guard",
+ {id:"biasFairy",icon:"fairyWing",name:"花園の妖精の羽根",desc:"フェアリー系 ↑",bias:"fairy",
+  detail:"報酬・ショップで、フェアリー系のカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasDoll",icon:"gearDoll",name:"人形工房の歯車",desc:"機械人形系 ↑",bias:"doll",
+  detail:"報酬・ショップで、機械人形系のカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasSoldier",icon:"flag",name:"総攻撃の軍旗",desc:"兵士・展開系 ↑",bias:"soldier",
+  detail:"報酬・ショップで、見習い兵士を出す・味方を展開するカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasGuard",icon:"guardShield",name:"城壁の紋章",desc:"守護・城壁系 ↑",bias:"guard",
   detail:"報酬・ショップで、守護を持つカードが出やすくなる（出現の重み2倍）。"},
- {id:"biasDamage",icon:"bomb",name:"火薬袋",desc:"ダメージ ↑",bias:"damage",
-  detail:"報酬・ショップで、ダメージ・破壊・突進のカードが出やすくなる（出現の重み2倍）。"},
- {id:"biasSummon",icon:"swirl",name:"召喚の渦巻き",desc:"召喚 ↑",bias:"summon",
-  detail:"報酬・ショップで、味方を召喚するカードが出やすくなる（出現の重み2倍）。"},
- {id:"biasBuff",icon:"sparkle",name:"星の加護",desc:"バフ・PP ↑",bias:"buff",
-  detail:"報酬・ショップで、バフ・最大PP増加・回復のカードが出やすくなる（出現の重み2倍）。"}
+ {id:"biasFlame",icon:"flame",name:"炎の魔女の火種",desc:"炎・ダメージ系 ↑",bias:"flame",
+  detail:"報酬・ショップで、ダメージ・破壊のカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasBuff",icon:"sparkle",name:"星詠みの加護",desc:"バフ・PP系 ↑",bias:"buff",
+  detail:"報酬・ショップで、バフ・最大PP増加・回復のカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasRush",icon:"feather",name:"疾風の羽根靴",desc:"疾走・突進系 ↑",bias:"rush",
+  detail:"報酬・ショップで、疾走・突進を持つカードが出やすくなる（出現の重み2倍）。"},
+ {id:"biasFinisher",icon:"crown",name:"女王の王冠",desc:"フィニッシャー系 ↑",bias:"finisher",
+  detail:"報酬・ショップで、6コスト以上のフィニッシャーカードが出やすくなる（出現の重み2倍）。"}
 ];
 const BIAS_WEIGHT=2; // 偏重アイテム1個あたりの出現重み
 const DAMAGE_ABILITIES=["pingMonster","pingAny","pingAny1","aoe2","aoe3","destroyMonster",
@@ -3007,18 +3008,28 @@ const BUFF_ABILITIES=["banner","totem","token2BuffAll","paladinBuff","smuggler",
   // PPブースト/回復系は専用アイテムが無いのでバフ系(星の加護)に割り当てる
   // (2026-12-22 穴埋め: 大剣の乙女・精霊の加護・時詠みの巫女が無カテゴリだった)
   "greatswordMaiden","manaSpring","spiritBlessing","timeShrineMaiden","delayedDraw","draw1","commander","randomPingDraw","fairyBlade"];
+const FAIRY_ABILITIES=["fairyTamer","fairyTrio","fairyCharge","fairyBlade","totem","bounce"];
+const DOLL_ABILITIES=["dollMaker","dollGuide","dollWorkshop","dollQueen","handBuffAll"];
+const SOLDIER_ABILITIES=["gatherWarrior","lastToken","token2BuffAll","token2Plain",
+  "undeadLord","generalAssault","commander","banner","queenOrder","reinforcement",
+  "corpse","splitSlime","wolfToken","fateGoddess","starSage"];
 function cardBiasCats(t){
   // t: テンプレート or POOL行([名前,絵文字,コスト,攻撃,体力,能力キー,テキスト])
+  const name=Array.isArray(t)?t[0]:t.name;
   const cost=Array.isArray(t)?t[2]:t.cost;
   const ability=Array.isArray(t)?(t[5]||""):(t.ability||"");
   const text=Array.isArray(t)?(t[6]||""):(t.text||"");
   const cats=[];
-  if(cost<=2)cats.push("low");
-  if(cost>=5)cats.push("high");
+  if(FAIRY_ABILITIES.includes(ability)||name.includes("妖精")||text.includes("フェアリー"))cats.push("fairy");
+  if(DOLL_ABILITIES.includes(ability)||text.includes("機械人形"))cats.push("doll");
+  if(SOLDIER_ABILITIES.includes(ability)||text.includes("見習い兵士"))cats.push("soldier");
   if(ability==="guard"||ability==="lion"||text.includes("守護"))cats.push("guard");
-  if(DAMAGE_ABILITIES.includes(ability))cats.push("damage");
-  if(SUMMON_ABILITIES.includes(ability))cats.push("summon");
+  if(DAMAGE_ABILITIES.includes(ability))cats.push("flame");
   if(BUFF_ABILITIES.includes(ability))cats.push("buff");
+  // 機械人形の説明文中の突進で人形系まで疾走系に入らないようにする(女王自身の突進は含む)
+  if((text.includes("疾走")||text.includes("突進"))
+    &&!["dollMaker","dollGuide","dollWorkshop","handBuffAll"].includes(ability))cats.push("rush");
+  if(cost>=6)cats.push("finisher");
   return cats;
 }
 function cardWeight(t){
@@ -3037,6 +3048,35 @@ function weightedPickRow(rows){
 }
 function itemById(id){return ITEMS.find(x=>x.id===id);}
 function hasItem(id){return G.items.includes(id);}
+const OLD_ITEM_IDS={compass:"biasFairy",flag:"biasDoll",biasLow:"biasRush",
+  biasHigh:"biasFinisher",biasDamage:"biasFlame",biasSummon:"biasSoldier"};
+function normalizeItemId(id){return OLD_ITEM_IDS[id]||id;}
+function pickShopItemIds(n){
+  const unowned=ITEMS.filter(x=>!hasItem(x.id)).map(x=>x.id);
+  for(let i=unowned.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));
+    [unowned[i],unowned[j]]=[unowned[j],unowned[i]];}
+  return unowned.slice(0,n||3);
+}
+function normalizeShopItems(sh){
+  if(!sh)return sh;
+  let ids=Array.isArray(sh.itemIds)?sh.itemIds.slice():[];
+  if(!ids.length&&sh.itemId)ids=[sh.itemId];
+  ids=[...new Set(ids.map(normalizeItemId).filter(id=>itemById(id)))].slice(0,3);
+  // 旧セーブ(1個提示)は3個に補充する。ただし所持済み・売却済みは除く
+  if(ids.length<3){
+    const extra=ITEMS.filter(x=>!hasItem(x.id)&&!ids.includes(x.id)).map(x=>x.id);
+    for(let i=extra.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));
+      [extra[i],extra[j]]=[extra[j],extra[i]];}
+    ids=ids.concat(extra.slice(0,3-ids.length));
+  }
+  sh.itemIds=ids;
+  sh.itemSoldIds=Array.isArray(sh.itemSoldIds)
+    ?sh.itemSoldIds.map(normalizeItemId).filter(id=>ids.includes(id))
+    :(sh.itemSold&&ids.length?[ids[0]]:[]);
+  sh.itemId=ids[0]||null; // 旧フィールド互換
+  sh.itemSold=!!(ids.length&&sh.itemSoldIds.includes(ids[0]));
+  return sh;
+}
 function tmplFromRow(r){return{name:r[0],emoji:r[1],cost:r[2],attack:r[3],hp:r[4],ability:r[5]||"",text:r[6]||"",isSpell:!!r[7]};}
 function poolByName(n){const r=POOL.find(x=>x[0]===n);return tmplFromRow(r);}
 function vanilla(c,a,h){return{name:"バニラ",emoji:"",cost:c,attack:a,hp:h,ability:"",text:"",isSpell:false};}
@@ -5102,7 +5142,7 @@ function loadSave(){
         if(!t||archetypeOfName(t.name)!==0)t=randomPoolCard("normal",[],0);
         return Object.assign({},c,{tmpl:t});
       });
-      if(sv.shop.itemId&&!itemById(sv.shop.itemId)){sv.shop.itemId=null;sv.shop.itemSold=true;}
+      normalizeShopItems(sv.shop);
       if(!(sv.shop.act>=1&&sv.shop.act<=3))sv.shop.act=1;
     }
     sv.gold=(typeof sv.gold==="number"&&sv.gold>=0)?Math.floor(sv.gold):0;
@@ -5111,7 +5151,9 @@ function loadSave(){
       ?Math.min(99,Math.floor(sv.rewardTickets)):0;
     sv.shopTickets=(typeof sv.shopTickets==="number"&&sv.shopTickets>=0)
       ?Math.min(99,Math.floor(sv.shopTickets)):0;
-    sv.items=Array.isArray(sv.items)?sv.items.filter(id=>itemById(id)):[];
+    sv.items=Array.isArray(sv.items)
+      ?[...new Set(sv.items.map(normalizeItemId).filter(id=>itemById(id)))]:[];
+    if(sv.shop)normalizeShopItems(sv.shop);
     sv.retryCount=(typeof sv.retryCount==="number"&&sv.retryCount>=0)
       ?Math.min(999,Math.floor(sv.retryCount)):0;
     sv.retryCard=(sv.retryCard&&retryCardByName(canonicalCardName(sv.retryCard.name)))
@@ -5131,7 +5173,8 @@ function loadSave(){
       // ショップに戻さず、再開時はそのまま戦闘へ進む
       const consumed=sv.shop.transformUsed
         ||(sv.shop.deleteUsed&&!sv.shop.freeUsed)
-        ||sv.shop.itemSold||sv.shop.cards.some(c=>c&&c.sold);
+        ||(sv.shop.itemSoldIds&&sv.shop.itemSoldIds.length)
+        ||sv.shop.cards.some(c=>c&&c.sold);
       if(consumed){sv.atFreeShop=false;sv.shop=null;}
     }
     else if(!sv.atFreeShop)sv.shop=(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))?sv.shop:null;
@@ -5622,10 +5665,11 @@ function openFreeShop(savedShop){
   cleanupTransientFx();
   G.screen="freeshop";G.phase="shop";G.p=null;G.e=null;
   if(savedShop&&Array.isArray(savedShop.cards)){
-    G.shop=savedShop;G.shop.free=true;
+    G.shop=normalizeShopItems(savedShop);G.shop.free=true;
   }else{
+    const ids=pickShopItemIds(3);
     G.shop={act:1,free:true,cards:makeShopCards(6,false),
-      itemId:null,itemPrice:0,itemSold:false,
+      itemIds:ids,itemId:ids[0]||null,itemPrice:0,itemSold:false,itemSoldIds:[],
       transformUsed:false,deleteUsed:false,mode:null,
       msg:"1つだけ無料"};
   }
@@ -5637,7 +5681,7 @@ function finishFreeShop(){
 }
 function pickFreeItem(id){
   if(G.screen!=="freeshop")return;
-  if(G.shop&&G.shop.retryFree&&G.shop.itemId!==id)return; // 提示された1個だけ
+  if(G.shop&&!(G.shop.itemIds||[]).includes(id))return; // 提示された3個だけ
   const it=itemById(id);if(!it||hasItem(id))return;
   if(!shopFreePick(G.shop)){
     const price=(G.shop&&G.shop.itemPrice)||90;
@@ -7284,11 +7328,11 @@ function startPlayerTurn(){
      ノーマル15% / レア30% / エピック35% / レジェンド20%
    (エピック+レジェンド=55%。通常報酬の実測はシミュレーションで
    約35%前後。ロック中・登場OFFのレアリティは格下げ抽選される。)
-   ラスボス撃破後のクリア報酬も同じ率で3枚(羅針盤の4択は適用しない)。 */
+   ラスボス撃破後のクリア報酬も同じ率で3枚。 */
 const BOSS_REWARD_RATES=[0.15,0.30,0.35,0.20]; // [normal,rare,epic,legend]
 function isBossBattle(b){return [3,6,9].includes(b===undefined?G.battle:b);}
 function makeRewardChoices(countOverride){
-  const count=countOverride||(hasItem("compass")?4:3);
+  const count=countOverride||3;
   const choices=[],usedNames=[];
   if(isBossBattle()){
     let guard=0;
@@ -7390,7 +7434,7 @@ function proceedToNextBattle(){
 }
 
 /* ================= ショップ(全3回・エリート勝利後) =================
-   カード6枚(うち1枚80%割引セール)/変化30G/削除50G/永続アイテム1個。
+   カード6枚(うち1枚80%割引セール)/削除50G/永続アイテム3個。
    カード価格: ノーマル45〜65 / レア75〜105 / エピック115〜155 / レジェンド170〜230G。
    アイテム価格はセットごとに85〜95 / 175〜195 / 230〜250G。
    その回までの勝利ゴールド累計(90〜110 / +185〜225 / +225〜275G)に対して
@@ -7398,14 +7442,12 @@ function proceedToNextBattle(){
 const SHOP_TRANSFORM_PRICE=30,SHOP_DELETE_PRICE=50,MIN_DECK_SIZE=5;
 function openShop(){
   const act=setNum(); // 次のボス戦が属するセット(1〜3)
-  const cardCount=hasItem("flag")?7:6; // 軍旗: 提示カード+1枚
-  const cards=makeShopCards(cardCount,true);
-  const unowned=ITEMS.filter(x=>!hasItem(x.id));
-  const item=unowned.length?unowned[Math.floor(Math.random()*unowned.length)]:null;
+  const cards=makeShopCards(6,true);
+  const ids=pickShopItemIds(3);
   G.shop={act:act,cards:cards,
-    itemId:item?item.id:null,
+    itemIds:ids,itemId:ids[0]||null,
     itemPrice:randInt([85,175,230][act-1],[95,195,250][act-1]),
-    itemSold:false,transformUsed:false,deleteUsed:false,
+    itemSold:false,itemSoldIds:[],transformUsed:false,deleteUsed:false,
     mode:null,msg:"第"+G.battle+"戦の前"};
   cleanupTransientFx();
   G.screen="shop";G.phase="shop";
@@ -7428,13 +7470,17 @@ function buyShopCard(i){
   sh.msg=c.tmpl.name+"（"+G.myDeck.length+"枚）";
   SFX.reward();saveGame();render();
 }
-function buyShopItem(){
-  const sh=G.shop;if(!sh||!sh.itemId||sh.itemSold)return;
+function buyShopItem(id){
+  const sh=G.shop;if(!sh)return;
+  normalizeShopItems(sh);
+  id=id||sh.itemIds[0];
+  if(!id||!sh.itemIds.includes(id)||sh.itemSoldIds.includes(id)||hasItem(id))return;
   if(G.gold<sh.itemPrice){
     shopFail("ゴールドが足りないよ("+sh.itemPrice+"G必要／所持"+G.gold+"G)");return;}
-  G.gold-=sh.itemPrice;sh.itemSold=true;
-  G.items.push(sh.itemId);
-  const it=itemById(sh.itemId);
+  G.gold-=sh.itemPrice;sh.itemSoldIds.push(id);
+  sh.itemSold=sh.itemSoldIds.includes(sh.itemIds[0]);
+  G.items.push(id);
+  const it=itemById(id);
   sh.msg=it.name;
   SFX.win();saveGame();render();
 }
@@ -7601,6 +7647,8 @@ function rerollShop(){
   if(G.screen!=="shop"&&G.screen!=="freeshop")return;
   G.shopTickets--;
   sh.cards=makeShopCards(sh.cards.length,!sh.free);
+  sh.itemIds=pickShopItemIds(3);sh.itemId=sh.itemIds[0]||null;
+  sh.itemSoldIds=[];sh.itemSold=false;
   sh.mode=null;
   sh.msg="引き直し（残り"+G.shopTickets+"枚）";
   SFX.shuffle();saveGame();render();
@@ -7640,17 +7688,15 @@ function openRetryShop(savedShop){
   cleanupTransientFx();
   G.screen="freeshop";G.phase="shop";G.p=null;G.e=null;
   if(savedShop&&Array.isArray(savedShop.cards)){
-    G.shop=savedShop;G.shop.free=true;G.shop.retryFree=true;
+    G.shop=normalizeShopItems(savedShop);G.shop.free=true;G.shop.retryFree=true;
   }else{
     const act=setNum();
-    const cardCount=hasItem("flag")?7:6; // 軍旗: 提示カード+1枚(通常ショップと同じ)
-    const unowned=ITEMS.filter(x=>!hasItem(x.id));
-    const item=unowned.length?unowned[Math.floor(Math.random()*unowned.length)]:null;
+    const ids=pickShopItemIds(3);
     G.shop={act:act,free:true,retryFree:true,
-      cards:makeShopCards(cardCount,true),
-      itemId:item?item.id:null,
+      cards:makeShopCards(6,true),
+      itemIds:ids,itemId:ids[0]||null,
       itemPrice:randInt([85,175,230][act-1],[95,195,250][act-1]),
-      itemSold:false,transformUsed:false,deleteUsed:false,mode:null,
+      itemSold:false,itemSoldIds:[],transformUsed:false,deleteUsed:false,mode:null,
       msg:"1つだけ無料"};
   }
   SFX.reward();saveGame();render();
@@ -10024,42 +10070,27 @@ function freeShopHtml(){
       +"</div>";
   });
   h+="</div><h2>"+px("gift")+" アイテム</h2>";
-  if(isRetry){
-    // 通常ショップと同じ品揃え: アイテムは提示された1個だけ(無料)
-    if(sh.itemId){
-      const it=itemById(sh.itemId);
-      const itToken=registerItemDetail(it,{priceLabel:"無料",owned:hasItem(it.id),
-        actionLabel:hasItem(it.id)?"所持済み":"無料で選ぶ",
-        action:()=>pickFreeItem(it.id),actionDisabled:hasItem(it.id)});
-      h+='<div class="shopItem itemTap" onclick="showCardDetail(\''+itToken+'\')">'
-        +'<div class="itemName">'+px(it.icon,"pxMid")+" "+esc(it.name)
-        +'</div><p class="itemDesc">'+esc(it.desc)+"</p>"
-        
-        +(hasItem(it.id)
-          ?'<button class="sub" disabled>所持済み</button>'
-          :'<button class="priceBtn" onclick="event.stopPropagation();pickFreeItem(\''+it.id+'\')">'
-            +"<s>"+sh.itemPrice+"G</s> → 無料</button>")
-        +"</div>";
-    }else h+='<div class="statChips"><span class="chip">'+px("party")+' 全所持</span></div>';
-  }else{
+  normalizeShopItems(sh);
+  if(sh.itemIds.length){
     h+='<div class="shopCards">';
-    ITEMS.forEach((it,idx)=>{
-      // 羅針盤・軍旗の次に説明文、その後に偏重アイテム6種
-      
-      const itToken=registerItemDetail(it,{priceLabel:"無料",owned:hasItem(it.id),
-        actionLabel:hasItem(it.id)?"所持済み":"無料で選ぶ",
-        action:()=>pickFreeItem(it.id),actionDisabled:hasItem(it.id)});
+    sh.itemIds.forEach(id=>{
+      const it=itemById(id);if(!it)return;
+      const owned=hasItem(it.id);
+      const itToken=registerItemDetail(it,{priceLabel:"無料",owned:owned,
+        actionLabel:owned?"所持済み":"無料で選ぶ",
+        action:()=>pickFreeItem(it.id),actionDisabled:owned});
       h+='<div class="shopSlot itemTap" onclick="showCardDetail(\''+itToken+'\')">'
         +'<div>'+px(it.icon,"pxBig")+"</div>"
         +'<div class="itemName">'+esc(it.name)+"</div>"
         +'<p class="itemDesc">'+esc(it.desc)+"</p>"
-        +(hasItem(it.id)
+        +(owned
           ?'<button class="sub" disabled>所持済み</button>'
-          :'<button class="priceBtn" onclick="event.stopPropagation();pickFreeItem(\''+it.id+'\')">無料</button>')
+          :'<button class="priceBtn" onclick="event.stopPropagation();pickFreeItem(\''+it.id+'\')">'
+            +(isRetry?"<s>"+sh.itemPrice+"G</s> → 無料":"無料")+"</button>")
         +"</div>";
     });
     h+="</div>";
-  }
+  }else h+='<div class="statChips"><span class="chip">'+px("party")+' 全所持</span></div>';
   h+='<h2>'+px("sparkle")+' デッキ調整</h2>'
     +'<div class="shopServices">'
     +'<button class="'+(sh&&sh.mode==="delete"?"sel":"")+'" onclick="setShopMode(\'delete\')"'
@@ -10105,23 +10136,29 @@ function shopHtml(){
       +"</div>";
   });
   h+="</div>";
-  // 永続アイテム
+  // 永続アイテム(3つ並ぶ)
   h+="<h2>"+px("gift")+" アイテム</h2>";
-  if(sh.itemId){
-    const it=itemById(sh.itemId);
-    const itToken=registerItemDetail(it,{priceLabel:sh.itemPrice+"G",
-      owned:sh.itemSold,
-      actionLabel:sh.itemSold?"購入済み":sh.itemPrice+"Gで買う",
-      action:()=>buyShopItem(),
-      actionDisabled:sh.itemSold||G.gold<sh.itemPrice});
-    h+='<div class="shopItem itemTap" onclick="showCardDetail(\''+itToken+'\')">'
-      +'<div class="itemName">'
-      +px(it.icon,"pxMid")+" "+esc(it.name)+'</div><p class="itemDesc">'+esc(it.desc)+"</p>"
-      
-      +(sh.itemSold?'<button class="sub" disabled>購入済み</button>'
-        :'<button class="priceBtn" onclick="event.stopPropagation();buyShopItem()"'
-          +(G.gold<sh.itemPrice?" disabled":"")+">"+sh.itemPrice+"G で買う</button>")
-      +"</div>";
+  normalizeShopItems(sh);
+  if(sh.itemIds.length){
+    h+='<div class="shopCards">';
+    sh.itemIds.forEach(id=>{
+      const it=itemById(id);if(!it)return;
+      const sold=sh.itemSoldIds.includes(id)||hasItem(id);
+      const itToken=registerItemDetail(it,{priceLabel:sh.itemPrice+"G",
+        owned:sold,
+        actionLabel:sold?"購入済み":sh.itemPrice+"Gで買う",
+        action:()=>buyShopItem(id),
+        actionDisabled:sold||G.gold<sh.itemPrice});
+      h+='<div class="shopSlot itemTap" onclick="showCardDetail(\''+itToken+'\')">'
+        +'<div>'+px(it.icon,"pxBig")+"</div>"
+        +'<div class="itemName">'+esc(it.name)+"</div>"
+        +'<p class="itemDesc">'+esc(it.desc)+"</p>"
+        +(sold?'<button class="sub" disabled>購入済み</button>'
+          :'<button class="priceBtn" onclick="event.stopPropagation();buyShopItem(\''+id+'\')"'
+            +(G.gold<sh.itemPrice?" disabled":"")+">"+sh.itemPrice+"G で買う</button>")
+        +"</div>";
+    });
+    h+="</div>";
   }else h+='<div class="statChips"><span class="chip">'+px("party")+' 全所持</span></div>';
   // 変化・削除
   h+="<h2>"+px("sparkle")+" デッキ調整</h2>"
