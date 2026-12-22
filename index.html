@@ -2480,7 +2480,7 @@ const POOL=[
    絵は仮で既存ドット絵流用(TEMP_ART_ALIASES参照、本絵が来たら差し替え)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ。
    世界樹の守り手は同日削除(旧セーブ・旧コードはCARD_NAME_ALIASESで本カードへ置換移行) */
-["人形劇場の女王","",6,4,4,"dollQueen","登場時、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を2枚手札に加える。このカードが場にいる間、手札の機械人形は+1/+0され疾走を持つ"]
+["人形劇場の女王","",6,4,4,"dollQueen","登場時、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を2枚手札に加える。手札の機械人形は+1/+0され疾走を持つ。このカードが場にいる間に手札に加えた機械人形も+1/+0され疾走を持つ。この効果はこのカードが場を離れても消えない"]
 ];
 const STARTER=[
 ["見習いクノイチ","",1,1,2],["森の妖精","",1,1,2],["小さな狼","",1,1,2],
@@ -3524,17 +3524,17 @@ function canAttackNow(m,opp,targetLeader){
   const used=(s.attacksUsed[m.id]||0)+(!opp?queuedCount(m.id):0);
   return used<maxAttacks(m,opp);
 }
-/* 人形劇場の女王(2026-12-22): 場にいる間、手札の機械人形は+1/+0・疾走。
-   手札の機械人形のattackを直接増減しdollQueenBuffフラグで二重適用を防ぐ。
-   場に出した機械人形は+1/+0と疾走(dollQueenBuff)を保持したまま出る
-   (女王が場を離れても、出ている人形はそのまま。手札の人形だけ戻る)。 */
+/* 人形劇場の女王(2026-12-22): 登場時に手札にある機械人形と、女王が場にいる間に
+   手札に加えた機械人形は+1/+0・疾走。女王が場を離れても付いたバフは消えない
+   (離れた後に生成された機械人形には付かない)。
+   手札の機械人形のattackを直接増やしdollQueenBuffフラグで二重適用を防ぐ。
+   場に出した機械人形は+1/+0と疾走(dollQueenBuff)を保持したまま出る。 */
 function syncDollQueenAura(opp){
   const s=side(opp);if(!s)return;
-  const queen=s.field.some(a=>a&&a.ability==="dollQueen");
+  if(!s.field.some(a=>a&&a.ability==="dollQueen"))return; // 女王不在では新規に付かない(付いた分は維持)
   for(const c of s.hand){
-    if(c.ability!=="mechDoll")continue;
-    if(queen&&!c.dollQueenBuff){c.attack+=1;c.dollQueenBuff=true;}
-    else if(!queen&&c.dollQueenBuff){c.attack-=1;c.dollQueenBuff=false;}
+    if(c.ability!=="mechDoll"||c.dollQueenBuff)continue;
+    c.attack+=1;c.dollQueenBuff=true;
   }
 }
 function hasStorm(m,opp,playedBefore){
@@ -3621,7 +3621,7 @@ function handleDeaths(){
             }
           }
         }
-        syncDollQueenAura(opp); // 女王が倒れたら手札の機械人形の+1/+0を戻す
+        syncDollQueenAura(opp); // 女王が倒れても付いたバフは維持(新規生成分には付かない)
         for(const m of dead)onDeath(m,opp);}
     }
   }
@@ -3858,7 +3858,7 @@ function bounce(opp,index){
   m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;m.xenhUsed=false;
   s.sick.delete(m.id);s.rushOnly.delete(m.id);delete s.attacksUsed[m.id];s.buffed.delete(m.id);
   const r=addToHand(opp,m);
-  syncDollQueenAura(opp); // 女王が手札に戻ったら加護を戻す/人形が戻ったら加護を付ける
+  syncDollQueenAura(opp); // 女王が手札に戻っても付いたバフは維持/人形が戻ったら女王が場にいる場合だけ付ける
   return r;
 }
 
@@ -5812,7 +5812,7 @@ function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
   if(m.ability==="doubleStorm")v+=effAtk(m,opp)*1.0;
   if(m.ability==="dragonQueen")v+=effAtk(m,opp)*1.2;
   if(m.ability==="greatswordMaiden")v+=2.0;
-  if(m.ability==="dollQueen")v+=3.0; // 加護の源。倒すと手札の人形が弱る
+  if(m.ability==="dollQueen")v+=3.0; // 以後の人形生成への加護の源(付いたバフは女王が倒れても消えない)
   if(m.ability==="splitSlime")v-=1.9; // 死んでも2/1が残る
   if(m.deathToken)v-=1.1;
   if(m.ability==="lastToken")v-=0.9;
