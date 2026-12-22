@@ -3035,7 +3035,8 @@ function spawnGhost(rect,name,kind){
    演出は操作を待たせない(入力キューとは競合しない)。自動バトルの
    スキップ時は省略し、高速時は短くする。 */
 function fxSkipped(){return G.mode==="challenge"&&G.ch&&G.ch.skip;}
-function fxFast(){return G.mode==="challenge"&&G.ch&&G.ch.speed==="fast"&&!G.ch.skip;}
+// 演出短縮は等速・高速とも適用(2026-12-22夜: 等速が旧・高速の速さになったため)
+function fxFast(){return G.mode==="challenge"&&G.ch&&!G.ch.skip;}
 let fxCombo={key:"",count:0};       // 同じターン内の連続撃破数
 let fxLastEnemyKillAt=0;
 let fxGlowIds={};                   // 倒した側の発光 {monsterId:期限}
@@ -3389,11 +3390,13 @@ function recoverFromError(err,where){
 window.addEventListener("error",ev=>{recoverFromError(ev.error||ev.message,"window");});
 window.addEventListener("unhandledrejection",ev=>{recoverFromError(ev.reason,"promise");});
 function sleep(ms){
-  // チャレンジモードの速度調整: 高速=0.55倍(2026-12-22に0.32から
-  // 緩めて、何が起こっているか分かる速さに)、スキップ=ほぼ即時
+  // オートバトルの速度調整(2026-12-22夜): 等速=待ち時間0.55倍
+  // (それまでの高速)、高速=0.40倍(等速より少しだけ早い)、
+  // スキップ=ほぼ即時。本編(手動)の待ち時間は変えない。
   if(G.mode==="challenge"&&G.ch){
     if(G.ch.skip)ms=Math.min(ms,12);
-    else if(G.ch.speed==="fast")ms=Math.max(30,Math.round(ms*0.55));
+    else if(G.ch.speed==="fast")ms=Math.max(30,Math.round(ms*0.40));
+    else ms=Math.max(30,Math.round(ms*0.55));
   }
   return new Promise(r=>setTimeout(r,ms));
 }
@@ -7090,7 +7093,7 @@ function scheduleVersusAutoNext(){
     ch.autoNextTimer=null;
     if(G.mode==="challenge"&&G.ch===ch&&ch.runId===runId&&
        G.screen==="over"&&ch.autoNext&&!ch.seriesDone)startVersusBattle();
-  },ch.skip?500:ch.speed==="fast"?1400:1600);
+  },ch.skip?500:ch.speed==="fast"?1050:1400); // 等速=旧高速の1400、高速は少しだけ早く
 }
 function toggleVersusAutoNext(){
   const ch=G.ch;
