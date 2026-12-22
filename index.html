@@ -994,6 +994,9 @@ button.selDeck{outline:none;box-shadow:inset 0 0 0 3px var(--gold-hi)}
   filter:drop-shadow(2px 2px 0 rgba(0,0,0,.55));text-shadow:2px 2px 0 rgba(0,0,0,.65)}
 .card .cost,.deckRow .dCost,.presentCard .pCost{
   background:linear-gradient(180deg,#9fd8ff 0 26%,#2a7fd4 26% 72%,#124a8a 72% 100%)}
+.card .cost.enhCost{
+  background:linear-gradient(180deg,#ffe9a8 0 26%,#b45fd4 26% 72%,#5a1e8a 72% 100%);
+  color:#fff8e1}
 .card .atk{background:linear-gradient(180deg,#ffcf8a 0 26%,#f07a1e 26% 72%,#9a4405 72% 100%)}
 .card .hpv{background:linear-gradient(180deg,#ffb3ab 0 26%,#d93a30 26% 72%,#7e140e 72% 100%)}
 .card .hpv.hurt{background:linear-gradient(180deg,#8a2a22 0 26%,#5c0f0a 26% 72%,#380604 72% 100%);
@@ -3516,10 +3519,23 @@ function applyEnhance(t,kind){
 function enhanceLabel(kind){
   return kind===1?"+1/+1":kind===2?"-1/-1 コピー召喚":"コスト+1 守護・PP+1";
 }
-/* エンハンス(2026-12-22): 手札から出すとき通常コストかエンハンスの
-   コストかを選べる。エンハンスのコストで出すと追加効果が発動する。
+/* エンハンス(2026-12-22新設、2026-12-23シャドバ方式に変更):
+   選べない。残りPPがエンハンスのコスト以上ある状態で出すと、
+   自動でエンハンスのコストを消費して追加効果が発動する。
+   PPが足りなければ通常コストで出る。
    ショップの「強化」(enh)とは別物。対象は能力キーで引く。 */
 const XENHANCE_COST={commander:4,doubleStorm:8}; // 戦場の指揮官: エンハンス4 / 双頭のドラゴン: エンハンス8(2026-12-23)
+function isEnhanceCard(c){return !!(c&&XENHANCE_COST[c.ability]);}
+// 今このカードを出したら実際に払うコストとエンハンス発動可否。
+// availPP省略時は現在の残りPPで判定する(先行入力キューでは予約分を引いた値)。
+function playCostOf(c,opp,availPP){
+  if(isEnhanceCard(c)){
+    const xc=XENHANCE_COST[c.ability];
+    const avail=availPP===undefined?(side(opp)?side(opp).pp:0):availPP;
+    if(avail>=xc)return{cost:xc,xenh:true};
+  }
+  return{cost:effCost(c,opp),xenh:false};
+}
 // 代替コストで出す選択肢(2026-12-23 戦場の暴君を追加)。
 // 指揮官=エンハンス4。暴君=自分の場を全て破壊して「破壊した枚数-1」PP
 // (場に1体以上いるときだけ。0PPもあり得るのでnullと区別する)。
@@ -5332,6 +5348,14 @@ function queuedReservedPP(){
     .reduce((sum,q)=>{const c=G.p.hand.find(x=>x.id===q.cardId);
       return sum+(q.xenh?xenhanceCost(c,false):(c?effCost(c,false):0));},0);
 }
+// 手札表示用: このカード以外の予約分を引いた残りPP(エンハンス発動判定)
+function handAvailPP(excludeId){
+  if(!G.p)return 0;
+  const reserved=G.queue.filter(q=>q.type==="summon"&&q.cardId!==excludeId)
+    .reduce((sum,q)=>{const c=G.p.hand.find(x=>x.id===q.cardId);
+      return sum+(q.xenh?xenhanceCost(c,false):(c?effCost(c,false):0));},0);
+  return G.p.pp-reserved;
+}
 // 戦場の暴君の代替コスト召喚: 自分の場を全て破壊し、着地スロットを予約してから
 // 死亡時処理を通す(死亡時トークンで着地場所が埋まらないように)。
 // 戻り値: {slot,count} 破壊した枚数と着地スロット
@@ -5349,9 +5373,9 @@ function sacrificeOwnField(opp){
 function clickHand(id){
   if(busyBlock()||G.pending||G.xenhChoice)return;
   const card=G.p.hand.find(c=>c.id===id);if(!card)return;
-  // エンハンス持ちは、出す前に2PP/エンハンスのコストの選択肢を出す
-  // (キャンセル可。エンハンス分にPPが足りなければその選択肢は押せない)
-  if(altPlayCost(card,false)!==null){
+  // エンハンスはシャドバ方式で選択なし(PPが足りていれば自動発動)。
+  // 選択UIが出るのは戦場の暴君の代替コストだけ。
+  if(card.ability==="tyrant"){
     if(G.queue.some(q=>q.type==="summon"&&q.cardId===id)){
       G.message=card.name+"はもう予約済みだよ";render();return;}
     const avail=G.p.pp-queuedReservedPP();
@@ -5387,7 +5411,7 @@ function cancelXenhance(){
 function enhanceChoiceHtml(){
   if(!G.xenhChoice||!G.p)return "";
   const card=G.p.hand.find(c=>c.id===G.xenhChoice.cardId);
-  if(!card)return "";
+  if(!card||card.ability!=="tyrant")return ""; // エンハンスは選択UIなし
   const xc=altPlayCost(card,false),avail=G.p.pp-queuedReservedPP();
   if(card.ability==="tyrant"){
     const n=G.p.field.filter(m=>m).length;
@@ -5400,12 +5424,7 @@ function enhanceChoiceHtml(){
       +xc+'PP 場'+n+'枚を破壊</button>'
       +'<button class="sub" onclick="cancelXenhance()">キャンセル</button></div>';
   }
-  return '<div id="enhanceBar"><span>'+esc(card.name)+' エンハンス'+xc+'</span>'
-    +'<button onclick="chooseXenhance(false)"'
-    +(effCost(card,false)>avail?" disabled":"")+'>'+effCost(card,false)+'PPで出す</button>'
-    +'<button onclick="chooseXenhance(true)"'+(xc>avail?" disabled":"")+'>'
-    +xc+'PP '+(card.ability==="doubleStorm"?"2回攻撃":"全体+1/+1")+'</button>'
-    +'<button class="sub" onclick="cancelXenhance()">キャンセル</button></div>';
+  return "";
 }
 function enqueueSummon(id,useXenh){
   if(busyBlock()||G.pending)return;
@@ -5413,6 +5432,11 @@ function enqueueSummon(id,useXenh){
   if(G.queue.some(q=>q.type==="summon"&&q.cardId===id)){
     G.message=card.name+"はもう予約済みだよ";render();return;}
   const reservedPP=queuedReservedPP();
+  // エンハンスは予約分を引いた残りPPで自動判定(選択は受け付けない)
+  if(isEnhanceCard(card)){
+    const info=playCostOf(card,false,G.p.pp-reservedPP);
+    useXenh=info.xenh;
+  }
   const cost=useXenh?xenhanceCost(card,false):effCost(card,false);
   if(cost>G.p.pp-reservedPP){
     G.message="PPが足りないよ(コスト"+cost+"／PP"+G.p.pp+(reservedPP?"・予約分"+reservedPP:"")+")";
@@ -5438,7 +5462,9 @@ async function playHandNowInner(id,opts){
   if(busyBlock()||G.pending)return;
   const idx=G.p.hand.findIndex(c=>c.id===id);if(idx<0)return;
   const card=G.p.hand[idx];
-  const useXenh=!!(opts&&opts.xenh&&altPlayCost(card,false)!==null);
+  // エンハンスは実行時点の残りPPで自動判定(optsの指定は無視)
+  const useXenh=isEnhanceCard(card)?playCostOf(card,false,G.p.pp).xenh
+    :!!(opts&&opts.xenh&&altPlayCost(card,false)!==null);
   const cost=useXenh?altPlayCost(card,false):effCost(card,false);
   if(cost>G.p.pp){G.message="PPが足りないよ(コスト"+cost+"／PP"+G.p.pp+")";render();return;}
   if(card.isSpell){
@@ -6256,7 +6282,9 @@ function aiSummonPlan(opp,budget,phase,level){
     if(phase==="pre"&&c.ability==="bounce")return;
     const cost=effCost(c,opp);
     const altCost=altPlayCost(c,opp);
-    if(cost<=budget||(altCost!==null&&altCost<=budget)){
+    // エンハンスは実際の残りPPで強制判定。予算(予約分を引いた値)内でのみ候補にする
+    const enhInfo=isEnhanceCard(c)?playCostOf(c,opp,s.pp):null;
+    if(enhInfo?enhInfo.cost<=budget:(cost<=budget||(altCost!==null&&altCost<=budget))){
       // 運命の女神は場を埋める分まで体数を数える(組み合わせ探索の過大評価防止)
       // 影の狼はコピー分も体数に数える
       const bodies=c.ability==="fateGoddess"
@@ -6267,14 +6295,20 @@ function aiSummonPlan(opp,budget,phase,level){
         :c.ability==="starSage"?Math.min(2,space)
         :c.ability==="corpse"?Math.min(space,1+Math.min(2,s.discard.filter(x=>x.inDeck&&!x.isSpell).length))
         :1;
-      if(cost<=budget)
-        cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase,level),bodies});
-      // 代替コスト持ち(指揮官のエンハンス/暴君の場破壊)は両方を候補にし、
-      // 組み合わせ探索に選ばせる(usedで同じカードの二重採用は防ぐ)
-      if(altCost!==null&&altCost<=budget)
-        cand.push({i,card:c,cost:altCost,xenh:true,
-          bodies:c.ability==="tyrant"?1:bodies,
-          value:aiCardValue(c,opp,phase,level,true)});
+      if(enhInfo){
+        // エンハンスは選べないので候補は1つだけ(発動可否は残りPPで確定)
+        cand.push({i,card:c,cost:enhInfo.cost,xenh:enhInfo.xenh,bodies,
+          value:aiCardValue(c,opp,phase,level,enhInfo.xenh)});
+      }else{
+        if(cost<=budget)
+          cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase,level),bodies});
+        // 代替コスト持ち(暴君の場破壊)は両方を候補にし、
+        // 組み合わせ探索に選ばせる(usedで同じカードの二重採用は防ぐ)
+        if(altCost!==null&&altCost<=budget)
+          cand.push({i,card:c,cost:altCost,xenh:true,
+            bodies:c.ability==="tyrant"?1:bodies,
+            value:aiCardValue(c,opp,phase,level,true)});
+      }
     }
   });
   let best=[],bestScore=0;
@@ -6313,7 +6347,9 @@ async function aiPlayCard(opp,card,useXenh){
     return true;
   }
   let slot=firstEmpty(opp);
-  const useX=!!(useXenh&&altPlayCost(card,opp)!==null);
+  // エンハンスは実行時点の残りPPで自動判定(AIも選べない)
+  const useX=isEnhanceCard(card)?playCostOf(card,opp,s.pp).xenh
+    :!!(useXenh&&altPlayCost(card,opp)!==null);
   const sacrifice=useX&&card.ability==="tyrant";
   if(slot<0&&!sacrifice)return false;
   const fromEdge=(idx===0||idx===s.hand.length-1);
@@ -6369,7 +6405,9 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
       if(c.ability==="bloodPing"&&(!side(!opp).field.some(m=>m)||s.leaderHP<=2))return; // 自傷だけ/自傷死は避ける
       if(c.ability==="manaSpring"&&s.leaderHP<=2)return;
       const alt=altPlayCost(c,opp);
-      const cost=Math.min(effCost(c,opp),alt===null?99:alt);
+      // エンハンスは残りPPで強制されるコストで判定する
+      const cost=isEnhanceCard(c)?playCostOf(c,opp,s.pp).cost
+        :Math.min(effCost(c,opp),alt===null?99:alt);
       if(cost>s.pp-reservePP)return;
       const sc=smart?aiSummonScore(c,opp):cost;
       if(sc>bestScore){bestScore=sc;best=i;}
@@ -6377,19 +6415,12 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
     if(best===null)break;
     const chosen=s.hand[best];
     // 低レベルAIの代替コスト判断:
-    // 指揮官は味方が1体以上いて4PP払えるときだけエンハンス。
+    // エンハンスはシャドバ方式で自動発動(選べない)。
     // 暴君は通常コストが払えないとき、または自分の場が弱いときだけ破壊して出す。
-    let useX=false;
+    let useX=isEnhanceCard(chosen)?playCostOf(chosen,opp,s.pp).xenh:false;
     const chosenAlt=altPlayCost(chosen,opp);
     if(chosenAlt!==null&&s.pp-reservePP>=chosenAlt){
-      if(chosen.ability==="commander")
-        useX=s.field.filter(m=>m).length>=1;
-      else if(chosen.ability==="doubleStorm")
-        // 守護がいなければ2回攻撃の追加打点が顔に入る。リーサル圏内か、
-        // 他に出せるカードが無くPPが余るときだけエンハンスする
-        useX=!hasGuard(!opp)&&(side(!opp).leaderHP<=chosen.attack*2||
-          !s.hand.some(c=>c.id!==chosen.id&&effCost(c,opp)<=s.pp-reservePP-8));
-      else if(chosen.ability==="tyrant"){
+      if(chosen.ability==="tyrant"){
         const boardValue=s.field.filter(m=>m)
           .reduce((sum,m)=>sum+aiMonsterValue(m,opp),0);
         useX=effCost(chosen,opp)>s.pp-reservePP||boardValue<5;
@@ -8030,7 +8061,7 @@ const KEYWORD_INFO={
   "フェアリー":"1コスト1/1のモンスター。",
   "機械人形":"0コスト1/1・突進のモンスター。相手のターン終了時に消滅する。",
   "星の大英霊":"5/5・突進・守護のモンスター。相手のターン終了時に破壊される。",
-  "エンハンス":"手札から出すとき、通常コストかエンハンスのコストかを選べる。エンハンスのコストで出すと追加効果が発動する。",
+  "エンハンス":"残りPPがエンハンスのコスト以上ある状態で出すと、自動でそのコストを消費して追加効果が発動する。選ぶことはできない。PPが足りなければ通常コストで出る。",
   "マリガン":"戦闘開始時、手札のカードを選んで引き直せる。",
   "リロール":"提示されたカードを全部引き直す。",
   "最大PP":"毎ターン回復するPPの上限。増やすと、以後のターンで使えるPPが増える(上限10)。増えた分はそのターンには使えず、次のターンから使える。",
@@ -8229,7 +8260,11 @@ function cardHtml(m,opts){
   // preview=報酬/ショップ/変化・削除などの選択画面。場や手札の状態で
   // 下がった実効コストではなく基本コスト・基本スタッツを表示する
   const atk=(inHand||preview)?m.attack:effAtk(m,opp);
-  const cost=preview?m.cost:(inHand?effCost(m,opp):m.cost);
+  // 手札のエンハンス持ちは、今出したら払うコストを表示する
+  // (発動する状態ではエンハンスのコスト+紫金色のバッジ)
+  const enhActive=inHand&&!opp&&isEnhanceCard(m)&&
+    playCostOf(m,false,handAvailPP(m.id)).xenh;
+  const cost=preview?m.cost:(inHand?(enhActive?XENHANCE_COST[m.ability]:effCost(m,opp)):m.cost);
   let cls="card r-"+rarityOfName(m.name)+(opp?" enemy":"")+(m.isSpell?" spell":"")+(preview?" pickCard":"");
   const s=side(opp);
   if(!inHand&&!preview){
@@ -8276,7 +8311,7 @@ function cardHtml(m,opts){
   return '<div class="'+cls+'"'+(opts.style?' style="'+opts.style+'"':"")
     +' data-mid="'+m.id+'"'+fieldAttr
     +' onclick="showCardDetail(\''+token+'\')" title="'+esc(m.name)+'">'
-    +'<div class="cost">'+cost+"</div>"
+    +'<div class="cost'+(enhActive?" enhCost":"")+'">'+cost+"</div>"
     +(badges?'<div class="badges">'+badges+"</div>":"")+stateBadge+guardBadge+deathBadge
     +'<div class="name">'+esc(m.name)+"</div>"
     +'<div class="emoji">'+cardArt(m.name,(!inHand&&!preview)?m.artVariant:"")+"</div>"
@@ -9629,6 +9664,8 @@ function handDragDroppable(card){
   const reservedPP=(G.animating||G.processingQueue||G.queue.length)
     ?queuedReservedPP():0;
   const alt=altPlayCost(card,false);
+  if(isEnhanceCard(card))
+    return playCostOf(card,false,G.p.pp-reservedPP).cost<=G.p.pp-reservedPP;
   return effCost(card,false)<=G.p.pp-reservedPP||
     (alt!==null&&alt<=G.p.pp-reservedPP);
 }
