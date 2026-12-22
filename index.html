@@ -2359,19 +2359,45 @@ body:has(#pendingBar) #queueBar{top:122px}
 .titlePanel .giftBtn .giftCheck{position:absolute;right:-7px;bottom:-7px;
   background:#2e7d32;border:2px solid #8fd694;padding:0 3px;line-height:1}
 .titlePanel .giftBtn .giftCheck .pxIcon{width:15px;height:15px}
-.giftGotChip{position:absolute;top:78px;right:10px;z-index:6;white-space:nowrap;
-  background:rgba(10,40,70,.95);color:#cfeeff;border:3px solid #7fd4ff;
-  box-shadow:4px 5px 0 rgba(0,0,0,.55);padding:5px 10px;font-size:17px;
-  animation:giftGotPop .45s steps(7,end)}
-.giftGotChip .pxIcon{width:20px;height:20px;vertical-align:-4px}
-@keyframes giftGotPop{0%{transform:translateY(10px) scale(.7);opacity:0}
-  60%{transform:translateY(-3px) scale(1.12);opacity:1}
+/* プレゼントボックス(2026-12-23): ポップアップのリストから受け取る。
+   配布物を増やすときは GIFT_BOX に1行足すだけ。 */
+#giftPopup{position:fixed;inset:0;z-index:90;background:rgba(2,4,14,.84);
+  display:flex;align-items:center;justify-content:center;padding:16px}
+#giftPopup[hidden]{display:none}
+.giftPanel{position:relative;width:100%;max-width:430px;max-height:86vh;
+  display:flex;flex-direction:column;background:rgba(20,16,52,.97);
+  border:3px solid #c9a45c;box-shadow:inset 0 0 0 2px #14081f,6px 8px 0 rgba(0,0,0,.55);
+  padding:18px 16px 14px;animation:giftPopIn .28s steps(6,end)}
+@keyframes giftPopIn{0%{transform:translateY(18px) scale(.94);opacity:0}
   100%{transform:translateY(0) scale(1);opacity:1}}
+.giftPanel h2{margin:0 44px 12px;text-align:center;font-size:22px;color:#fff3d6}
+.giftPanel h2 .pxIcon{width:26px;height:26px;vertical-align:-5px}
+.giftClose{position:absolute;top:10px;right:10px;width:42px!important;min-width:42px;
+  height:42px;padding:0!important;font-size:20px;line-height:1}
+.giftList{overflow-y:auto;display:flex;flex-direction:column;gap:10px;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.giftRow{display:flex;align-items:center;gap:12px;padding:12px;
+  background:rgba(58,26,94,.55);border:2px solid #6a4fa3;
+  box-shadow:inset 0 0 0 2px rgba(20,8,31,.8)}
+.giftRow.claimed{opacity:.55;filter:saturate(.45)}
+.giftRowIcon{flex:0 0 auto;width:52px;height:52px;display:flex;align-items:center;
+  justify-content:center;background:#14081f;border:2px solid #c9a45c}
+.giftRowIcon .pxIcon{width:36px;height:36px}
+.giftRowMain{flex:1 1 auto;min-width:0;text-align:left}
+.giftRowName{font-size:17px;color:#fff3d6;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.giftRowAmount{font-size:20px;color:#7fd4ff;margin-top:2px}
+.giftRowAmount .pxIcon{width:20px;height:20px;vertical-align:-3px}
+.giftClaimBtn{flex:0 0 auto;font-size:16px;padding:12px 16px!important}
+.giftClaimBtn:disabled{opacity:.75}
+.giftEmpty{text-align:center;color:#cfd8ff;padding:26px 0;font-size:16px}
 @media (max-width:640px){
   .titlePanel h1{font-size:20px;padding-right:54px}
   .titlePanel .giftBtn{top:10px;right:10px;width:50px!important;min-width:50px;height:50px}
   .titlePanel .giftBtn .pxIcon{width:34px;height:34px}
-  .giftGotChip{top:68px;right:8px}
+  .giftPanel{padding:14px 10px 10px}
+  .giftRow{gap:9px;padding:10px}
+  .giftClaimBtn{padding:11px 12px!important}
   .gachaStage{height:292px}
   .gachaHeroWrap{bottom:48px}
   .gachaBackCard{width:132px;height:186px}
@@ -2389,6 +2415,7 @@ body:has(#pendingBar) #queueBar{top:122px}
 <div id="deckViewer" hidden onclick="if(event.target===this)closeDeckViewer()"></div>
 <div id="cardPopup" hidden></div>
 <div id="kwPopup" hidden onclick="if(event.target===this)closeKeyword()"></div>
+<div id="giftPopup" hidden onclick="if(event.target===this)closeGiftBox()"></div>
 <script>
 "use strict";
 /* ================= ドット絵アイコン(UI用) =================
@@ -9146,16 +9173,14 @@ function battleHtml(){
 }
 function startHtml(){
   const cd=G.challengeData;
-  const giftClaimed=gachaState().giftClaimed;
+  const giftLeft=unclaimedGiftCount();
   let h='<div class="overlay"><div class="panel titlePanel"><h1>'+px("deck","pxMid")+' デッキデザインバトル</h1>'
-    +'<button class="giftBtn '+(giftClaimed?"claimed":"unclaimed")
-    +'" onclick="claimGiftStones()" aria-label="プレゼント" title="プレゼント">'
+    +'<button class="giftBtn '+(giftLeft?"unclaimed":"claimed")
+    +'" onclick="openGiftBox()" aria-label="プレゼント" title="プレゼント">'
     +px("gift")
-    +(giftClaimed?'<span class="giftCheck">'+px("check")+"</span>"
-      :'<span class="giftDot"></span>')
+    +(giftLeft?'<span class="giftDot"></span>'
+      :'<span class="giftCheck">'+px("check")+"</span>")
     +"</button>"
-    +(G.giftJustClaimed
-      ?'<span class="giftGotChip">'+px("gem")+" +"+GACHA_GIFT_STONES+"石</span>":"")
     +(G.savedRun
       ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">'+px("play")+' つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":G.savedRun.atRetry?"リトライ選択":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・'+px("gold")+(G.savedRun.gold||0)+'G'+((G.savedRun.retryCount||0)>0?'・'+px("repeat")+'リトライ'+G.savedRun.retryCount+'回':"")+')</button></div>'
        +'<div style="margin-top:8px"><button class="sub" onclick="clearSaveBtn()">セーブを消す</button></div>'
@@ -9309,7 +9334,10 @@ function gachaState(){
   if(!st||typeof st!=="object")st={};
   G.gacha={
     stones:typeof st.stones==="number"?Math.max(0,Math.floor(st.stones)):0,
-    giftClaimed:!!st.giftClaimed,
+    // 受取済みプレゼントのid一覧。旧形式(giftClaimed)から移行する
+    claimedGifts:Array.isArray(st.claimedGifts)
+      ?st.claimedGifts.filter(n=>typeof n==="string")
+      :(st.giftClaimed?["stones5000"]:[]),
     date:typeof st.date==="string"?st.date:"",
     countToday:typeof st.countToday==="number"?Math.max(0,Math.floor(st.countToday)):0,
     totalDraws:typeof st.totalDraws==="number"?Math.max(0,Math.floor(st.totalDraws)):0,
@@ -9321,11 +9349,56 @@ function gachaState(){
   return G.gacha;
 }
 function saveGacha(){storageSet(GACHA_KEY,JSON.stringify(gachaState()));}
-function claimGiftStones(){
+/* プレゼントボックス(2026-12-23): 配布物はこのリストに足す。
+   kind:"stones" はガチャ石。別のものを配るときは kind を増やして
+   claimGift の付与分岐に1つ足す。 */
+const GIFT_BOX=[
+  {id:"stones5000",icon:"gem",name:"ガチャ石",kind:"stones",amount:GACHA_GIFT_STONES},
+];
+function unclaimedGiftCount(){
   const st=gachaState();
-  if(st.giftClaimed){SFX.button();return;}
-  st.giftClaimed=true;st.stones+=GACHA_GIFT_STONES;saveGacha();
-  G.giftJustClaimed=true;SFX.win();render();
+  return GIFT_BOX.filter(g=>!st.claimedGifts.includes(g.id)).length;
+}
+function giftBoxHtml(){
+  const st=gachaState();
+  let h='<div class="giftPanel"><h2>'+px("gift")+' プレゼント</h2>'
+    +'<button class="giftClose sub" onclick="closeGiftBox()" aria-label="閉じる">×</button>'
+    +'<div class="giftList">';
+  if(!GIFT_BOX.length)h+='<div class="giftEmpty">プレゼントはないよ</div>';
+  for(const g of GIFT_BOX){
+    const claimed=st.claimedGifts.includes(g.id);
+    h+='<div class="giftRow'+(claimed?" claimed":"")+'">'
+      +'<span class="giftRowIcon">'+px(g.icon)+'</span>'
+      +'<span class="giftRowMain"><div class="giftRowName">'+esc(g.name)+'</div>'
+      +'<div class="giftRowAmount">'+px(g.icon)+' +'+g.amount
+      +(g.kind==="stones"?"石":"")+'</div></span>'
+      +(claimed
+        ?'<button class="giftClaimBtn sub" disabled>'+px("check")+' 受取済み</button>'
+        :'<button class="giftClaimBtn" onclick="claimGift(\''+g.id+'\')">受け取る</button>')
+      +'</div>';
+  }
+  return h+'</div></div>';
+}
+function renderGiftBox(){
+  const el=document.getElementById("giftPopup");
+  if(el)el.innerHTML=giftBoxHtml();
+}
+function openGiftBox(){
+  const el=document.getElementById("giftPopup");
+  if(!el)return;
+  renderGiftBox();el.hidden=false;SFX.button();
+}
+function closeGiftBox(){
+  const el=document.getElementById("giftPopup");
+  if(el&&!el.hidden){el.hidden=true;SFX.button();}
+}
+function claimGift(id){
+  const st=gachaState();
+  const g=GIFT_BOX.find(x=>x.id===id);
+  if(!g||st.claimedGifts.includes(id)){SFX.button();return;}
+  if(g.kind==="stones")st.stones+=g.amount;
+  st.claimedGifts.push(id);saveGacha();
+  SFX.win();renderGiftBox();render();
 }
 function gachaRefreshDay(){
   const st=gachaState();
