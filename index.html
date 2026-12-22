@@ -2688,7 +2688,7 @@ const POOL=[
 ["炎の雨","",4,1,1,"aoe2","登場時、相手のモンスター全体に2ダメージ。自分のリーダーに2ダメージ"],
 ["暗殺者","",5,5,1,"destroyMonster","登場時、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
 ["大火炎","",6,1,1,"aoe3","登場時、相手のモンスター全体に3ダメージ。自分のリーダーに2ダメージ"],
-["増援の総隊長","",6,2,2,"reinforcement","登場時、自分のデッキから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードの登場時効果は発動する"],
+["増援の総隊長","",6,2,2,"reinforcement","登場時、全てのカードから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードの登場時効果は発動する"],
 ["総攻撃の将軍","",7,4,4,"generalAssault","登場時、見習い兵士(1/1)を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
 ["双頭のドラゴン","",5,3,4,"doubleStorm","疾走。エンハンス8：8PPで出すと、2回攻撃できる"], // 2026-12-23: 8コスト3/3・2回攻撃から5コスト3/4・エンハンス8で2回攻撃へ
 /* 2026-12-21追加: 甲賀の忍び。通常プール(解放ショップには入れない。今後の追加カードも通常プール)。
@@ -4484,24 +4484,23 @@ function onSummon(m,opp){
       G.message=sideName(opp)+"の"+m.name+"！手札のモンスター"+n+"枚が+1/+1";
       break;}
     case "reinforcement":{
-      // 増援の総隊長(2026-12-23): 自分のデッキから4コストと3コストを
-      // ランダムに1枚ずつ召喚。登場時効果も発動する(placeMonster経由)。
-      // 該当コストがデッキに無い/場に空きが無い分は不発。
+      // 増援の総隊長(2026-12-23): 全てのカード(出現プール)から
+      // 4コストと3コストをランダムに1枚ずつ召喚。デッキからは減らない。
+      // 登場時効果も発動する(placeMonster経由)。場に空きが無い分は不発。
       const names=[];
       for(const cost of [4,3]){
         if(G.phase==="finished")break;
         const slot=firstEmpty(opp);if(slot<0)break;
-        const cand=s.deck.filter(c=>!c.isSpell&&c.cost===cost);
+        const cand=cardListMainTemplates().filter(c=>!c.isSpell&&c.cost===cost);
         if(!cand.length)continue;
-        const picked=cand[Math.floor(Math.random()*cand.length)];
-        s.deck.splice(s.deck.findIndex(c=>c.id===picked.id),1);
+        const picked=makeCard(cand[Math.floor(Math.random()*cand.length)]);
         G._reinforceSummon=true;
         placeMonster(picked,opp,slot,0,false);
         G._reinforceSummon=false;
         names.push(picked.name);
       }
       if(!G.pending)G.message=sideName(opp)+"の"+m.name+"！"+(names.length?
-        "デッキから「"+names.join("」「")+"」を召喚":"デッキに召喚できるカードがなかった");
+        "「"+names.join("」「")+"」を召喚":"場に空きがなかった");
       SFX.skill();break;}
     case "aoe2":resolveAoeSpell(opp,m,2);break;
     case "aoe3":resolveAoeSpell(opp,m,3);break;
@@ -6551,11 +6550,11 @@ function aiCardValue(c,opp,phase,level,useXenh){
       v+=gain-(foeField.length===1?2.4:0)-(s.leaderHP<=6?2.2:1.2); // 自傷2点込み
       break;}
     case "reinforcement":{
-      // デッキの4コスト・3コスト平均スタッツ+登場時効果分。空き・候補不足は割引
+      // 全カードの4コスト・3コスト平均スタッツ+登場時効果分。空き不足は割引
       let slots=Math.max(0,space-1),gain=0;
       for(const cost of [4,3]){
         if(slots<=0)break;
-        const cand=s.deck.filter(x=>!x.isSpell&&x.cost===cost);
+        const cand=cardListMainTemplates().filter(x=>!x.isSpell&&x.cost===cost);
         if(!cand.length)continue;
         const avg=cand.reduce((sum,x)=>sum+x.attack*1.05+x.hp*0.8,0)/cand.length;
         gain+=Math.max(2,avg*0.9)+1.2;slots--;
