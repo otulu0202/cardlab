@@ -3613,7 +3613,7 @@ const G={
   pending:null,selected:null,
   queue:[],processingQueue:false,anim:null,floats:[],summonedId:null,
   rewardChoices:[],won:false,turnCount:1,savedRun:null,
-  gold:0,items:[],shop:null,lastGoldGain:0,itemFirstSummonUsed:false,
+  gold:0,items:[],shop:null,lastGoldGain:0,lastStoneGain:0,itemFirstSummonUsed:false,
   rewardTickets:0,shopTickets:0, // チャレンジ最高記録の持ち込み特典(リロール券)
   retryCount:0,retryCard:null, // リトライ回数と、次に加わるカード(選択前に提示)
   finalBossDeckIndex:null, // ラスボスのテーマデッキ抽選結果(0〜2、セーブ保持)
@@ -3916,11 +3916,11 @@ function checkFinished(){
     G.queue=[];G.selected=null;G.pending=null;G.xenhChoice=null;
     cleanupDragGhosts();
     if(G.mode==="manual"&&G.ch){
-      G.lastGoldGain=0;
+      G.lastGoldGain=0;G.lastStoneGain=0;
       if(G.won)G.ch.wins++;else G.ch.losses++;
       recordVsManualBattle(G.won); // 手動対戦の累計は自動バトルと分けて記録
     }else if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus"){
-      G.lastGoldGain=0;
+      G.lastGoldGain=0;G.lastStoneGain=0;
       if(G.won)G.ch.wins++;else G.ch.losses++;
       recordVsBattle(G.won); // 累計記録は1戦ごとに保存(途中終了でも残る)
       if(G.ch.wins>=10||G.ch.losses>=10){
@@ -3928,7 +3928,7 @@ function checkFinished(){
         G.ch.taunt=pickTaunt(G.ch.wins,G.ch.losses);
       }
     }else if(G.mode==="challenge"&&G.ch){
-      G.lastGoldGain=0;
+      G.lastGoldGain=0;G.lastStoneGain=0;
       const pbBefore=challengePerkBest(); // 節目到達の判定用(更新前の最大)
       if(G.won){G.ch.wins++;
         if(G.ch.wins>G.challengeData.best)G.challengeData.best=G.ch.wins;
@@ -3957,11 +3957,14 @@ function checkFinished(){
       const range=GOLD_BY_BATTLE[G.battle]||[30,50];
       G.lastGoldGain=randInt(range[0],range[1]);
       G.gold+=G.lastGoldGain;
+      // ガチャ石: 本編で敵を1人倒すごとに100石(2026-12-23)
+      G.lastStoneGain=GACHA_WIN_STONES;
+      gachaState().stones+=GACHA_WIN_STONES;saveGacha();
       // ラスボス撃破後はクリア報酬(3枚)を選んでからクリア画面へ。
       // チャレンジ解放+クリアデッキ保存は報酬選択後のfinalizeClearで行う
       // (選んだカードもクリアデッキに入るため)。
       G.clearReward=G.battle>=9;
-    }else G.lastGoldGain=0;
+    }else{G.lastGoldGain=0;G.lastStoneGain=0;}
     /* リーダーを倒したときは別格: 画面全体が光って勝利の溜めがあってから
        結果画面へ。自分のリーダーが倒れたときは地味に短く(非対称)。
        自動バトルのスキップ時は省略、高速時は短縮。 */
@@ -5017,7 +5020,7 @@ function resumeRun(){
   if(sv.clearReward){
     // ラスボス撃破済み・クリア報酬の途中から再開(戦闘はやり直さない)
     cleanupTransientFx();
-    G.won=true;G.lastGoldGain=0;G.phase="finished";G.animating=false;
+    G.won=true;G.lastGoldGain=0;G.lastStoneGain=0;G.phase="finished";G.animating=false;
     G.pending=null;G.selected=null;G.queue=[];G.shop=null;
     G.p=newSide();G.e=newSide();G.e.leaderHP=0;
     G.scouted=(sv.clearReward.scouted||[]).map(cloneTmpl);
@@ -6069,7 +6072,9 @@ function scoutPickHtml(){
     +" スカウト成功 "+(G.scouted||[]).length+"枚</h1>"
     +opponentBannerHtml("撃破")
     +'<div class="statChips"><span class="chip">'+px("deck")+" "+G.myDeck.length
-    +'枚</span><span class="chip">1枚選んでデッキへ</span></div>'
+    +'枚</span>'
+    +(G.lastStoneGain?'<span class="chip stoneChip">'+px("gem")+' +'+G.lastStoneGain+'石</span>':"")
+    +'<span class="chip">1枚選んでデッキへ</span></div>'
     +'<div class="scoutPickCards">';
   (G.scouted||[]).forEach((t,i)=>{
     const m=makeCard(cloneTmpl(t));m.id=-(900+i);
@@ -8868,11 +8873,13 @@ function cardListHtml(){
    回数と価格がリセットされる。実際の課金はしない試作。
    枠の中はレアリティによらず全て等確率で抽選(2026-12-23)。
    同じデッキ内で同名は重複しない(引き直し)。
+   本編で敵を1人倒すごとにガチャ石100個(2026-12-23追加)。
    解放済みのカードだけ出る(2026-12-23変更)。解放ロック中と
    登場OFFのカードは全枠から除外する。変更前に引いたデッキは
    そのまま使える。 */
 const GACHA_KEY="cardlab-gacha-v1";
 const GACHA_GIFT_STONES=5000;
+const GACHA_WIN_STONES=100; // 本編で敵を1人倒すごとに獲得
 const GACHA_PRICES=[0,100,200,300,400,600,800,1000,1200,1500]; // index=今日の回数(0始まり)
 const GACHA_SLOTS=[1,2,2,3,3,4,5]; // 5は「5コスト以上」枠
 function gachaToday(){
@@ -9582,6 +9589,7 @@ function rewardHtml(){
       :px("party","pxMid")+' 第'+G.battle+"戦 勝利！")+"</h1>"
     +opponentBannerHtml("撃破")
     +'<div class="statChips"><span class="chip">'+px("gold")+' +'+G.lastGoldGain+'G</span>'
+    +(G.lastStoneGain?'<span class="chip stoneChip">'+px("gem")+' +'+G.lastStoneGain+'石</span>':"")
     +(fx
       ?'<span class="chip goldCountChip"><span class="goldBox">'+px("gold")
         +' <span id="rewardGoldNum">'+(fx.done?fx.goldTo:fx.goldFrom)+"</span>G</span></span>"
