@@ -2364,7 +2364,7 @@ const POOL=[
 ["旗手","",3,2,3,"banner","登場時、他の味方全体+1攻撃"],
 ["御者の娘","",2,2,2,"lastToken","死亡時、見習い兵士(1/1)を1体召喚"],
 ["妖精の案内人","",1,1,1,"bounce","登場時、味方1体を手札に戻す"],
-["巫女","",3,1,4,"totem","攻撃不可・守護。味方全体+1攻撃"],
+["巫女","",3,1,4,"totem","守護。味方全体+1攻撃"],
 ["三人組の義勇兵","",4,2,3,"token2","登場時、見習い兵士(1/1)を2体召喚"],
 ["軍曹","",4,1,4,"sergeant","味方が出るたび、その味方+1/+1"],
 ["死体集め","",4,3,3,"corpse","登場時、このターン死んだ味方の数だけ見習い兵士(1/1)を召喚"],
@@ -2377,7 +2377,7 @@ const POOL=[
 ["盾授けの僧侶","",3,2,3,"shieldPriest","登場時、味方1体に聖なる盾"],
 ["凍結の魔女","",3,2,3,"freezeWitch","登場時、相手1体を凍結"],
 ["復讐の騎士","",4,3,4,"revengeKnight","リーダー体力10以下で+2/+2と聖なる盾"],
-["祈りの鐘","",2,1,3,"bell","攻撃不可。2ターン後、味方全体に聖なる盾"],
+["祈りの鐘","",2,1,3,"bell","2ターン後、味方全体に聖なる盾"],
 ["聖盾の巨人","",5,4,4,"shieldGiant","聖なる盾。盾が割れたとき味方全体+1/+1"],
 ["盾の守護者","",4,2,5,"shieldGuardian","聖なる盾を持つ味方+2攻撃"],
 ["氷の女王の使者","",5,4,5,"freezeAll","登場時、相手全体を凍結"],
@@ -2443,7 +2443,7 @@ const POOL=[
 ["魔力の泉","",2,1,3,"manaSpring","登場時、最大PPを1増やす"],
 ["精霊の加護","",3,2,2,"spiritBlessing","登場時、最大PPを1増やす"],
 ["時詠みの巫女","",4,2,4,"timeShrineMaiden","登場時、最大PPを1増やしてカードを1枚引く"],
-["星詠みの賢者","",5,1,5,"starSage","攻撃不可。登場時、最大PPを1増やし、自分のリーダーのHPを3回復し、カードを2枚引く"],
+["星詠みの賢者","",5,1,5,"starSage","登場時、最大PPを1増やし、自分のリーダーのHPを3回復し、カードを2枚引く"],
 /* 2026-12-21追加: 切り札「運命の女神」。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
@@ -3465,11 +3465,10 @@ function effCost(c,opp){let v=c.cost;const s=side(opp);if(!s)return v;
   if(c.ability==="handGiant")v-=s.hand.length;
   return Math.max(0,v);}
 function maxAttacks(m,opp){return m.ability==="dragonQueen"?3:m.ability==="doubleStorm"?2:1;}
-function cantAttack(m){return m.ability==="totem"||m.ability==="bell"||m.ability==="starSage";}
 function queuedCount(id){return G.queue.filter(q=>q.attackerId===id).length;}
 function canAttackNow(m,opp,targetLeader){
   const s=side(opp);
-  if(cantAttack(m)||m.frozen)return false;
+  if(m.frozen)return false;
   if(effAtk(m,opp)<=0)return false;
   if(s.sick.has(m.id))return false;
   if(targetLeader&&(s.rushOnly.has(m.id)||m.ability==="dragonQueen"))return false; // 竜血の女王はリーダーに攻撃できない
@@ -5182,7 +5181,6 @@ function clickOwnMonster(index){
     G.message=m.name+"で攻撃！対象を選んでね"+(G.animating?"(先行入力OK)":"");}
   else if(G.p.sick.has(m.id))G.message=m.name+"は召喚酔い中だよ";
   else if(m.frozen)G.message=m.name+"は凍結中だよ";
-  else if(cantAttack(m))G.message=m.name+"は攻撃できないよ";
   else G.message=m.name+"はもう攻撃済みだよ";
   render();
 }
@@ -5905,7 +5903,7 @@ function aiTarget(opp,attacker,level){
   // リーサルが見えたら全員リーダー(残り攻撃分で判定)
   const canFace=!s.rushOnly.has(attacker.id)&&attacker.ability!=="dragonQueen";
   let total=0;
-  for(const m of s.field)if(m&&!s.sick.has(m.id)&&!cantAttack(m)&&!m.frozen&&effAtk(m,opp)>0&&!s.rushOnly.has(m.id)&&m.ability!=="dragonQueen")
+  for(const m of s.field)if(m&&!s.sick.has(m.id)&&!m.frozen&&effAtk(m,opp)>0&&!s.rushOnly.has(m.id)&&m.ability!=="dragonQueen")
     total+=effAtk(m,opp)*Math.max(0,maxAttacks(m,opp)-(s.attacksUsed[m.id]||0));
   if(total>=foe.leaderHP&&canFace&&!hasGuard(!opp))return{type:"leader"};
   let alive=foe.field.map((m,i)=>m?i:-1).filter(i=>i>=0);
@@ -7324,7 +7322,6 @@ const KEYWORD_INFO={
   "スカウト":"リーダースキル。2PPで相手モンスター1体に1ダメージ。倒したら、そのカードのコピーを手札に加える。戦闘後に1枚選んでデッキにも加えられる。",
   "2回攻撃":"1ターンに2回まで攻撃できる。",
   "3回攻撃":"1ターンに3回まで攻撃できる。モンスターにのみ攻撃できる。",
-  "攻撃不可":"攻撃できない。",
   "凍結":"次のターン、攻撃できない。",
   "召喚酔い":"場に出たターンは攻撃できない。次のターンから攻撃できる。",
   "フェアリー":"1コスト1/1のモンスター。",
