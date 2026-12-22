@@ -2689,7 +2689,7 @@ const POOL=[
 ["暗殺者","",5,5,1,"destroyMonster","登場時、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
 ["大火炎","",6,1,1,"aoe3","登場時、相手のモンスター全体に3ダメージ。自分のリーダーに2ダメージ"],
 ["増援の総隊長","",6,2,2,"reinforcement","登場時、全てのカードから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードの登場時効果は発動する"],
-["総攻撃の将軍","",7,4,4,"generalAssault","登場時、見習い兵士(1/1)を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
+["総攻撃の将軍","",7,4,4,"generalAssault","登場時、突進を持つ見習い兵士(1/1)を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
 ["双頭のドラゴン","",5,3,4,"doubleStorm","疾走。エンハンス8：8PPで出すと、2回攻撃できる"], // 2026-12-23: 8コスト3/3・2回攻撃から5コスト3/4・エンハンス8で2回攻撃へ
 /* 2026-12-21追加: 甲賀の忍び。通常プール(解放ショップには入れない。今後の追加カードも通常プール)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ(DECK_CODE_CARDS参照) */
@@ -4190,11 +4190,11 @@ function bounce(opp,index){
 }
 
 /* ================= 召喚・登場時効果 ================= */
-function summonTokens(opp,count,variants){
+function summonTokens(opp,count,variants,opts){
   const summoned=[];
   for(let i=0;i<count;i++){const slot=firstEmpty(opp);if(slot<0)break;
     const t=makeCard({name:"見習い兵士",emoji:"",cost:0,
-      attack:1,hp:1,ability:"",text:"",artVariant:(variants&&variants[i])||""});
+      attack:1,hp:1,ability:(opts&&opts.rush)?"charge":"",text:(opts&&opts.rush)?"突進":"",artVariant:(variants&&variants[i])||""});
     placeMonster(t,opp,slot,0,false);summoned.push(t);}
   return summoned;
 }
@@ -4581,9 +4581,9 @@ function onSummon(m,opp){
       break;}
     case "fateGoddess":return summonFateGoddess(m,opp);
     case "generalAssault":{
-      summonTokens(opp,3);
+      summonTokens(opp,3,null,{rush:true});
       for(const x of s.field)if(x)addTempAtk(opp,x,2);
-      G.message=sideName(opp)+"の"+m.name+"！1/1を3体召喚、味方全体の攻撃+2(このターン)";
+      G.message=sideName(opp)+"の"+m.name+"！突進1/1を3体召喚、味方全体の攻撃+2(このターン)";
       SFX.skill();
       break;}
   }
@@ -6562,7 +6562,7 @@ function aiCardValue(c,opp,phase,level,useXenh){
       v+=gain-(gain?0:4.5);break;}
     case "generalAssault":{
       const ready=s.field.filter(m=>m&&canAttackNow(m,opp,false)).length;
-      v+=tokens(3)+(ready+Math.min(3,Math.max(0,space-1)))*1.7
+      v+=tokens(3)+(ready+Math.min(3,Math.max(0,space-1)))*1.7+Math.min(3,Math.max(0,space-1))*0.9
         -(phase==="post"?1.6:0); // 攻撃前に出すほど+2が効く
       break;}
     case "doubleStorm":v+=useXenh?c.attack*1.5+2.2:c.attack*0.9+1.2;break; // 疾走の即時打点。エンハンス8なら2回攻撃分も
@@ -6632,7 +6632,19 @@ function aiPlayOrder(c,useXenh){
 function aiSummonPlan(opp,budget,phase,level){
   const s=side(opp);
   const space=s.field.filter(m=>!m).length;
-  if(space<=0||budget<0)return[];
+  if(budget<0)return[];
+  if(space<=0){
+    // 場が満員でも戦場の暴君は自分の場を全て破壊して出せる(2026-12-23深夜修正)
+    const tyr=s.hand.find(c=>c.ability==="tyrant");
+    if(tyr){
+      const alt=altPlayCost(tyr,opp);
+      if(alt!==null&&alt<=budget){
+        const v=aiCardValue(tyr,opp,phase,level,true);
+        if(v+alt*0.45>0)return[{i:s.hand.indexOf(tyr),card:tyr,cost:alt,xenh:true,bodies:1,value:v}];
+      }
+    }
+    return[];
+  }
   const cand=[];
   s.hand.forEach((c,i)=>{
     if(c.isSpell){
@@ -6704,6 +6716,7 @@ async function aiPlayCard(opp,card,useXenh){
   const idx=s.hand.findIndex(c=>c.id===card.id);
   if(idx<0)return false;
   if(card.isSpell){
+    if(effCost(card,opp)>s.pp)return false;
     s.hand.splice(idx,1);s.pp-=effCost(card,opp);onCardPlayed(opp);
     G.message=sideName(opp)+"が"+card.name+"を使った！";SFX.summon();render();
     await sleep(950);
@@ -6723,9 +6736,13 @@ async function aiPlayCard(opp,card,useXenh){
     :!!(useXenh&&altPlayCost(card,opp)!==null);
   const sacrifice=useX&&card.ability==="tyrant";
   if(slot<0&&!sacrifice)return false;
+  // 代替コスト(暴君)指定なのに実行時点で場が空いて代替が消えた場合は
+  // 通常コストで勝手に出さない(2026-12-23深夜: PPがマイナスになる不具合修正)
+  if(useXenh&&card.ability==="tyrant"&&!useX)return false;
   const fromEdge=(idx===0||idx===s.hand.length-1);
   const playedBefore=s.played;
   const paid=useX?altPlayCost(card,opp):effCost(card,opp);
+  if(paid===null||paid>s.pp)return false; // PP不足では出さない
   s.hand.splice(idx,1);s.pp-=paid;
   card.xenhUsed=useX;onCardPlayed(opp);
   G.message=sideName(opp)+"が"+card.name+"を召喚！"+(useX?"("+paid+"PP)":"");
@@ -6753,6 +6770,7 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
       let playedAny=false;
       for(const it of plan){
         if(!(G.phase==="enemy"||G.phase==="auto"))return;
+        if(it.xenh&&it.card.ability==="tyrant"&&altPlayCost(it.card,opp)===null)continue;
         if((it.xenh?xenhanceCost(it.card,opp):effCost(it.card,opp))>s.pp)continue;
         if(!s.hand.some(c=>c.id===it.card.id))continue;
         await aiPlayCard(opp,it.card,it.xenh);
