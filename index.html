@@ -3404,13 +3404,14 @@ function sleep(ms){
   return new Promise(r=>setTimeout(r,ms));
 }
 function tier(){return G.mode==="challenge"?5:TIERS[Math.min(8,Math.max(0,G.battle-1))];}
-// AIの賢さ: 1〜4=雑魚〜エリート・強、5=旧ボス級(本編ボス)、6=一番賢いAI(チャレンジ両者)。
-// G.aiLevelsはシミュレーションで旧AI(5)と新AI(6)を対戦させるための差し替え口。
+// AIの賢さ: 1〜4=雑魚〜エリート・強、5=旧ボス級(本編ボス)、6=旧・一番賢いAI、
+// 7=新・一番賢いAI(2026-12-22再構築。チャレンジ両者・手動対戦の敵)。
+// G.aiLevelsはシミュレーションで新旧AIを対戦させるための差し替え口。
 function aiLevelFor(opp){
   if(G.aiLevels&&G.aiLevels[opp?"e":"p"])return G.aiLevels[opp?"e":"p"];
-  if(G.mode==="challenge")return 6;
-  if(G.mode==="manual")return 6; // 手動対戦の敵は一番賢いAI(level6)
-  return opp?tier():6;
+  if(G.mode==="challenge")return 7;
+  if(G.mode==="manual")return 7; // 手動対戦の敵は一番賢いAI(level7)
+  return opp?tier():7;
 }
 function enemyName(){
   if(G.mode==="manual"&&G.ch)return G.ch.oppName;
@@ -4177,7 +4178,8 @@ function cpuBounceIndex(opp,excludeId,level){
       "undeadLord","forgeLord","forgeGod","sanctuary","pingMonster","pingAny",
       "destroyMonster","searchBig","familyTokens","fillTokens",
       "generalAssault","handBuffAll","manaSpring","spiritBlessing",
-      "timeShrineMaiden","starSage","fateGoddess"].includes(x.ability))sc+=4;
+      "timeShrineMaiden","starSage","fateGoddess","greatswordMaiden",
+      "enhPPGuard","aoe2","aoe3"].includes(x.ability))sc+=4;
     sc-=x.cost*0.5;
     if(lv>=6){
       // 一番賢いAI: 状況で価値が変わる登場時効果は、今の盤面で得なときだけ戻す
@@ -4188,7 +4190,8 @@ function cpuBounceIndex(opp,excludeId,level){
       if(x.ability==="march"||x.ability==="banner")sc+=ownCount>=3?2.5:-3;
       if(x.ability==="undeadLord")sc+=ownCount>=3?2:-3;
       // PPブーストの出し直しは最大PPが上限未満のときだけ得
-      if(["manaSpring","spiritBlessing","timeShrineMaiden","starSage"].includes(x.ability))
+      if(["manaSpring","spiritBlessing","timeShrineMaiden","starSage",
+          "greatswordMaiden","enhPPGuard"].includes(x.ability))
         sc+=s.maxPP<MAX_PP_CAP?2:-4;
       // オーラ持ち(軍曹/トーテム)を戻すと盤面全体が弱くなる
       if(x.ability==="sergeant"||x.ability==="totem")sc-=6;
@@ -5538,6 +5541,8 @@ function aiSkillDecision(opp,stage,level){
   const betterPlay=s.hand.some(c=>effCost(c,opp)<=s.pp-2&&
     (c.isSpell||firstEmpty(opp)>=0));
   if(!betterPlay)return true;
+  if((level||aiLevelFor(opp))>=7)
+    return ready.length>=2&&foe.leaderHP<=12;
   return ready.length>=2&&foe.leaderHP<=12;
 }
 async function aiSkillSmart(opp,level){
@@ -5622,7 +5627,7 @@ function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
 }
 // 手札のカードを今出す価値。phase="pre"は攻撃前、"post"は攻撃後。
 // 状況依存の効果(掃討・死体集め・全体バフ等)は盤面で価値が変わる。
-function aiCardValue(c,opp,phase){
+function aiCardValue(c,opp,phase,level){
   const s=side(opp),foe=side(!opp);
   const ownCount=s.field.filter(m=>m).length;
   const foeField=foe.field.filter(m=>m);
@@ -5711,7 +5716,10 @@ function aiCardValue(c,opp,phase){
     case "doubleStorm":v+=c.attack*1.5+2.2;break; // 疾走+2回攻撃の即時打点
     case "greatswordMaiden":{
       const missing=Math.max(0,(s.leaderMaxHP||20)-s.leaderHP);
-      v+=1.2+Math.min(3,missing)*0.7;break;}
+      v+=1.2+Math.min(3,missing)*0.7;
+      // 5コスト化でPPブーストが付いた分。level6は数えていなかった(level7で修正)
+      if(level>=7&&s.maxPP<MAX_PP_CAP)v+=Math.max(0.7,2.4-s.maxPP*0.2);
+      break;}
     case "dragonQueen": // 突進3回攻撃。相手モンスターがいないと打点にならない
       v+=foeField.length?Math.min(3,foeField.length)*2.4:-3.5;break;
     case "worldTreeGuardian":v+=1.6+tokens(3)*0.9;break; // 守護+死亡時1/1×3
@@ -5724,13 +5732,14 @@ function aiCardValue(c,opp,phase){
       if(n<=0)v-=5.5; // 空きなし/候補なしでは温存
       else{
         const avg=pool.reduce((sum,x)=>sum+x.attack*1.05+x.hp*0.8,0)/pool.length;
-        v+=n*Math.max(1.4,avg*0.62);
+        v+=n*Math.max(1.4,avg*(level>=7?0.72:0.62));
       }
       break;}
     case "manaSpring":case "spiritBlessing":case "timeShrineMaiden":case "starSage":{
       // 最大PP+1は序盤ほど価値が高い(以後の全ターンで使える)。上限到達後は0。
       // 増えた分はそのターンには使えないので即時テンポ分は含めない。
-      if(s.maxPP<MAX_PP_CAP)v+=Math.max(0.9,2.9-s.maxPP*0.24);
+      if(s.maxPP<MAX_PP_CAP)v+=level>=7?Math.max(1.1,3.5-s.maxPP*0.28)
+        :Math.max(0.9,2.9-s.maxPP*0.24);
       if(c.ability==="timeShrineMaiden")
         v+=2.0; // 1ドロー(出した分手札が1枚減るので上限8でも入る)
       if(c.ability==="starSage"){
@@ -5748,6 +5757,7 @@ function aiCardValue(c,opp,phase){
 }
 function aiPlayOrder(c){
   const order={manaSpring:0,spiritBlessing:0,timeShrineMaiden:0,starSage:0,
+    greatswordMaiden:0,enhPPGuard:0,
     sergeant:0,fairyTamer:1,sweepKnight:2,aoe2:2,aoe3:2,
     pingMonster:2,pingAny:2,pingAny1:2,destroyMonster:2,token1:3,wolfToken:3,token2:3,token2Plain:3,
     familyTokens:3,fillTokens:3,corpse:4,totem:5,searchBig:5,
@@ -5759,7 +5769,7 @@ function aiPlayOrder(c){
 // 旧AIは「一番高いカードから」出すだけだったため、
 // 5コスト1枚より2+3コストの方が盤面が強い場面や、
 // 組み合わせ比較ができていなかった。
-function aiSummonPlan(opp,budget,phase){
+function aiSummonPlan(opp,budget,phase,level){
   const s=side(opp);
   const space=s.field.filter(m=>!m).length;
   if(space<=0||budget<0)return[];
@@ -5770,9 +5780,9 @@ function aiSummonPlan(opp,budget,phase){
       if(c.ability==="premonition"){
         if(cpuBounceIndex(opp,c.id,6)!==null)
           cand.push({i,card:c,cost:effCost(c,opp),
-            value:aiCardValue(c,opp,phase)+2.0,bodies:0});
+            value:aiCardValue(c,opp,phase,level)+2.0,bodies:0});
       }else{ // 全体ダメージパスペル: 盤面価値で判断(空盤面では出さない)
-        const val=aiCardValue(c,opp,phase);
+        const val=aiCardValue(c,opp,phase,level);
         if(val>0)cand.push({i,card:c,cost:effCost(c,opp),value:val,bodies:0});
       }
       return;
@@ -5788,7 +5798,7 @@ function aiSummonPlan(opp,budget,phase){
         ?Math.min(space,1+s.hand.filter(x=>x.id!==c.id&&!x.isSpell).length+
             s.deck.filter(x=>!x.isSpell).length)
         :1;
-      cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase),bodies});
+      cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase,level),bodies});
     }
   });
   let best=[],bestScore=0;
@@ -5844,7 +5854,7 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
   if(smart&&lv>=6){
     // ドローで手札が増えたら再計画して使い切る(PPブーストで残りPPは増えない)
     for(let round=0;round<8;round++){
-      const plan=aiSummonPlan(opp,s.pp-(reservePP||0),phase||"pre");
+      const plan=aiSummonPlan(opp,s.pp-(reservePP||0),phase||"pre",lv);
       if(!plan.length)break;
       let playedAny=false;
       for(const it of plan){
@@ -5880,8 +5890,177 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
     if(G.mode==="challenge"&&!(await challengeGate()))return;
   }
 }
+
+/* ---- level7 AI(2026-12-22再構築): 攻撃全体の組み合わせ探索 ----
+   level6の問題: 攻撃者を1体ずつ貪欲に決めるため、割り当てが最適にならない。
+   反撃で受けるダメージをほぼ数えていない(生き残ればペナルティ最大0.25)ため
+   「倒せるけど瀕死になる」トレードと顔面の比較が歪む。顔面の価値が
+   盤面の優劣・レース状況によらず固定。
+   level7は全攻撃者の対象割り当てを探索し、攻撃後の盤面価値
+   (自分の残存価値−相手の残存脅威+顔面ダメージ×状況依存の重み
+    −次ターンリーサル圏内ペナルティ) が最大の組み合わせを実行する。
+   死亡時トークン・聖者復活・聖盾・守護(倒せば顔が開く)・複数回攻撃を
+   状態遷移に含める。 */
+function aiValue7(m,own){
+  // m: {atk,hp,shield,guard,ability,deathToken,frozen,maxHP}
+  let v=m.atk*(own?1.3:1.45)+m.hp*(own?0.72:0.52);
+  if(m.ability==="totem")v+=own?3.2:3.6;
+  else if(m.ability==="sergeant")v+=own?2.6:3.2;
+  else if(m.guard)v+=own?1.6:1.8;
+  if(m.ability==="undeadLord")v+=own?1.0:1.2;
+  if(m.ability==="doubleStorm")v+=m.atk*(own?0.9:1.0);
+  if(m.ability==="dragonQueen")v+=m.atk*(own?1.1:1.2);
+  if(m.ability==="greatswordMaiden")v+=own?1.8:2.0;
+  if(m.shield)v+=1.6;
+  if(m.frozen)v-=own?1.2:m.atk*0.7;
+  // 傷ついたモンスターは次の除去・トレードで落ちやすい
+  if(m.hp<m.maxHP)v-=(m.maxHP-m.hp)*0.10;
+  return v;
+}
+function aiAttackPlan7(opp){
+  const s=side(opp),foe=side(!opp);
+  const snap=(sideObj,isOwn)=>sideObj.field.map(m=>m?{
+    id:m.id,atk:effAtk(m,isOwn?opp:!opp),hp:m.hp,maxHP:m.maxHP,
+    shield:m.shield,guard:m.guard,ability:m.ability,
+    deathToken:m.deathToken,frozen:m.frozen,revived:m.revived,
+    canFace:!sideObj.rushOnly.has(m.id)&&m.ability!=="dragonQueen",
+  }:null);
+  const own0=snap(s,true),foe0=snap(foe,false);
+  // 攻撃ステップ列(複数回攻撃は回数分)。小さい攻撃者から割り当てる
+  const steps=[];
+  s.field.forEach(m=>{
+    if(m&&canAttackNow(m,opp,false)){
+      const left=maxAttacks(m,opp)-(s.attacksUsed[m.id]||0);
+      for(let i=0;i<left;i++)steps.push(m.id);
+    }});
+  steps.sort((a,b)=>{
+    const ma=own0.find(m=>m&&m.id===a),mb=own0.find(m=>m&&m.id===b);
+    return (ma?ma.atk:0)-(mb?mb.atk:0);
+  });
+  if(!steps.length)return[];
+  // 顔面ダメージの重み: レース状況で変える
+  const ownBoardAtk=own0.reduce((t,m)=>t+(m&&!m.frozen?m.atk:0),0);
+  const foeBoardAtk=foe0.reduce((t,m)=>t+(m&&!m.frozen?m.atk:0),0);
+  let faceW=0.90;
+  if(foe.leaderHP<=14)faceW+=0.16;
+  if(foe.leaderHP<=9)faceW+=0.30;
+  if(ownBoardAtk>=foeBoardAtk+3)faceW+=0.14;      // 盤面で勝っている=レース有利
+  if(ownBoardAtk+3<=foeBoardAtk)faceW-=0.22;      // 盤面で負けている=処理優先
+  if(s.leaderHP<=8)faceW-=0.14;                   // 自分が危ない=守り優先
+  faceW=Math.max(0.5,Math.min(1.55,faceW));
+  const ownHP=s.leaderHP,foeHP=foe.leaderHP;
+  const clone=arr=>arr.map(m=>m?{...m}:null);
+  function addTokens(arr,n){
+    for(let i=0;i<n;i++){
+      const slot=arr.findIndex(m=>!m);
+      if(slot<0)return;
+      arr[slot]={id:-1,atk:1,hp:1,maxHP:1,shield:false,guard:false,
+        ability:"",deathToken:false,frozen:false,revived:true,canFace:false};
+    }
+  }
+  function killCheck(arr,idx){
+    const m=arr[idx];if(!m||m.hp>0)return;
+    if(m.ability==="saint"&&!m.revived){
+      m.hp=m.maxHP;m.shield=true;m.revived=true;m.frozen=false;return;
+    }
+    arr[idx]=null;
+    if(m.ability==="lastToken"||m.deathToken)addTokens(arr,1);
+    if(m.ability==="splitSlime")addTokens(arr,2);
+    if(m.ability==="worldTreeGuardian")addTokens(arr,3);
+  }
+  function evaluate(own,foeArr,faceDmg){
+    if(faceDmg>=foeHP)return 1000+faceDmg;
+    let score=faceDmg*faceW;
+    for(const m of own)if(m)score+=aiValue7(m,true);
+    let foeAtk=0,foeCount=0;
+    for(const m of foeArr)if(m){score-=aiValue7(m,false);foeCount++;
+      if(!m.frozen)foeAtk+=m.atk;}
+    // 次ターンにリーサルされる盤面は大きく減点(号令+2も見込む)
+    const incoming=foeAtk+(foeCount>=2?2:0);
+    if(incoming>=ownHP)score-=9+(incoming-ownHP)*0.8;
+    else if(incoming>=ownHP-3)score-=2.0;
+    // 守護が残っていると顔面が開かない
+    if(foeArr.some(m=>m&&m.guard))score-=0.5;
+    return score;
+  }
+  const memo=new Map();
+  function search(k,own,foeArr,faceDmg){
+    if(k>=steps.length)return{score:evaluate(own,foeArr,faceDmg),plan:[]};
+    const key=k+"|"+faceDmg+"|"+
+      own.map(m=>m?m.hp+(m.shield?"s":""):"x").join(",")+"|"+
+      foeArr.map(m=>m?m.hp+(m.shield?"s":""):"x").join(",");
+    if(memo.has(key))return memo.get(key);
+    const atkId=steps[k];
+    const ai=own.findIndex(m=>m&&m.id===atkId);
+    let best=null;
+    const consider=(own2,foe2,face2,action)=>{
+      const sub=search(k+1,own2,foe2,face2);
+      const cand={score:sub.score,plan:action?[action,...sub.plan]:sub.plan};
+      if(!best||cand.score>best.score)best=cand;
+    };
+    if(ai<0||own[ai].atk<=0){
+      consider(own,foeArr,faceDmg,null);
+    }else{
+      const attacker=own[ai];
+      const guardsAlive=foeArr.some(m=>m&&m.guard);
+      // 攻撃しない選択肢
+      consider(own,foeArr,faceDmg,null);
+      // リーダー攻撃
+      if(!guardsAlive&&attacker.canFace)
+        consider(own,foeArr,Math.min(foeHP,faceDmg+attacker.atk),
+          {attackerId:atkId,target:{type:"leader"}});
+      // モンスター攻撃
+      foeArr.forEach((d,di)=>{
+        if(!d)return;
+        if(guardsAlive&&!d.guard)return;
+        const own2=clone(own),foe2=clone(foeArr);
+        const a2=own2[ai],d2=foe2[di];
+        if(d2.shield){d2.shield=false;
+          if(d2.ability==="shieldGiant")
+            for(const x of foe2)if(x){x.atk+=1;x.hp+=1;x.maxHP+=1;}
+        }else d2.hp-=a2.atk;
+        // 反撃(倒れても反撃は受ける)
+        if(d2.atk>0){
+          if(a2.shield){a2.shield=false;
+            if(a2.ability==="shieldGiant")
+              for(const x of own2)if(x){x.atk+=1;x.hp+=1;x.maxHP+=1;}
+          }else a2.hp-=d2.atk;
+        }
+        killCheck(foe2,di);
+        killCheck(own2,ai);
+        consider(own2,foe2,faceDmg,
+          {attackerId:atkId,target:{type:"monster",id:d.id}});
+      });
+    }
+    memo.set(key,best);
+    return best;
+  }
+  // ステップが多すぎる場合(複数回攻撃の重なり)は探索を打ち切り貪欲に回す
+  if(steps.length>7)return null;
+  return search(0,own0,foe0,0).plan;
+}
 async function aiAttackPhase(opp,level){
   const s=side(opp);
+  if(level>=7){
+    const plan=aiAttackPlan7(opp);
+    if(plan){
+      for(const step of plan){
+        if(!(G.phase==="enemy"||G.phase==="auto"))return;
+        const f=findOnField(step.attackerId,opp);
+        if(!f||!canAttackNow(f.m,opp,false))continue;
+        if(step.target.type==="monster"&&
+           !findOnField(step.target.id,!opp))continue;
+        if(!isLegalAttackTarget(opp,step.target))continue;
+        await performAttack(opp,step.attackerId,step.target);
+        await sleep(450);
+        if(G.phase==="finished")return;
+        if(G.mode==="challenge"&&!(await challengeGate()))return;
+      }
+      return;
+    }
+    // plan=null(ステップ過多)はlevel6の貪欲判断に落とす
+    level=6;
+  }
   let attackers=s.field.filter(m=>m&&canAttackNow(m,opp,false));
   if(level<=2)attackers.sort((a,b)=>effAtk(b,opp)-effAtk(a,opp));
   else if(level>=6)attackers.sort((a,b)=>
@@ -5955,7 +6134,7 @@ function aiTarget(opp,attacker,level){
     let best=null,bestScore=-Infinity;
     // リーダー攻撃(守護なし・突進でないとき)
     if(!guards.length&&canFace){
-      let faceW=1.0;
+      let faceW=0.90;
       if(foe.leaderHP<=12)faceW=1.25;
       if(foe.leaderHP<=7)faceW=1.6;
       if(inLethalRange)faceW*=0.35; // 次ターン死ぬなら盤面処理が先
