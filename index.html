@@ -2704,10 +2704,10 @@ const POOL=[
 /* 2026-12-21追加: PPブースト4枚。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
-["魔力の泉","",2,1,1,"manaSpring","登場時、最大PPを1増やし、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を1枚手札に加える。自分のリーダーに2ダメージ"],
+["魔力の泉","",2,1,1,"manaSpring","登場時、最大PPを1増やす"],
 ["精霊の加護","",3,2,2,"spiritBlessing","登場時、最大PPを1増やす"],
 ["時詠みの巫女","",4,3,3,"timeShrineMaiden","登場時、最大PPを1増やしてカードを1枚引き、手札のカード1枚のコストを1下げる"],
-["星詠みの賢者","",5,4,4,"starSage","登場時、星の大英霊(5/5・突進・守護)を1体召喚"],
+["星詠みの賢者","",5,3,3,"starSage","登場時、星の大英霊(4/4・突進・守護)を1体召喚"],
 /* 2026-12-21追加: 切り札「運命の女神」。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
@@ -4516,11 +4516,9 @@ function onSummon(m,opp){
     case "aoe3":resolveAoeSpell(opp,m,3);break;
     case "manaSpring":case "spiritBlessing":{
       const boosted=boostMaxPP(opp);
-      // 魔力の泉(2026-12-23弱体化): 自分のリーダーに2ダメージ
-      if(m.ability==="manaSpring"){addToHand(opp,makeCard({name:"機械人形",emoji:"",cost:0,attack:1,hp:1,ability:"mechDoll",text:"突進。相手のターン終了時に消滅する"}));syncDollQueenAura(opp);damageLeader(opp,2);}
+      // 魔力の泉(2026-12-23調整): 自傷と機械人形を削除し、最大PP+1のみ
       G.message=sideName(opp)+"の"+m.name+"！"+(boosted?
-        "最大PPが"+s.maxPP+"になった(次のターンから)":"最大PPは上限"+MAX_PP_CAP+"で増えなかった")
-        +(m.ability==="manaSpring"?"。自分のリーダーに2ダメージ":"");
+        "最大PPが"+s.maxPP+"になった(次のターンから)":"最大PPは上限"+MAX_PP_CAP+"で増えなかった");
       if(boosted)SFX.skill();
       break;}
     case "timeShrineMaiden":{
@@ -4533,11 +4531,11 @@ function onSummon(m,opp){
       if(boosted)SFX.skill();
       break;}
     case "starSage":{
-      // 星詠みの賢者(2026-12-23): 星の大英霊(5/5・突進・守護・
+      // 星詠みの賢者(2026-12-23調整で3/3): 星の大英霊(4/4・突進・守護・
       // 相手ターン終了時に破壊)を1体召喚。旧PP/回復/ドロー効果は置き換え。
       const slot=firstEmpty(opp);
       if(slot>=0){
-        const spirit=makeCard({name:"星の大英霊",emoji:"",cost:5,attack:5,hp:5,
+        const spirit=makeCard({name:"星の大英霊",emoji:"",cost:5,attack:4,hp:4,
           ability:"starSpirit",text:"突進。守護。相手のターン終了時に破壊される"});
         placeMonster(spirit,opp,slot,0,false,true);
         G.message=sideName(opp)+"の"+m.name+"！星の大英霊を召喚";
@@ -4743,7 +4741,6 @@ function cpuBounceIndex(opp,excludeId,level){
       if(["manaSpring","spiritBlessing","timeShrineMaiden",
           "greatswordMaiden","enhPPGuard"].includes(x.ability))
         sc+=s.maxPP<MAX_PP_CAP?2:-4;
-      if(x.ability==="manaSpring"&&s.leaderHP<=4)sc-=6; // 自傷2点が痛い
       // オーラ持ち(トーテム)を戻すと盤面全体が弱くなる
       if(x.ability==="totem")sc-=6;
       // 守護を戻すと顔が無防備になる(相手の盤面が強いときは特に)
@@ -6385,14 +6382,13 @@ function aiSummonScore(c,opp){
   else if(c.ability==="rushDrawDeath"||c.ability==="mechDoll")sc+=8;
   else if(c.ability==="pingAny1")sc+=5;
   else if(c.ability==="generalAssault")sc-=8;
-  else if(c.ability==="starSage")sc+=20; // 4/4+星の大英霊5/5突進・守護
+  else if(c.ability==="starSage")sc+=16; // 3/3+星の大英霊4/4突進・守護
   else if(c.ability==="randomPingDraw")sc+=side(!opp).field.some(m=>m)?16:8; // 場に相手がいないと2ドローのみ
   else if(c.ability==="paladinBuff")sc+=side(opp).field.some(m=>m)?14:-10;
   else if(c.ability==="corpse")
     sc+=side(opp).discard.some(x=>x.inDeck&&!x.isSpell)?18:-30;
   else if(["manaSpring","spiritBlessing","timeShrineMaiden","greatswordMaiden","enhPPGuard"].includes(c.ability)){
     sc+=side(opp).maxPP<MAX_PP_CAP?18:-18; // 早く出すほど得(そのターンのPPは増えない)。上限到達後は後回し
-    if(c.ability==="manaSpring"&&side(opp).leaderHP<=4)sc-=30; // 自傷2点
   }
   else if(c.ability==="fateGoddess"){
     // 場の空きと手札/デッキの残りが多いほど優先。空きが無いと切り札が腐る
@@ -6615,8 +6611,8 @@ function aiCardValue(c,opp,phase,level,useXenh){
       }
       break;}
     case "starSage":
-      // 星の大英霊5/5突進・守護(相手ターン終了で破壊される分を割引)
-      v+=space>=2?7.2:1.0;break;
+      // 星の大英霊4/4突進・守護(相手ターン終了で破壊される分を割引)
+      v+=space>=2?5.6:0.8;break;
     case "tyrant":
       if(useXenh){
         // 自分の場を全て破壊する痛み(死亡時トークン等は価値の割引で概算)
@@ -6630,8 +6626,6 @@ function aiCardValue(c,opp,phase,level,useXenh){
         :Math.max(0.9,2.9-s.maxPP*0.24);
       if(c.ability==="timeShrineMaiden")
         v+=2.0; // 1ドロー(出した分手札が1枚減るので上限8でも入る)
-      if(c.ability==="manaSpring")
-        v-=s.leaderHP<=2?30:(s.leaderHP<=6?2.2:1.2); // 自傷2点
       break;}
   }
   if(c.guard&&c.ability!=="totem")v+=0.0; // guardは上で加算済み
@@ -6821,7 +6815,6 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
       if((c.ability==="aoe2"||c.ability==="aoe3")&&
          (!side(!opp).field.some(m=>m)||s.leaderHP<=2))return; // 空盤面/自傷死は避ける
       if(c.ability==="bloodPing"&&(!side(!opp).field.some(m=>m)||s.leaderHP<=2))return; // 自傷だけ/自傷死は避ける
-      if(c.ability==="manaSpring"&&s.leaderHP<=2)return;
       const alt=altPlayCost(c,opp);
       // エンハンスは残りPPで強制されるコストで判定する
       const cost=isEnhanceCard(c)?playCostOf(c,opp,s.pp).cost
@@ -8480,7 +8473,7 @@ const KEYWORD_INFO={
   "召喚酔い":"場に出たターンは攻撃できない。次のターンから攻撃できる。",
   "フェアリー":"1コスト1/1のモンスター。",
   "機械人形":"0コスト1/1・突進のモンスター。相手のターン終了時に消滅する。",
-  "星の大英霊":"5/5・突進・守護のモンスター。相手のターン終了時に破壊される。",
+  "星の大英霊":"4/4・突進・守護のモンスター。相手のターン終了時に破壊される。",
   "エンハンス":"残りPPがエンハンスのコスト以上ある状態で出すと、自動でそのコストを消費して追加効果が発動する。選ぶことはできない。PPが足りなければ通常コストで出る。",
   "マリガン":"戦闘開始時、手札のカードを選んで引き直せる。",
   "リロール":"提示されたカードを全部引き直す。",
@@ -8998,7 +8991,7 @@ function cardListTokenTemplates(){
       text:"効果なし",isSpell:false},
     {name:"フェアリー",emoji:"",cost:1,attack:1,hp:1,ability:"fairy",
       text:"効果なし",isSpell:false},
-    {name:"星の大英霊",emoji:"",cost:5,attack:5,hp:5,ability:"starSpirit",
+    {name:"星の大英霊",emoji:"",cost:5,attack:4,hp:4,ability:"starSpirit",
       text:"突進。守護。相手のターン終了時に破壊される",isSpell:false}
   ];
 }
