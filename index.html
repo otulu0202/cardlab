@@ -2667,7 +2667,7 @@ const POOL=[
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
 ["大剣の乙女","",5,3,5,"greatswordMaiden","登場時、最大PPを1増やす。自分のターン開始時、自分のリーダーのHPを3回復"],
 ["城壁の巨女","",5,3,6,"guard","守護"],
-["戦場の暴君","",5,6,5,"tyrant","自分の場のカードを全て破壊して、破壊した枚数-1コストで出すこともできる"],
+["戦場の暴君","",5,6,5,"tyrant","自分の場のカードを全て破壊して、破壊した枚数だけコストを下げて出すこともできる"],
 ["竜血の女王","",7,6,8,"dragonQueen","突進。モンスターにのみ3回攻撃できる"],
 /* 2026-12-21追加: PPブースト4枚。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
@@ -3756,14 +3756,17 @@ function playCostOf(c,opp,availPP){
   return{cost:effCost(c,opp),xenh:false};
 }
 // 代替コストで出す選択肢(2026-12-23 戦場の暴君を追加)。
-// 指揮官=エンハンス4。暴君=自分の場を全て破壊して「破壊した枚数-1」PP
+// 指揮官=エンハンス4。暴君=自分の場を全て破壊して、破壊した枚数だけ
+// コストを下げる(1枚=4PP/2枚=3PP/3枚=2PP/4枚=1PP/5枚=0PP)。
+// 旧「破壊した枚数-1」PPは1枚破壊で0PPになり少なく壊すほど安い逆転が
+// あったため、2026-12-23に枚数分だけ下がる形へ修正。
 // (場に1体以上いるときだけ。0PPもあり得るのでnullと区別する)。
 function altPlayCost(c,opp){
   if(!c)return null;
   if(XENHANCE_COST[c.ability])return XENHANCE_COST[c.ability];
   if(c.ability==="tyrant"){
     const n=side(opp).field.filter(m=>m).length;
-    return n>=1?Math.max(0,n-1):null;
+    return n>=1?Math.max(0,effCost(c,opp)-n):null;
   }
   return null;
 }
