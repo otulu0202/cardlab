@@ -6972,6 +6972,7 @@ function buyShopItem(){
 }
 function setShopMode(mode){
   const sh=G.shop;if(!sh)return;
+  if(mode==="enhance")return; // 強化は一旦削除(2026-12-23、練り直し中)
   sh.mode=(sh.mode===mode?null:mode);sh.enhanceIndex=null;
   SFX.button();render();
 }
@@ -7076,7 +7077,7 @@ function cancelEnhance(){
 }
 function shopDeckListHtml(){
   const sh=G.shop;if(!sh||!sh.mode)return "";
-  if(sh.mode==="transform")sh.mode="enhance"; // 旧セーブ互換
+  if(sh.mode==="enhance"||sh.mode==="transform"){sh.mode=null;return "";} // 強化は一旦削除(2026-12-23)
   const mode=sh.mode;
   let h=manaCurveHtml(G.myDeck)
     +'<div class="statChips"><span class="chip">'
@@ -9403,10 +9404,6 @@ function freeShopHtml(){
   }
   h+='<h2>'+px("sparkle")+' デッキ調整</h2>'
     +'<div class="shopServices">'
-    +'<button class="'+(sh&&sh.mode==="enhance"?"sel":"")+'" onclick="setShopMode(\'enhance\')"'
-    +((sh&&sh.transformUsed)||(!shopFreePick(sh)&&G.gold<SHOP_TRANSFORM_PRICE)?" disabled":"")+">"
-    +px("sparkle")+" 強化 "+(shopFreePick(sh)?"<s>"+SHOP_TRANSFORM_PRICE+"G</s> → 無料":SHOP_TRANSFORM_PRICE+"G")
-    +(sh&&sh.transformUsed?"(使用済み)":"")+"</button>"
     +'<button class="'+(sh&&sh.mode==="delete"?"sel":"")+'" onclick="setShopMode(\'delete\')"'
     +((sh&&sh.deleteUsed)||G.myDeck.length<=MIN_DECK_SIZE||(!shopFreePick(sh)&&G.gold<SHOP_DELETE_PRICE)?" disabled":"")
     +">"+px("trash")+" 削除 "+(shopFreePick(sh)?"<s>"+SHOP_DELETE_PRICE+"G</s> → 無料":SHOP_DELETE_PRICE+"G")
@@ -9471,9 +9468,6 @@ function shopHtml(){
   // 変化・削除
   h+="<h2>"+px("sparkle")+" デッキ調整</h2>"
     +'<div class="shopServices">'
-    +'<button class="'+(sh.mode==="enhance"?"sel":"")+'" onclick="setShopMode(\'enhance\')"'
-    +((sh.transformUsed||G.gold<SHOP_TRANSFORM_PRICE)?" disabled":"")
-    +">"+px("sparkle")+" 強化 "+SHOP_TRANSFORM_PRICE+"G"+(sh.transformUsed?"(使用済み)":"")+"</button>"
     +'<button class="'+(sh.mode==="delete"?"sel":"")+'" onclick="setShopMode(\'delete\')"'
     +((sh.deleteUsed||G.gold<SHOP_DELETE_PRICE||G.myDeck.length<=MIN_DECK_SIZE)?" disabled":"")
     +">"+px("trash")+" 削除 "+SHOP_DELETE_PRICE+"G"+(sh.deleteUsed?"(使用済み)":"")+"</button>"
