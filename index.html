@@ -2067,9 +2067,6 @@ body:has(#pendingBar) #queueBar{top:122px}
 .enhBadge{position:absolute;left:-3px;top:-3px;z-index:7;background:#6a1b9a;color:#fff;
   border:2px solid #cdb4f0;padding:0 5px;font-size:12px;font-weight:bold;line-height:1.4;
   box-shadow:2px 2px 0 rgba(0,0,0,.55);pointer-events:none}
-.xenhBadge{display:inline-block;background:#6a1b9a;color:#fff;border:2px solid #ffd76a;
-  padding:0 3px;font-size:11px;font-weight:bold;line-height:1.35;vertical-align:middle;
-  box-shadow:2px 2px 0 rgba(0,0,0,.55)}
 #enhanceBar{position:fixed;left:50%;transform:translateX(-50%);top:64px;
   width:min(94vw,620px);z-index:48;margin:0;display:flex;gap:8px;align-items:center;
   flex-wrap:wrap;justify-content:center;background:rgba(58,32,92,.94);
@@ -7945,7 +7942,6 @@ function cardHtml(m,opts){
   if(m.guard)cls+=" guard";
   if(opts.targetable)cls+=" targetable";
   let badges="";
-  if(xenhanceCost(m))badges+='<span class="xenhBadge" title="エンハンス'+xenhanceCost(m)+'">E'+xenhanceCost(m)+"</span>";
   if(m.shield)badges+=px("shield");
   if(m.frozen)badges+=px("snow");
   let stateBadge="";
