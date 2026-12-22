@@ -2106,27 +2106,76 @@ body:has(#pendingBar) #queueBar{top:122px}
 </style>
 
 <style id="gacha-20261223">
-/* 初期デッキガチャ(2026-12-23試作): ドット/段差のみ、説明文なし */
-.gachaPanel{max-width:640px}
+/* 初期デッキガチャ(2026-12-23作り直し):
+   桜井式=溜め/予兆/静止の間/解放の同期。ドット・段差のみ、説明文なし。
+   滑らかなグラデーションは使わず硬い段差の放射・同心円で光を作る。 */
+.gachaPanel{max-width:640px;overflow:hidden;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 300px,rgba(240,212,138,.07) 0 6deg,transparent 6deg 12deg),
+    repeating-radial-gradient(circle at 50% 300px,rgba(122,92,34,.16) 0 3px,transparent 3px 26px),
+    #0d0a24!important;
+  box-shadow:inset 0 0 0 3px #0a0618,inset 0 0 0 6px rgba(201,164,92,.55),
+    inset 0 0 0 9px rgba(10,6,24,.9),inset 0 0 64px rgba(0,0,0,.85)}
 .gachaHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
 .gachaHead h1{margin:0}
-.stoneChip{border-color:#7fd4ff!important;background:rgba(10,40,70,.9)!important;color:#cfeeff}
+.stoneChip{border-color:#7fd4ff!important;background:rgba(10,40,70,.92)!important;color:#cfeeff}
 .stoneChip .pxIcon{width:20px;height:20px;vertical-align:-4px}
 .freeBadge{display:inline-block;background:#2e7d32;color:#fff;border:2px solid #8fd694;
   box-shadow:3px 3px 0 rgba(0,0,0,.5);padding:1px 8px;font-size:13px;margin-left:6px}
-.gachaBackWrap{display:flex;justify-content:center;margin:14px 0 6px}
+/* --- 祭壇ステージ --- */
+.gachaStage{position:relative;height:318px;margin:6px auto 2px;max-width:560px}
+.gachaRays{position:absolute;left:50%;top:8px;width:340px;height:340px;margin-left:-170px;
+  background:repeating-conic-gradient(from 0deg,rgba(240,212,138,.13) 0 5deg,transparent 5deg 11deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0 58%,transparent 72%);
+  mask-image:radial-gradient(circle,#000 0 58%,transparent 72%);
+  animation:gachaRaysSpin 36s steps(72,end) infinite}
+@keyframes gachaRaysSpin{to{transform:rotate(360deg)}}
+.gachaHalo{position:absolute;left:50%;top:26px;width:252px;height:252px;margin-left:-126px;
+  border-radius:50%!important;
+  background:repeating-radial-gradient(circle,transparent 0 30px,rgba(240,212,138,.20) 30px 33px,transparent 33px 58px,rgba(154,95,192,.20) 58px 61px);
+  animation:gachaHaloPulse 2.4s steps(12,end) infinite}
+@keyframes gachaHaloPulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.045);opacity:1}}
+.gachaFan{position:absolute;inset:0}
+.gachaFanCard{position:absolute;left:50%;bottom:72px;width:62px;height:88px;margin-left:-31px;
+  transform-origin:50% 130%;filter:drop-shadow(4px 5px 0 rgba(0,0,0,.6))}
+.gachaFanCard svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+.gachaFanCard .fanCost{position:absolute;left:50%;top:-13px;z-index:5;transform:translateX(-50%);
+  min-width:24px;text-align:center;background:#14102e;color:#ffd76a;
+  border:2px solid #c9a45c;box-shadow:2px 2px 0 rgba(0,0,0,.55);
+  font-size:14px;line-height:1.25;padding:0 3px}
+.gachaFanCard.big .fanCost{border-color:#e84a5f;color:#ff8fa0}
+.gachaHeroWrap{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);z-index:3}
 .gachaBackCard{width:150px;height:212px;position:relative;
-  filter:drop-shadow(6px 7px 0 rgba(0,0,0,.55))}
+  filter:drop-shadow(7px 9px 0 rgba(0,0,0,.6))}
 .gachaBackCard svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
-.gachaBackCard.idle{animation:gachaIdle 1.6s steps(8,end) infinite}
-@keyframes gachaIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-.gachaCurve{display:flex;gap:6px;justify-content:center;margin:10px 0;flex-wrap:wrap}
-.gachaCurve .slot{width:38px;height:38px;display:flex;align-items:center;justify-content:center;
-  border:3px solid #c9a45c;background:rgba(20,16,48,.9);color:#ffd76a;
-  font-size:19px;font-weight:bold;box-shadow:3px 3px 0 rgba(0,0,0,.5)}
-.gachaCurve .slot.big{border-color:#e84a5f;color:#ff8fa0;width:52px}
-.gachaDrawBtn{font-size:21px;padding:16px 46px;background:#6a1b9a}
-.gachaDrawBtn:disabled{opacity:.45}
+.gachaBackCard.idle{animation:gachaIdle 2.2s steps(11,end) infinite}
+@keyframes gachaIdle{0%,100%{transform:translateY(0) rotate(-.6deg)}
+  50%{transform:translateY(-9px) rotate(.6deg)}}
+.gachaHeroGlow{position:absolute;left:50%;bottom:44px;width:196px;height:196px;
+  margin-left:-98px;border-radius:50%!important;z-index:2;
+  background:repeating-radial-gradient(circle,rgba(255,215,106,.20) 0 12px,rgba(255,215,106,.08) 12px 24px,transparent 24px 36px);
+  animation:gachaHaloPulse 1.8s steps(9,end) infinite}
+.gachaPedestal{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:4;
+  width:230px;height:30px;background:#1c1438;
+  border:3px solid #c9a45c;box-shadow:inset 0 6px 0 #3b2770,inset 0 -7px 0 #0a0618,
+    0 8px 0 rgba(0,0,0,.55)}
+.gachaPedestal::before{content:"";position:absolute;left:18px;right:18px;top:-11px;height:8px;
+  background:#2d1d57;border:3px solid #7a5c22;border-bottom:none}
+.gachaPedestal::after{content:"";position:absolute;left:50%;top:6px;width:14px;height:14px;
+  margin-left:-7px;background:#e84a5f;border:3px solid #ffd76a;transform:rotate(45deg);
+  box-shadow:0 0 0 3px #0a0618}
+.gachaSpark{position:absolute;z-index:5;pointer-events:none;
+  animation:gachaSparkFloat 2.6s steps(13,end) infinite}
+.gachaSpark .pxIcon{width:18px;height:18px}
+@keyframes gachaSparkFloat{0%,100%{transform:translateY(0);opacity:.25}
+  50%{transform:translateY(-16px);opacity:1}}
+.gachaDrawBtn{font-size:23px;padding:17px 44px;letter-spacing:.06em;white-space:nowrap;
+  background:#6a1b9a!important;color:#fff3d6;
+  box-shadow:inset 0 0 0 3px #f0d48a,inset 0 0 0 6px #3a1a5e,0 6px 0 #14081f,
+    0 10px 0 rgba(0,0,0,.5)!important;
+  animation:gachaBtnPulse 1.6s steps(8,end) infinite}
+@keyframes gachaBtnPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.28)}}
+.gachaDrawBtn:disabled{opacity:.45;animation:none}
 .gachaResultGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
 .gachaResultGrid .gSlot{position:relative}
 .gachaResultGrid .card{width:100%;aspect-ratio:66/93;min-height:0;margin:0;box-sizing:border-box}
@@ -2136,37 +2185,131 @@ body:has(#pendingBar) #queueBar{top:122px}
   border:2px solid #cdb4f0;color:#e8c8ff;font-size:11px;padding:0 5px;
   box-shadow:2px 2px 0 rgba(0,0,0,.5)}
 .gachaDeckRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
-  border:3px solid rgba(201,164,92,.6);background:rgba(16,14,40,.85);
+  border:3px solid rgba(201,164,92,.6);background:rgba(16,14,40,.88);
   padding:8px 10px;margin:8px 0;box-shadow:4px 4px 0 rgba(0,0,0,.45)}
 .gachaDeckRow .gdName{font-weight:bold;color:#ffd76a}
 .gachaDeckRow .gdMeta{font-size:12px;color:#cfd8ff;width:100%;text-align:center}
+/* --- 演出: 入場→溜め(予兆)→静止→解放めくり→余韻 --- */
 #gachaFx{position:fixed;inset:0;z-index:86;display:flex;align-items:center;
-  justify-content:center;padding:16px;background:rgba(2,4,14,.86)}
-.gfPanel{display:flex;flex-direction:column;align-items:center;gap:10px}
-.gfCount{font-size:20px;font-weight:bold;color:#ffd76a;letter-spacing:2px;
-  text-shadow:3px 3px 0 #5a3400}
-.gfStage{position:relative;width:172px;height:242px;perspective:640px}
-.gfSpin{position:absolute;inset:0;transform-style:preserve-3d;
-  animation:tfSpin 1.05s steps(24,end) forwards}
-.gfFace{position:absolute;inset:0;backface-visibility:hidden;
-  -webkit-backface-visibility:hidden}
+  justify-content:center;padding:16px;overflow:hidden;
+  background:repeating-radial-gradient(circle at 50% 46%,#17102e 0 90px,#0d0a24 90px 180px,#05030f 180px 270px)}
+#gachaFx::before{content:"";position:absolute;left:50%;top:46%;width:720px;height:720px;
+  margin:-360px 0 0 -360px;pointer-events:none;opacity:.5;
+  background:repeating-conic-gradient(from 0deg,rgba(240,212,138,.10) 0 4deg,transparent 4deg 10deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0 46%,transparent 68%);
+  mask-image:radial-gradient(circle,#000 0 46%,transparent 68%);
+  animation:gachaRaysSpin 28s steps(56,end) infinite}
+#gachaFx.gfTame::before{opacity:.85;animation-duration:7s}
+#gachaFx.gfReveal::before{opacity:1}
+.gfVignette{position:absolute;inset:0;pointer-events:none;opacity:0;
+  box-shadow:inset 0 0 90px 46px rgba(0,0,0,.92)}
+#gachaFx.gfTame .gfVignette{opacity:1;transition:opacity .5s steps(6,end)}
+#gachaFx.gfReveal .gfVignette{opacity:.25}
+.gfPanel{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2}
+.gfPips{display:flex;gap:7px;align-items:center;height:22px;position:relative;z-index:8}
+.gfPip{width:13px;height:13px;background:#241747;border:2px solid #7a5c22;
+  transform:rotate(45deg);box-shadow:2px 2px 0 rgba(0,0,0,.6)}
+.gfPip.done{background:#c9a45c;border-color:#f0d48a}
+.gfPip.now{background:#fff3b0;border-color:#fff;animation:gachaPipPulse .5s steps(4,end) infinite}
+.gfPip.big{width:17px;height:17px}
+@keyframes gachaPipPulse{0%,100%{transform:rotate(45deg) scale(1)}
+  50%{transform:rotate(45deg) scale(1.3)}}
+.gfSlotLabel{position:relative;z-index:8;font-size:17px;font-weight:bold;color:#ffd76a;letter-spacing:.18em;
+  text-shadow:3px 3px 0 #5a3400;min-height:24px}
+.gfSlotLabel.big{color:#ff8fa0;font-size:21px}
+.gfStage{position:relative;z-index:1;width:196px;height:277px;perspective:760px}
+.gfRing{position:absolute;left:50%;top:50%;border-radius:50%!important;pointer-events:none;
+  border:4px solid rgba(240,212,138,.0)}
+.gfRing.r1{width:300px;height:300px;margin:-150px 0 0 -150px}
+.gfRing.r2{width:380px;height:380px;margin:-190px 0 0 -190px;border-width:3px}
+#gachaFx.gfTame .gfRing{border-color:var(--gfGlowSoft);animation:gfRingIn .9s steps(10,end) infinite}
+#gachaFx.gfTame .gfRing.r2{animation-delay:.45s}
+@keyframes gfRingIn{0%{transform:scale(1.25);opacity:0}35%{opacity:.9}
+  100%{transform:scale(.72);opacity:0}}
+#gachaFx.gfReveal .gfRing{border-color:var(--gfGlow);animation:gfRingOut .65s steps(9,end) forwards}
+#gachaFx.gfReveal .gfRing.r2{animation-delay:.09s}
+@keyframes gfRingOut{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.5);opacity:0}}
+.gfPillar{position:absolute;left:50%;top:-190px;width:190px;height:640px;margin-left:-95px;
+  pointer-events:none;opacity:0;
+  background:repeating-linear-gradient(90deg,transparent 0 26px,var(--gfGlowSoft) 26px 44px,rgba(255,255,255,.16) 44px 62px,var(--gfGlowSoft) 62px 82px,rgba(255,255,255,.26) 82px 108px,var(--gfGlowSoft) 108px 128px,rgba(255,255,255,.16) 128px 146px,var(--gfGlowSoft) 146px 164px,transparent 164px 190px)}
+#gachaFx.gfTame .gfPillar{opacity:.2;animation:gfPillarFlicker .34s steps(3,end) infinite}
+#gachaFx.gfReveal .gfPillar{opacity:.6;animation:gfPillarBurst .8s steps(10,end) forwards}
+@keyframes gfPillarFlicker{0%,100%{transform:scaleX(.82)}50%{transform:scaleX(1.05)}}
+@keyframes gfPillarBurst{0%{transform:scaleX(.4);opacity:1}
+  35%{transform:scaleX(1.5);opacity:.95}100%{transform:scaleX(2.1);opacity:0}}
+.gfMotes i{position:absolute;width:7px;height:7px;pointer-events:none;opacity:0;
+  box-shadow:2px 2px 0 rgba(0,0,0,.5)}
+#gachaFx.gfTame .gfMotes i{animation:gfMoteIn 1.05s steps(12,end) infinite}
+@keyframes gfMoteIn{0%{transform:translate(var(--mx),var(--my)) scale(1);opacity:0}
+  22%{opacity:1}100%{transform:translate(0,0) scale(.35);opacity:0}}
+.gfCardWrap{position:absolute;inset:0;transform-style:preserve-3d}
+#gachaFx.gfEnter .gfCardWrap{animation:gfEnter .42s steps(9,end) forwards}
+@keyframes gfEnter{0%{transform:translateY(190px) rotate(-9deg) scale(.55);opacity:0}
+  55%{transform:translateY(-16px) rotate(2deg) scale(1.04);opacity:1}
+  78%{transform:translateY(7px) rotate(-1deg) scale(.98)}
+  100%{transform:translateY(0) rotate(0) scale(1);opacity:1}}
+#gachaFx.gfTame .gfCardWrap{animation:gfTameShake .62s steps(10,end) infinite}
+@keyframes gfTameShake{0%,100%{transform:translate(0,-4px) rotate(-.7deg) scale(1.015)}
+  22%{transform:translate(-3px,-9px) rotate(.8deg) scale(1.03)}
+  46%{transform:translate(3px,-12px) rotate(-1deg) scale(1.045)}
+  70%{transform:translate(-4px,-8px) rotate(1.1deg) scale(1.03)}}
+#gachaFx.gfFreeze .gfCardWrap{transform:translateY(-13px) scale(1.06)}
+#gachaFx.gfFlip .gfCardWrap,#gachaFx.gfReveal .gfCardWrap{animation:gfSettle .85s steps(14,end) forwards}
+@keyframes gfSettle{0%{transform:translateY(-13px) scale(1.16)}
+  38%{transform:translateY(5px) scale(.965)}62%{transform:translateY(-7px) scale(1.03)}
+  82%{transform:translateY(2px) scale(.995)}100%{transform:translateY(0) scale(1)}}
+.gfSpin{position:absolute;inset:0;transform-style:preserve-3d}
+#gachaFx.gfFlip .gfSpin,#gachaFx.gfReveal .gfSpin{animation:gfFlip .58s steps(16,end) forwards}
+@keyframes gfFlip{0%{transform:rotateY(0) scale(1)}
+  42%{transform:rotateY(96deg) scale(1.13)}
+  72%{transform:rotateY(158deg) scale(1.06)}
+  100%{transform:rotateY(180deg) scale(1)}}
+.gfFace{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .gfFace.gfFront{transform:rotateY(180deg)}
 .gfFace>.card{width:100%;height:100%;min-height:0;margin:0}
 .gfFace .gachaBackCard{width:100%;height:100%}
+.gfEdgeGlow{position:absolute;inset:-7px;pointer-events:none;opacity:0;
+  box-shadow:0 0 0 4px var(--gfGlow),0 0 0 9px var(--gfGlowSoft),0 0 34px 8px var(--gfGlowSoft)}
+#gachaFx.gfTame .gfEdgeGlow{opacity:.9;animation:gfEdgePulse .46s steps(5,end) infinite}
+#gachaFx.gfFreeze .gfEdgeGlow{opacity:1}
+@keyframes gfEdgePulse{0%,100%{opacity:.45}50%{opacity:1}}
+.gfLeak{position:absolute;z-index:6;pointer-events:none;opacity:0}
+.gfLeak .pxIcon{width:26px;height:26px}
+#gachaFx.gfTame .gfLeak{animation:leakSparkPop .55s steps(6,end) infinite}
+.gfLeak.s1{left:-16px;top:-14px}.gfLeak.s2{right:-16px;top:15%}
+.gfLeak.s3{left:-14px;bottom:13%}.gfLeak.s4{right:-15px;bottom:-13px}
+.gfLeak.s5{left:44%;top:-20px}.gfLeak.s6{left:44%;bottom:-20px}
+.gfFlash{position:absolute;left:50%;top:50%;width:430px;height:430px;margin:-215px 0 0 -215px;border-radius:50%!important;background:#fff;pointer-events:none;opacity:0;z-index:7}
+#gachaFx.gfFlip .gfFlash{animation:gfFlash .5s steps(7,end) forwards}
+@keyframes gfFlash{0%{opacity:0;transform:scale(.35)}18%{opacity:.9;transform:scale(.8)}42%{opacity:.32;transform:scale(1.05)}100%{opacity:0;transform:scale(1.3)}}
 .gfStage .flipBurst{top:50%}
-#gachaFx.gfDone .gfSpin{animation:tfLand .2s steps(4,end) forwards}
-#gachaFx.gfDone .gfBackFace{visibility:hidden}
-.gfName{font-size:22px;font-weight:bold;color:#fff3d6;min-height:30px;
-  text-shadow:3px 3px 0 rgba(0,0,0,.7)}
-.gfRarity{font-size:15px;min-height:22px}
-.gfFoot{height:64px;display:flex;align-items:flex-start;gap:10px}
-.gfFoot button{font-size:17px;padding:11px 34px}
-.gfGlow-rare{box-shadow:0 0 0 4px rgba(127,212,255,.9),0 0 0 8px rgba(58,123,217,.45)}
-.gfGlow-epic{box-shadow:0 0 0 4px #e8c8ff,0 0 0 8px rgba(154,95,192,.8),0 0 0 12px rgba(106,79,163,.45)}
-.gfGlow-legend{box-shadow:0 0 0 4px #fff3b0,0 0 0 8px #ffd76a,0 0 0 12px rgba(217,154,31,.7),0 0 0 16px rgba(201,74,58,.4)}
+.gfStage .flipBurst i{animation-duration:.85s}
+#gachaFx.gfShake .gfPanel{animation:gfShake .42s steps(8,end)}
+@keyframes gfShake{0%,100%{transform:translate(0,0)}18%{transform:translate(-7px,3px)}
+  38%{transform:translate(6px,-4px)}58%{transform:translate(-4px,-2px)}
+  78%{transform:translate(3px,2px)}}
+.gfNamePlate{min-height:64px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.gfName{font-size:25px;font-weight:bold;color:#fff3d6;letter-spacing:.06em;
+  text-shadow:3px 3px 0 rgba(0,0,0,.75),0 0 18px var(--gfGlowSoft);opacity:0}
+.gfRarity{font-size:15px;opacity:0}
+#gachaFx.gfReveal .gfName{animation:gfNameIn .42s steps(8,end) forwards}
+#gachaFx.gfReveal .gfRarity{animation:gfNameIn .42s steps(8,end) .1s forwards}
+@keyframes gfNameIn{0%{opacity:0;transform:translateY(16px) scale(.8)}
+  60%{opacity:1;transform:translateY(-3px) scale(1.07)}
+  100%{opacity:1;transform:translateY(0) scale(1)}}
+.gfFoot{height:58px;display:flex;align-items:flex-start;gap:10px}
+.gfFoot button{font-size:16px;padding:10px 30px}
+.gfTapHint{font-size:14px;color:#cfd8ff;letter-spacing:.2em;opacity:0}
+#gachaFx.gfReveal .gfTapHint{animation:gfTapPulse .7s steps(4,end) infinite;opacity:.9}
+@keyframes gfTapPulse{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.12);opacity:1}}
 @media (max-width:640px){
-  .gfStage{width:156px;height:220px}
+  .gachaStage{height:292px}
+  .gachaHeroWrap{bottom:48px}
   .gachaBackCard{width:132px;height:186px}
+  .gachaFanCard{width:52px;height:74px;margin-left:-26px;bottom:68px}
+  .gfStage{width:172px;height:242px}
+  .gfName{font-size:22px}
+  .gachaDrawBtn{font-size:20px;padding:15px 26px}
 }
 </style>
 </head>
@@ -2995,7 +3138,12 @@ const SFX_NOTES={
   coinTick:[[2093,2093,0.04,0.16,0]],
   ticket:[[1318,1760,0.10,0.46,0.08],[1760,2349,0.24,0.50,0.04]],
   unlockNew:[[659,659,0.09,0.50,0],[880,880,0.09,0.52,0],[1174,1174,0.11,0.56,0.04],[1568,2093,0.38,0.60,0.05]],
-  milestone50:[[523,523,0.11,0.56,0],[659,659,0.11,0.58,0],[784,784,0.11,0.60,0],[1046,1046,0.14,0.62,0],[1318,1568,0.52,0.64,0.05]]
+  milestone50:[[523,523,0.11,0.56,0],[659,659,0.11,0.58,0],[784,784,0.11,0.60,0],[1046,1046,0.14,0.62,0],[1318,1568,0.52,0.64,0.05]],
+  /* ガチャ専用(2026-12-23): 溜めの上昇音・鼓動・めくり・確定の重低音 */
+  gachaCharge:[[196,330,0.42,0.40,0.20],[330,587,0.42,0.44,0.14],[587,880,0.34,0.42,0.08]],
+  gachaTick:[[1568,1568,0.05,0.30,0]],
+  gachaWhoosh:[[380,1750,0.27,0.38,0.62]],
+  gachaBoom:[[165,52,0.36,0.95,0.72],[523,523,0.18,0.48,0.05],[784,1046,0.30,0.52,0.05]]
 };
 const sfxBuffers={};
 function sfxBuffer(c,name){
@@ -3344,15 +3492,21 @@ function cardBackArt(rarity){
     for(let x=4;x<=7;x++)grid[wy][x]="d";
     for(let x=20;x<=23;x++)grid[wy][x]="d";
   }
+  // 同色の矩形にまとめてDOMを軽くする
   let rects="";
-  for(let y=0;y<H;y++){
-    let x=0;
-    while(x<W){
-      const ch=grid[y][x];let x2=x+1;
-      while(x2<W&&grid[y][x2]===ch)x2++;
-      rects+='<rect x="'+x+'" y="'+y+'" width="'+(x2-x)+'" height="1" fill="'+pal[ch]+'"/>';
-      x=x2;
+  const used=grid.map(r=>r.map(()=>false));
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(used[y][x])continue;
+    const ch=grid[y][x];let x2=x+1;
+    while(x2<W&&!used[y][x2]&&grid[y][x2]===ch)x2++;
+    let y2=y+1;
+    outer:while(y2<H){
+      for(let xx=x;xx<x2;xx++)if(used[y2][xx]||grid[y2][xx]!==ch)break outer;
+      y2++;
     }
+    for(let yy=y;yy<y2;yy++)for(let xx=x;xx<x2;xx++)used[yy][xx]=true;
+    rects+='<rect x="'+x+'" y="'+y+'" width="'+(x2-x)+'" height="'+(y2-y)
+      +'" fill="'+pal[ch]+'"/>';
   }
   const html='<svg class="cardBackSvg" viewBox="0 0 28 24" preserveAspectRatio="none" aria-hidden="true">'+rects+"</svg>";
   cardBackCache[rarity]=html;return html;
@@ -8712,7 +8866,7 @@ function cardListHtml(){
    1日1回無料、2回目以降はガチャ石(初回プレゼント5000石)。
    原神スタミナ課金方式で回すごとに値段が上がり、24時(日付変更)で
    回数と価格がリセットされる。実際の課金はしない試作。
-   枠の中はレアリティ重み(normal55/rare28/epic12/legend5)で抽選。
+   枠の中はレアリティによらず全て等確率で抽選(2026-12-23)。
    同じデッキ内で同名は重複しない(引き直し)。
    解放済みのカードだけ出る(2026-12-23変更)。解放ロック中と
    登場OFFのカードは全枠から除外する。変更前に引いたデッキは
@@ -8765,12 +8919,8 @@ function gachaPoolForSlot(slot){
 function gachaRollOne(slot,usedNames){
   const rows=gachaPoolForSlot(slot).filter(t=>!usedNames.includes(t.name));
   const pool=rows.length?rows:gachaPoolForSlot(slot);
-  const weights={normal:55,rare:28,epic:12,legend:5};
-  let total=0;
-  const ws=pool.map(t=>{const w=weights[rarityOfName(t.name)]||55;total+=w;return w;});
-  let x=Math.random()*total;
-  for(let i=0;i<pool.length;i++){x-=ws[i];if(x<0)return pool[i];}
-  return pool[pool.length-1];
+  // 枠内のカードはレアリティによらず全て等確率(2026-12-23)
+  return pool[Math.floor(Math.random()*pool.length)];
 }
 function gachaRollDeck(){
   const used=[],out=[];
@@ -8784,62 +8934,124 @@ function gachaTmplByName(name){
   const t=cardListMainTemplates().find(x=>x.name===name);
   return t?cloneTmpl(t):null;
 }
-/* ガチャ専用カード裏面(ドット絵 30x42): 紫地+金の枠+中央の宝石と翼 */
+/* ガチャ専用カード裏面(2026-12-23作り直し): 66x93ドット。
+   深紺の地に菱形格子、段差のある金の二重枠と四隅の紋様、
+   放射状の光を背負った翼と多面体の宝石。陰影は段差のみ。
+   宝石と差し色だけレアリティで変わる(予兆)。 */
 const GACHA_BACK_CACHE={};
 function gachaBackArt(rarity){
   const key=rarity||"normal";
   if(GACHA_BACK_CACHE[key])return GACHA_BACK_CACHE[key];
+  const gem={
+    normal:{d:"#0e4a5e",m:"#17809e",l:"#4fc3e8",p:"#c8f2ff",a:"#7fd4ff"},
+    rare:{d:"#123a7a",m:"#1d5fc4",l:"#5ea8ff",p:"#d6ecff",a:"#7fd4ff"},
+    epic:{d:"#3d1466",m:"#7a2ea8",l:"#b96fe8",p:"#f0d8ff",a:"#cdb4f0"},
+    legend:{d:"#6e0f1e",m:"#c41f36",l:"#ff6a5e",p:"#ffe0d6",a:"#ffd76a"}
+  }[key]||{d:"#0e4a5e",m:"#17809e",l:"#4fc3e8",p:"#c8f2ff",a:"#7fd4ff"};
   const pal={
-    k:"#14081f",d:"#3a1a5e",b:"#241040",f:"#2e1650",a:"#c9a45c",
-    g:"#ffd76a",c:"#7fd4ff",w:"#ffffff",p:"#cdb4f0",
-    r:key==="legend"?"#e84a5f":key==="epic"?"#9a5fc0":key==="rare"?"#3a7bd9":"#6a4fa3"
+    k:"#08051a",d0:"#120c2a",d1:"#1a1238",d2:"#241747",d3:"#2f1f5c",d4:"#3d2a74",
+    g0:"#5e4514",g1:"#7a5c22",g2:"#c9a45c",g3:"#f0d48a",g4:"#fff3b0",
+    s1:"#8b96b8",s2:"#dfe8ff",w:"#ffffff",
+    e0:gem.d,e1:gem.m,e2:gem.l,e3:gem.p,ac:gem.a
   };
-  const W=30,H=42,grid=[];
+  const W=66,H=93,grid=[];
   for(let y=0;y<H;y++){
     const row=[];
     for(let x=0;x<W;x++){
-      let ch="b";
-      if(x===0||y===0||x===W-1||y===H-1)ch="k";
-      else if(x===1||y===1||x===W-2||y===H-2)ch="a";
-      else if(x===2||y===2||x===W-3||y===H-3)ch="d";
-      else if(x===3||y===3||x===W-4||y===H-4)ch="g";
-      else if(x===4||y===4||x===W-5||y===H-5)ch="k";
-      else if((x+y)%4===0)ch="f";
-      if((x===5||x===W-6)&&(y===5||y===H-6))ch="r";
+      // 地: 菱形格子の織り目+四隅へ向かう段差の陰
+      let ch=((x+y)%12===0||(x-y)%12===0)?"d3":"d2";
+      if((x+y)%12===0&&(x-y)%12===0)ch="g0";
+      const edge=Math.min(x,y,W-1-x,H-1-y);
+      if(edge<13)ch=(ch==="g0")?"g0":"d1";
+      if(y<16&&edge>=10)ch=(ch==="g0")?"g1":"d3";
       row.push(ch);
     }
     grid.push(row);
   }
-  const put=(x,y,ch)=>{if(grid[y]&&grid[y][x]!==undefined)grid[y][x]=ch;};
-  // 中央の大きな宝石(菱形)
-  const cx=14,cy=19;
-  const gemRows=[
-    [0,"g"],[-1,"g"],[1,"g"],
-    [-2,"g"],[-1,"w"],[0,"c"],[1,"c"],[2,"g"]
-  ];
-  for(let dy=-7;dy<=7;dy++){
-    const half=7-Math.abs(dy);
-    for(let dx=-half;dx<=half;dx++){
-      let ch="r";
-      if(Math.abs(dx)===half)ch="k";
-      else if(dx<=-half+2&&dy<0)ch="w";
-      else if(dx<0)ch="c";
-      else if(dx>half-3)ch="p";
-      put(cx+dx,cy+dy,ch);put(cx+1+dx,cy+dy,ch);
+  const put=(x,y,ch)=>{x=Math.round(x);y=Math.round(y);
+    if(y>=0&&y<H&&x>=0&&x<W)grid[y][x]=ch;};
+  const rect=(x0,y0,x1,y1,ch)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)put(x,y,ch);};
+  const frame=(i,ch)=>{for(let x=i;x<W-i;x++){put(x,i,ch);put(x,H-1-i,ch);}
+    for(let y=i;y<H-i;y++){put(i,y,ch);put(W-1-i,y,ch);}};
+  const diamond=(cx,cy,r,ch,fill)=>{
+    for(let dy=-r;dy<=r;dy++)for(let dx=-(r-Math.abs(dy));dx<=r-Math.abs(dy);dx++)
+      if(fill||Math.abs(dx)===r-Math.abs(dy))put(cx+dx,cy+dy,ch);};
+  const disc=(cx,cy,r,ch)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)
+    if(dx*dx+dy*dy<=r*r+r)put(cx+dx,cy+dy,ch);};
+  // 中央メダリオン: 放射状の光(段差の扇)+同心の輪
+  const cx=32.5,cy=44;
+  for(let y=10;y<H-10;y++)for(let x=8;x<W-8;x++){
+    const dx=(x-cx)/21,dy=(y-cy)/30,q=dx*dx+dy*dy;
+    if(q>1)continue;
+    if(q>0.90){put(x,y,"k");continue;}
+    if(q>0.83){put(x,y,(x+y)%2?"g3":"g2");continue;}
+    if(q>0.78){put(x,y,"g0");continue;}
+    const ang=Math.atan2(y-cy,x-cx);
+    const sector=Math.floor((ang+Math.PI)/(Math.PI/6))%2;
+    put(x,y,sector?(q>0.45?"d3":"d4"):(q>0.45?"d1":"d2"));
+  }
+  // 翼: 上へ掃き上がる羽根の帯を重ねる(左右対称)
+  for(const side of [-1,1]){
+    for(let f=0;f<4;f++){
+      const x0=cx+side*9,y0=36+f*6,x1=cx+side*(25-f*2),y1=22+f*8;
+      const steps=Math.abs(x1-x0);
+      for(let i=0;i<=steps;i++){
+        const x=x0+side*i,y=y0+(y1-y0)*i/steps;
+        put(x,y-2,"k");put(x,y-1,f%2?"g3":"g4");put(x,y,f%2?"g2":"g3");
+        put(x,y+1,"g1");put(x,y+2,"k");
+      }
+      diamond(x1,y1,1,"g4",true);
     }
   }
-  put(cx,cy-9,"g");put(cx+1,cy-9,"g");put(cx,cy+9,"g");put(cx+1,cy+9,"g");
-  // 左右の翼(金の段差バー)
-  for(const wy of [cy-3,cy-1,cy+1,cy+3]){
-    const len=wy===cy-1||wy===cy+1?4:3;
-    for(let i=0;i<len;i++){put(5+i,wy,"a");put(W-6-i,wy,"a");}
+  // 宝石: 縦長の多面体。面ごとに明度を変え、左上に白い閃き
+  for(let dy=-17;dy<=17;dy++){
+    const t=Math.abs(dy)/17;
+    const half=Math.round(10*(1-t*t*0.82));
+    for(let dx=-half;dx<=half;dx++){
+      let ch="e1";
+      if(Math.abs(dx)===half||Math.abs(dy)===17)ch="k";
+      else if(dx<-half+3)ch="e3";
+      else if(dx<0)ch=dy<0?"e2":"e1";
+      else if(dx<3)ch=dy<0?"e1":"e0";
+      else ch="e0";
+      if(dy===-6||dy===6||dx===0||Math.abs(dx)===4)ch="k";
+      if(dx===-2&&dy<0)ch="w";
+      put(cx+dx,cy+dy,ch);
+    }
   }
-  // 上下の小菱形
-  for(const yy of [8,H-9]){
-    put(cx,yy,"g");put(cx+1,yy,"g");
-    put(cx,yy-1,"k");put(cx+1,yy-1,"k");
-    put(cx,yy+1,"k");put(cx+1,yy+1,"k");
-    put(cx-1,yy,"k");put(cx+2,yy,"k");
+  // 宝石を留める爪と中心の星
+  for(const [px,py] of [[cx-11,cy],[cx+11,cy],[cx,cy-19],[cx,cy+19]])
+    diamond(px,py,2,"g3",true);
+  diamond(cx,cy,3,"w",true);diamond(cx,cy,1,"e3",true);
+  put(cx-5,cy-11,"w");put(cx-6,cy-11,"w");put(cx-5,cy-12,"w");put(cx-5,cy-10,"w");
+  // 上の四芒星と左右の小宝石
+  const star=(sx,sy,r,ch)=>{for(let i=-r;i<=r;i++){put(sx+i,sy,ch);put(sx,sy+i,ch);}
+    diamond(sx,sy,Math.max(1,r-2),ch,true);};
+  star(cx,15,5,"g4");star(cx,15,2,"w");
+  diamond(15,18,3,"ac",true);diamond(15,18,1,"w",true);
+  diamond(W-16,18,3,"ac",true);diamond(W-16,18,1,"w",true);
+  diamond(15,H-19,3,"ac",true);diamond(15,H-19,1,"w",true);
+  diamond(W-16,H-19,3,"ac",true);diamond(W-16,H-19,1,"w",true);
+  // 下のリボンと月相
+  rect(18,72,47,72,"k");rect(19,73,46,75,"g1");rect(19,73,46,73,"g3");
+  rect(14,74,19,78,"g0");rect(46,74,51,78,"g0");
+  put(14,79,"k");put(51,79,"k");
+  diamond(cx,74,3,"e1",true);diamond(cx,74,1,"w",true);
+  for(let i=0;i<5;i++){
+    const mx=18+i*7.5;
+    disc(mx,84,2,i===2?"g4":"g2");
+    if(i!==2)disc(mx+(i<2?1.4:-1.4),84,2,"d1");
+  }
+  // 二重枠: ベベル(上左=明/下右=暗)+鋲+四隅の同心菱形
+  frame(0,"k");frame(1,"g1");frame(2,"g3");frame(3,"g0");frame(4,"k");
+  for(let x=2;x<W-2;x++){put(x,2,"g4");put(x,H-3,"g1");}
+  for(let y=2;y<H-2;y++){put(2,y,"g4");put(W-3,y,"g1");}
+  frame(6,"g2");frame(7,"d0");
+  for(let x=10;x<W-9;x+=6){diamond(x,6,1,"g4",true);diamond(x,H-7,1,"g4",true);}
+  for(let y=12;y<H-11;y+=6){diamond(6,y,1,"g4",true);diamond(W-7,y,1,"g4",true);}
+  for(const [ox,oy] of [[6,6],[W-7,6],[6,H-7],[W-7,H-7]]){
+    diamond(ox,oy,5,"k",true);diamond(ox,oy,4,"g2",true);
+    diamond(ox,oy,3,"d2",true);diamond(ox,oy,2,"ac",true);put(ox,oy,"w");
   }
   let rects="";
   for(let y=0;y<H;y++){
@@ -8851,7 +9063,23 @@ function gachaBackArt(rarity){
       x=x2;
     }
   }
-  const html='<svg viewBox="0 0 30 42" preserveAspectRatio="none" aria-hidden="true">'+rects+"</svg>";
+  // 実体は<symbol>に1回だけ置き、各カードは<use>で参照する(DOM軽量化)
+  if(typeof document!=="undefined"&&document.body){
+    let defs=document.getElementById("gachaBackDefs");
+    if(!defs){
+      defs=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      defs.id="gachaBackDefs";defs.setAttribute("aria-hidden","true");
+      defs.style.cssText="position:absolute;width:0;height:0;overflow:hidden";
+      document.body.appendChild(defs);
+    }
+    if(!document.getElementById("gachaBack-"+key)){
+      const sym=document.createElementNS("http://www.w3.org/2000/svg","symbol");
+      sym.id="gachaBack-"+key;sym.setAttribute("viewBox","0 0 66 93");
+      sym.innerHTML=rects;defs.appendChild(sym);
+    }
+  }
+  const html='<svg viewBox="0 0 66 93" preserveAspectRatio="none" aria-hidden="true">'
+    +'<use href="#gachaBack-'+key+'"/></svg>';
   GACHA_BACK_CACHE[key]=html;return html;
 }
 function openGacha(){
@@ -8874,12 +9102,25 @@ function gachaHtml(){
       +px("gift")+" プレゼント "+GACHA_GIFT_STONES+"石</p>";
   if(G.gachaMsg)
     h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'+esc(G.gachaMsg)+"</p>";
-  h+='<div class="gachaBackWrap"><div class="gachaBackCard idle">'
+  // 祭壇: 放射光+後光の前で7枚が扇形に並び、中央の1枚が浮く
+  h+='<div class="gachaStage"><div class="gachaRays"></div><div class="gachaHalo"></div>'
+    +'<div class="gachaFan">';
+  GACHA_SLOTS.forEach((slot,i)=>{
+    const ang=(i-3)*11, lift=Math.abs(i-3)*9, dx=(i-3)*36;
+    h+='<div class="gachaFanCard'+(slot>=5?" big":"")+'" style="transform:translateX('+dx+'px) rotate('
+      +ang+'deg) translateY('+lift+'px);z-index:'+(i===3?1:2)+'">'
+      +gachaBackArt(slot>=5?"legend":i%2?"epic":"rare")
+      +'<span class="fanCost">'+(slot>=5?"5+":slot)+"</span></div>";
+  });
+  h+='</div><div class="gachaHeroGlow"></div>'
+    +'<div class="gachaHeroWrap"><div class="gachaBackCard idle">'
     +gachaBackArt("legend")+"</div></div>"
-    +'<div class="gachaCurve">';
-  for(const slot of GACHA_SLOTS)
-    h+='<span class="slot'+(slot>=5?" big":"")+'">'+(slot>=5?"5+":slot)+"</span>";
-  h+='</div><div style="text-align:center">'
+    +'<span class="gachaSpark" style="left:12%;top:16%">'+px("sparkle")+"</span>"
+    +'<span class="gachaSpark" style="right:11%;top:24%;animation-delay:.7s">'+px("sparkle")+"</span>"
+    +'<span class="gachaSpark" style="left:18%;top:52%;animation-delay:1.3s">'+px("star")+"</span>"
+    +'<span class="gachaSpark" style="right:17%;top:58%;animation-delay:1.9s">'+px("star")+"</span>"
+    +'<div class="gachaPedestal"></div></div>'
+    +'<div style="text-align:center">'
     +'<button class="gachaDrawBtn" onclick="drawGacha()"'+(canDraw?"":" disabled")+">"
     +px("sparkle")+" 7枚引く"
     +(free?'<span class="freeBadge">無料</span>'
@@ -8939,74 +9180,131 @@ function drawGacha(){
     if(ov)ov.scrollTop=0;
   });
 }
-/* 1枚ずつ: 裏面が変化演出の回転(tfSpin)で表に変わる。
-   レアリティの光漏れ+ドット破片+めくり音は報酬演出と同じ言語。 */
+/* 専用めくり演出(2026-12-23作り直し)。桜井式の構成:
+   入場(落下して着地)→溜め(浮上・震え・粒子が吸い込まれる・輪が縮む・
+   レアリティ色の光が漏れる予兆・音程が上がる鼓動)→静止の間(無音)→
+   解放(閃光・光柱・衝撃波・破片・画面の揺れ・確定音を同期)→余韻。
+   レアリティが高いほど溜めが長く予兆が強い。最後の5+枠はさらに溜める。
+   タップは即応する: 溜め中なら解放へ、確定後なら次の1枚へ。 */
+const GACHA_FX_TIMING={
+  normal:{tame:620,dwell:780,leaks:0,rate:0.85,glow:"#fff3d6",soft:"rgba(255,243,214,.45)"},
+  rare:{tame:830,dwell:920,leaks:2,rate:1.0,glow:"#7fd4ff",soft:"rgba(58,123,217,.55)"},
+  epic:{tame:1080,dwell:1180,leaks:4,rate:1.13,glow:"#e8c8ff",soft:"rgba(154,95,192,.6)"},
+  legend:{tame:1450,dwell:1550,leaks:6,rate:1.27,glow:"#ffd76a",soft:"rgba(217,154,31,.65)"}
+};
 function showGachaFx(cards,done){
   closeGachaFx(true);
   const fxId=++gachaFxSeq;
   const el=document.createElement("div");
   el.id="gachaFx";el.setAttribute("role","dialog");el.setAttribute("aria-label","ガチャ");
   document.body.appendChild(el);
-  let idx=0,timer=null,finished=false;
+  let idx=0,timers=[],finished=false,phase="";
+  const later=(ms,fn)=>{timers.push(setTimeout(()=>{
+    if(fxId!==gachaFxSeq||finished)return;fn();},ms));};
+  const clearTimers=()=>{timers.forEach(clearTimeout);timers=[];};
   const finish=()=>{
-    if(finished)return;finished=true;
-    if(timer)clearTimeout(timer);
-    el.remove();
+    if(finished)return;finished=true;clearTimers();el.remove();
     if(done)done();
   };
   const showOne=()=>{
     if(fxId!==gachaFxSeq||finished)return;
     if(idx>=cards.length){finish();return;}
-    const name=cards[idx];
-    const t=gachaTmplByName(name);
-    const r=rarityOfName(name);
+    clearTimers();
+    const name=cards[idx],slot=GACHA_SLOTS[idx],last=idx===cards.length-1;
+    const t=gachaTmplByName(name),r=rarityOfName(name);
+    const tm=GACHA_FX_TIMING[r]||GACHA_FX_TIMING.normal;
+    const tame=tm.tame+(last?560:0),dwell=tm.dwell+(last?420:0);
     const m=makeCard(cloneTmpl(t));m.id=-(3100+idx);
-    const sparks=r==="legend"?4:r==="epic"?3:r==="rare"?2:0;
-    let sparkHtml="";
-    for(let si=0;si<sparks;si++)
-      sparkHtml+='<span class="leakSpark s'+(si+1)+'" style="animation-delay:'
-        +(si*90)+'ms;opacity:0;animation:leakSparkPop .5s steps(6,end) forwards;animation-delay:'
-        +(si*90)+'ms">'+px("sparkle")+"</span>";
-    el.classList.remove("gfDone");
-    el.innerHTML='<div class="gfPanel">'
-      +'<div class="gfCount">'+(idx+1)+" / 7</div>"
-      +'<div class="gfStage"><div class="gfSpin">'
-      +'<div class="gfFace gfBackFace"><div class="gachaBackCard gfGlow-'+r+'">'
-      +gachaBackArt(r)+"</div>"+sparkHtml+"</div>"
+    let leakHtml="";
+    for(let si=0;si<tm.leaks;si++)
+      leakHtml+='<span class="gfLeak s'+(si+1)+'" style="animation-delay:'
+        +(si*110)+'ms">'+px("sparkle")+"</span>";
+    // 吸い込まれる粒子(決定的な疑似乱数で毎回同じ散らばり)
+    let moteHtml='<span class="gfMotes" aria-hidden="true">',seed=9871+idx*733;
+    const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)/(1<<23);};
+    const moteColors=[tm.glow,"#ffffff","#ffd76a",tm.glow];
+    for(let mi=0;mi<20;mi++){
+      const ang=rnd()*Math.PI*2,dist=150+rnd()*130;
+      moteHtml+='<i style="left:50%;top:50%;background:'+moteColors[mi%4]
+        +";--mx:"+Math.round(Math.cos(ang)*dist)+"px;--my:"
+        +Math.round(Math.sin(ang)*dist)+"px;animation-delay:"
+        +Math.round(rnd()*700)+"ms\"></i>";
+    }
+    moteHtml+="</span>";
+    let pips="";
+    for(let pi=0;pi<cards.length;pi++)
+      pips+='<span class="gfPip'+(pi<idx?" done":pi===idx?" now":"")
+        +(pi===cards.length-1?" big":"")+'"></span>';
+    el.className="gfEnter";
+    el.style.setProperty("--gfGlow",tm.glow);
+    el.style.setProperty("--gfGlowSoft",tm.soft);
+    el.innerHTML='<div class="gfVignette"></div><div class="gfPanel">'
+      +'<div class="gfPips">'+pips+"</div>"
+      +'<div class="gfSlotLabel'+(last?" big":"")+'">'
+      +(slot>=5?"5コスト以上":slot+"コスト")+"</div>"
+      +'<div class="gfStage"><div class="gfPillar"></div>'
+      +'<div class="gfRing r1"></div><div class="gfRing r2"></div>'+moteHtml
+      +'<div class="gfCardWrap"><div class="gfSpin">'
+      +'<div class="gfFace gfBackFace"><div class="gachaBackCard">'
+      +gachaBackArt(r)+"</div></div>"
       +'<div class="gfFace gfFront">'+cardHtml(m,{preview:true})+"</div>"
-      +"</div>"
-      +burstHtml(r==="legend"?24:r==="epic"?16:r==="rare"?10:6,
+      +'</div><div class="gfEdgeGlow"></div>'+leakHtml+"</div>"
+      +'<div class="gfFlash"></div>'
+      +burstHtml(r==="legend"?28:r==="epic"?20:r==="rare"?14:8,
         r==="legend"?["#ffd76a","#fff3b0","#e84a5f","#ffffff"]:
         r==="epic"?["#cdb4f0","#9a5fc0","#ffffff"]:
         r==="rare"?["#7fd4ff","#dfe8ff","#ffffff"]:["#fff3d6","#ffd76a"],
-        760,4242+idx*131,1.25)
+        999999,4242+idx*131,r==="legend"?1.25:1.05)
       +"</div>"
-      +'<div class="gfName" style="visibility:hidden">'+esc(name)+"</div>"
-      +'<div class="gfRarity" style="visibility:hidden"><span class="rarity '+r+'">'
-      +RARITIES[r].label+"</span>"
+      +'<div class="gfNamePlate"><div class="gfName">'+esc(name)+"</div>"
+      +'<div class="gfRarity"><span class="rarity '+r+'">'+RARITIES[r].label+"</span>"
       +(isCardLocked(name)?' <span class="rarity epic">'+px("lock")+" 未解放</span>":"")
-      +"</div>"
+      +"</div></div>"
       +'<div class="gfFoot"><button class="sub" onclick="skipGachaFx()">'
       +px("ff")+" スキップ</button></div>"
+      +'<div class="gfTapHint">タップ</div>'
       +"</div>";
     el.querySelectorAll(".gfFace .card").forEach(c=>c.removeAttribute("onclick"));
-    SFX.skill();
-    timer=setTimeout(()=>{
-      if(fxId!==gachaFxSeq||finished)return;
-      SFX[r==="legend"?"flipLegend":r==="epic"?"flipEpic":
-        r==="rare"?"flipRare":"flipNormal"]();
-      el.classList.add("gfDone");
-      const nm=el.querySelector(".gfName"),rr=el.querySelector(".gfRarity");
-      if(nm)nm.style.visibility="visible";
-      if(rr)rr.style.visibility="visible";
-      timer=setTimeout(()=>{idx++;showOne();},r==="legend"?1050:760);
-    },820);
+    phase="enter";
+    playSfx("gachaWhoosh",0.8);
+    later(430,()=>{ // 着地→溜め開始
+      phase="tame";el.className="gfTame";SFX.land();
+      playSfx("gachaCharge",tm.rate);
+      const ticks=Math.max(2,Math.round(tame/260));
+      for(let ti=0;ti<ticks;ti++)
+        later(120+ti*(tame-160)/ticks,()=>playSfx("gachaTick",tm.rate*(1+ti*0.09)));
+      later(tame,()=>{ // 静止の間: 音も動きも止める
+        phase="freeze";el.className="gfFreeze";
+        later(last||r==="legend"?270:175,doFlip);
+      });
+    });
+    const doFlip=()=>{
+      if(phase==="flip"||phase==="reveal")return;
+      phase="flip";clearTimers();el.className="gfFlip";
+      playSfx("gachaWhoosh",1.25);
+      const burst=el.querySelector(".flipBurst");
+      if(burst)burst.querySelectorAll("i").forEach(p=>{
+        p.style.animation="none";void p.offsetWidth;
+        p.style.animation="";p.style.animationDelay="210ms";});
+      later(215,()=>{ // 表が見えた瞬間に全部同期させる
+        phase="reveal";el.classList.add("gfReveal","gfDone");
+        if(r==="epic"||r==="legend"||last)el.classList.add("gfShake");
+        SFX[r==="legend"?"flipLegend":r==="epic"?"flipEpic":
+          r==="rare"?"flipRare":"flipNormal"]();
+        playSfx("gachaBoom",r==="legend"?1.15:1);
+        try{if(navigator.vibrate&&(r==="epic"||r==="legend"))
+          navigator.vibrate(r==="legend"?[28,40,46]:24);}catch(e){}
+        later(dwell,()=>{idx++;showOne();});
+      });
+    };
+    el._gfAdvance=()=>{
+      if(phase==="enter"||phase==="tame"||phase==="freeze")doFlip();
+      else if(phase==="reveal"){clearTimers();idx++;showOne();}
+    };
   };
   el.addEventListener("click",ev=>{
     if(ev.target.closest&&ev.target.closest("button"))return;
-    // タップで次の1枚へ(演出中でも進める)
-    if(timer)clearTimeout(timer);
-    idx++;showOne();
+    if(el._gfAdvance)el._gfAdvance();
   });
   G.gachaFxFinish=finish;
   showOne();
