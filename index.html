@@ -2105,6 +2105,39 @@ body:has(#pendingBar) #queueBar{top:122px}
 @media(max-width:640px){.cardListGrid{gap:6px}.cardListName{font-size:11.5px}.costFilterBtn{min-width:29px;padding:6px 4px;font-size:14px}.cardListFilters{gap:4px}}
 </style>
 
+<style id="decktabs-20261223">
+/* デッキ一覧タブ(2026-12-23): 作ったデッキ/初期デッキ(ガチャ)。
+   一覧は名前+一番コストの高いカードだけ。タップで詳細を開く。 */
+.deckTabs{display:flex;gap:8px;margin:10px 0 12px}
+.deckTabBtn{flex:1;padding:12px 6px;font-size:16px;background:#1c2447;color:#cfd8ff;
+  border:3px solid rgba(201,164,92,.45);box-shadow:3px 3px 0 rgba(0,0,0,.5)}
+.deckTabBtn.active{background:#6a1b9a;color:#fff3d6;border-color:#f0d48a}
+.deckTabBtn .tabCount{color:#ffd76a;font-size:13px;margin-left:4px}
+.deckListRows{display:flex;flex-direction:column;gap:8px}
+.deckListRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  padding:8px 12px;background:rgba(16,14,40,.88);color:#eef2ff;
+  border:3px solid rgba(201,164,92,.55);box-shadow:4px 4px 0 rgba(0,0,0,.45);
+  box-sizing:border-box;cursor:pointer;font:inherit}
+.deckListRow.open{border-color:#f0d48a;background:rgba(42,26,80,.94)}
+.deckListRow .dlName{flex:1;min-width:0;font-size:16px;font-weight:bold;color:#ffd76a;
+  overflow-wrap:anywhere;line-height:1.3}
+.deckListRow .dlTop{flex:none;width:64px;pointer-events:none}
+.deckListRow .dlTop .card{width:100%;margin:0;aspect-ratio:66/93;min-height:0;box-sizing:border-box}
+.deckListRow .dlChevron{flex:none;color:#ffd76a;font-size:15px}
+.deckListDetail{border:3px solid rgba(240,212,138,.65);border-top:none;
+  background:rgba(10,10,32,.92);padding:4px 12px 14px;margin-top:-8px;
+  box-shadow:4px 4px 0 rgba(0,0,0,.45);box-sizing:border-box;overflow:hidden}
+.deckListDetail .deckSectionTitle{margin-top:10px}
+.deckListActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.deckListActions button{padding:10px 18px;font-size:15px}
+@media(max-width:640px){
+  .deckListRow{gap:9px;padding:7px 9px}
+  .deckListRow .dlName{font-size:14.5px}
+  .deckListRow .dlTop{width:54px}
+  .deckTabBtn{font-size:14.5px;padding:11px 4px}
+}
+</style>
+
 <style id="gacha-20261223">
 /* 初期デッキガチャ(2026-12-23作り直し):
    桜井式=溜め/予兆/静止の間/解放の同期。ドット・段差のみ、説明文なし。
@@ -10038,24 +10071,166 @@ function deckSectionHtml(section){
   else h+=deckCardsHtml(deck);
   return h;
 }
+/* デッキ一覧タブ(2026-12-23): タイトルから開いたときだけ
+   「作ったデッキ」「初期デッキ」(ガチャで出た初期デッキ)の2タブ。
+   一覧は量が多いのでデッキ名と一番コストの高いカードだけ表示し、
+   タップで詳細(コード・マナカーブ・全カード・開始・削除)を開く。
+   戦闘中などの自分のデッキ確認は従来通り1セクション表示。 */
+function deckTopCard(deck){
+  const rank={normal:0,rare:1,epic:2,legend:3};
+  let best=null;
+  for(const t of deck||[]){
+    if(!best||t.cost>best.cost
+      ||(t.cost===best.cost
+        &&(rank[rarityOfName(t.name)]||0)>(rank[rarityOfName(best.name)]||0))
+      ||(t.cost===best.cost
+        &&(rank[rarityOfName(t.name)]||0)===(rank[rarityOfName(best.name)]||0)
+        &&(t.attack+t.hp)>(best.attack+best.hp)))
+      best=t;
+  }
+  return best;
+}
+function deckListEntries(tab){
+  const cd=G.challengeData,out=[];
+  if(tab==="gacha"){
+    gachaState().decks.forEach((d,i)=>{
+      out.push({key:"gacha:"+i,name:d.name,codeName:d.name,
+        deck:d.cards.map(gachaTmplByName).filter(Boolean),
+        gachaIndex:i});
+    });
+    return out;
+  }
+  if(cd.lastClearDeck)
+    out.push({key:"lastClear",name:"直近のクリアデッキ",
+      codeName:"直近のクリアデッキ",deck:cd.lastClearDeck,lastClear:true});
+  for(const d of cd.decks)
+    out.push({key:"saved:"+d.id,name:d.name,codeName:d.name,
+      deck:d.deck,savedId:d.id});
+  if(G.savedRun&&Array.isArray(G.savedRun.myDeck))
+    out.push({key:"run",name:"つづき（第"+G.savedRun.battle+"戦）",
+      codeName:"つづきデッキ",deck:G.savedRun.myDeck,run:true});
+  out.push({key:"starter",name:"固定初期デッキ",codeName:"初期デッキ",
+    deck:starterDeckTemplates(),starter:true});
+  return out;
+}
+function deckListActionsHtml(e){
+  let h='<div class="deckListActions">';
+  if(e.gachaIndex!=null)
+    h+='<button style="background:#2e7d32" onclick="startGachaDeckFromList('+e.gachaIndex+')">'
+      +px("play")+' 開始</button>'
+      +'<button class="warn" onclick="deleteGachaDeckFromList('+e.gachaIndex+')">削除</button>';
+  else if(e.savedId){
+    if(G.challengeData.unlocked)
+      h+='<button style="background:#2e7d32" onclick="startSavedDeckFromList(\''+e.savedId+'\')">'
+        +px("trophy")+' チャレンジ開始</button>';
+    h+='<button class="warn" onclick="deleteSavedDeckFromList(\''+e.savedId+'\')">削除</button>';
+  }else if(e.lastClear&&G.challengeData.unlocked)
+    h+='<button style="background:#2e7d32" onclick="startLastClearFromList()">'
+      +px("trophy")+' チャレンジ開始</button>';
+  else if(e.run)
+    h+='<button style="background:#2e7d32" onclick="resumeRunFromList()">'
+      +px("play")+' つづきから</button>';
+  else if(e.starter)
+    h+='<button style="background:#2e7d32" onclick="startStarterFromList()">'
+      +px("play")+' 開始</button>';
+  return h+"</div>";
+}
+function deckListRowHtml(e,idx){
+  const top=deckTopCard(e.deck);
+  const open=G.deckListOpen===e.key;
+  let h='<div class="deckListRow'+(open?" open":"")+'" data-deckkey="'+esc(e.key)+'" '
+    +'onclick="toggleDeckListRow(\''+esc(e.key)+'\')">'
+    +'<span class="dlName">'+px("deck")+" "+esc(e.name)+"</span>";
+  if(top){
+    const m=makeCard(cloneTmpl(top));m.id=-(4000+idx);
+    h+='<span class="dlTop" data-topcard="'+esc(top.name)+'">'
+      +cardHtml(m,{preview:true})+"</span>";
+  }
+  h+='<span class="dlChevron">'+(open?"▲":"▼")+"</span></div>";
+  if(open)
+    h+='<div class="deckListDetail">'
+      +deckSectionHtml({title:e.name,codeName:e.codeName,deck:e.deck})
+      +deckListActionsHtml(e)+"</div>";
+  return h;
+}
 function deckViewerHtml(){
-  const sections=deckViewerSections();
   let h='<div class="deckPanel" role="dialog" aria-modal="true" aria-label="デッキ一覧">'
     +'<div class="deckPanelHead"><h1>'+px("deck","pxMid")+" "
     +(G.screen==="start"?"デッキ一覧":"自分のデッキ")+"</h1>"
-    +'<button class="deckCloseBtn" onclick="closeDeckViewer()">閉じる</button></div>'
-    ;
-  for(const section of sections)h+=deckSectionHtml(section);
+    +'<button class="deckCloseBtn" onclick="closeDeckViewer()">閉じる</button></div>';
+  if(G.screen==="start"){
+    const tab=G.deckListTab==="gacha"?"gacha":"made";
+    const made=deckListEntries("made"),gacha=deckListEntries("gacha");
+    const entries=tab==="gacha"?gacha:made;
+    h+='<div class="deckTabs" role="tablist">'
+      +'<button class="deckTabBtn'+(tab==="made"?" active":"")+'" role="tab" '
+      +'onclick="setDeckListTab(\'made\')">'+px("deck")+' 作ったデッキ'
+      +'<span class="tabCount">'+made.length+"</span></button>"
+      +'<button class="deckTabBtn'+(tab==="gacha"?" active":"")+'" role="tab" '
+      +'onclick="setDeckListTab(\'gacha\')">'+px("gem")+' 初期デッキ'
+      +'<span class="tabCount">'+gacha.length+"</span></button></div>"
+      +'<div class="deckListRows">';
+    if(entries.length)entries.forEach((e,i)=>{h+=deckListRowHtml(e,i);});
+    else h+='<div class="statChips"><span class="chip">0</span></div>';
+    h+="</div>";
+  }else{
+    for(const section of deckViewerSections())h+=deckSectionHtml(section);
+  }
   h+='<div style="text-align:center;margin-top:18px">'
     +'<button class="deckCloseBtn" onclick="closeDeckViewer()">閉じる</button></div></div>';
   return h;
 }
+function refreshDeckViewer(){
+  const el=document.getElementById("deckViewer");
+  if(!el||el.hidden)return;
+  const panel=el.querySelector(".deckPanel");
+  const top=panel?panel.scrollTop:0;
+  el.innerHTML=deckViewerHtml();
+  hydrateArtImgs(el);
+  const panel2=el.querySelector(".deckPanel");
+  if(panel2)panel2.scrollTop=top;
+}
+function setDeckListTab(tab){
+  G.deckListTab=tab==="gacha"?"gacha":"made";
+  G.deckListOpen=null;
+  SFX.button();refreshDeckViewer();
+}
+function toggleDeckListRow(key){
+  G.deckListOpen=G.deckListOpen===key?null:key;
+  SFX.button();refreshDeckViewer();
+}
+function startGachaDeckFromList(i){
+  closeDeckViewer();startRunWithGachaDeck(i);
+}
+function deleteGachaDeckFromList(i){
+  const st=gachaState();
+  st.decks.splice(i,1);saveGacha();
+  G.deckListOpen=null;SFX.button();refreshDeckViewer();
+}
+function deleteSavedDeckFromList(id){
+  deleteSavedDeck(id);
+  G.deckListOpen=null;refreshDeckViewer();
+}
+function startSavedDeckFromList(id){
+  closeDeckViewer();startChallengeWithSaved(id);
+}
+function startLastClearFromList(){
+  closeDeckViewer();startChallengeWithLastClear();
+}
+function resumeRunFromList(){
+  closeDeckViewer();resumeRun();
+}
+function startStarterFromList(){
+  closeDeckViewer();startRun();
+}
 function openDeckViewer(){
   const el=document.getElementById("deckViewer");
   if(!el)return;
+  if(G.screen==="start"&&!G.deckListTab)G.deckListTab="made";
   el.innerHTML=deckViewerHtml();
   el.hidden=false;
   G.deckViewerOpen=true;
+  hydrateArtImgs(el);
   SFX.button();
 }
 function closeDeckViewer(){
