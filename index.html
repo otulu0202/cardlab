@@ -9362,9 +9362,9 @@ function drawGacha(){
    入場(落下して着地)→溜め(浮上・震え・粒子が吸い込まれる・輪が縮む・
    レアリティ色の光が漏れる予兆・音程が上がる鼓動)→静止の間(無音)→
    解放(閃光・光柱・衝撃波・破片・画面の揺れ・確定音を同期)→余韻。
-   レアリティが高いほど予兆が強い。自動では進まず、入場→溜め→解放→
-   確定→次の1枚の各フェーズはタップで進む。溜めの演出はタップ待ちの
-   間も動き続ける。スキップは維持。 */
+   レアリティが高いほど予兆が強い。裏面画面で1回タップしたら、
+   溜め→静止の間→解放→確定→結果まで自動で流れる(途中で何度も
+   タップさせない)。スキップは維持。 */
 const GACHA_FX_TIMING={
   normal:{tame:620,dwell:780,leaks:0,rate:0.85,glow:"#fff3d6",soft:"rgba(255,243,214,.45)"},
   rare:{tame:830,dwell:920,leaks:2,rate:1.0,glow:"#7fd4ff",soft:"rgba(58,123,217,.55)"},
@@ -9377,7 +9377,7 @@ function showGachaFx(cards,done){
   const el=document.createElement("div");
   el.id="gachaFx";el.setAttribute("role","dialog");el.setAttribute("aria-label","ガチャ");
   document.body.appendChild(el);
-  let idx=0,timers=[],finished=false,phase="";
+  let idx=0,timers=[],finished=false,phase="",started=false;
   const later=(ms,fn)=>{timers.push(setTimeout(()=>{
     if(fxId!==gachaFxSeq||finished)return;fn();},ms));};
   const clearTimers=()=>{timers.forEach(clearTimeout);timers=[];};
@@ -9446,10 +9446,12 @@ function showGachaFx(cards,done){
     el.querySelectorAll(".gfFace .card").forEach(c=>c.removeAttribute("onclick"));
     phase="enter";
     playSfx("gachaWhoosh",0.8);
-    // 入場で止まる。タップで溜めへ(自動では進まない)
+    // 裏面で1回タップするまで待つ。タップ後は最後まで自動で流れる
     const startTame=()=>{
       if(phase!=="enter")return;
       phase="tame";el.className="gfTame";SFX.land();
+      const hint=el.querySelector(".gfTapHint");
+      if(hint)hint.style.display="none";
       playSfx("gachaCharge",tm.rate);
       // 溜めの鼓動はタップ待ちの間も繰り返す(視覚演出はCSSで無限ループ)
       const ticks=Math.max(2,Math.round(tame/260));
@@ -9459,6 +9461,7 @@ function showGachaFx(cards,done){
         later(Math.max(120,(tame-160)/ticks),()=>tickCycle(ti+1));
       };
       later(120,()=>tickCycle(0));
+      later(tame,startFreeze);
     };
     let flipSynced=false;
     const syncFlipFx=()=>{ // 表が見えた瞬間に音・揺れ・振動を同期(1回だけ)
@@ -9478,26 +9481,27 @@ function showGachaFx(cards,done){
       if(burst)burst.querySelectorAll("i").forEach(p=>{
         p.style.animation="none";void p.offsetWidth;
         p.style.animation="";p.style.animationDelay="210ms";});
-      // 解放の効果だけ表の出現に同期。確定(名札)へは自動で進まずタップ待ち
+      // 解放の効果を表の出現に同期し、そのまま確定(名札)へ自動で進む
       later(215,syncFlipFx);
+      later(680,doReveal);
     };
-    const startFreeze=()=>{ // 溜め→タップ→静止の間→解放
+    const startFreeze=()=>{ // 溜め→静止の間→解放(自動)
       if(phase!=="tame")return;
       phase="freeze";clearTimers();el.className="gfFreeze";
       later(last||r==="legend"?270:175,doFlip);
     };
-    const doReveal=()=>{ // 解放→タップ→確定(名札)
+    const doReveal=()=>{ // 解放→確定(名札)→余韻のあと結果へ(自動)
       if(phase!=="flip")return;
       clearTimers();syncFlipFx();
       phase="reveal";el.classList.add("gfReveal","gfDone");
+      later(tm.dwell,()=>{clearTimers();idx++;showOne();});
     };
     el._gfAdvance=()=>{
-      if(phase==="enter")startTame();
-      else if(phase==="tame")startFreeze();
-      else if(phase==="freeze")doFlip();
-      else if(phase==="flip")doReveal();
-      else if(phase==="reveal"){clearTimers();idx++;showOne();}
+      // 1回だけタップを受け付け、あとは最後まで自動で流れる
+      if(started||phase!=="enter")return;
+      started=true;startTame();
     };
+    if(started)later(430,startTame);
   };
   el.addEventListener("click",ev=>{
     if(ev.target.closest&&ev.target.closest("button"))return;
