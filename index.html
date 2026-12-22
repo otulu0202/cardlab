@@ -9321,7 +9321,10 @@ const GACHA_KEY="cardlab-gacha-v1";
 const GACHA_GIFT_STONES=5000;
 const GACHA_WIN_STONES=100; // 本編で敵を1人倒すごとに獲得
 const GACHA_FINAL_BOSS_STONES=200; // 最後のボス(第9戦)だけ200(1周1000石)
-const GACHA_PRICES=[0,100,200,300,400,600,800,1000,1200,1500]; // index=今日の回数(0始まり)
+// 1日10回まで(無料1回含む)。原神式に緩やかに上がり、最大300石
+// (2026-12-23調整: 旧100から1500で上限なし)
+const GACHA_PRICES=[0,50,100,100,150,150,200,200,250,300]; // index=今日の回数(0始まり)
+const GACHA_DAILY_LIMIT=GACHA_PRICES.length; // 10回
 function gachaToday(){
   const d=new Date();
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
@@ -9407,7 +9410,8 @@ function gachaRefreshDay(){
 }
 function gachaPrice(){
   const st=gachaRefreshDay();
-  return GACHA_PRICES[Math.min(st.countToday,GACHA_PRICES.length-1)];
+  if(st.countToday>=GACHA_DAILY_LIMIT)return null;
+  return GACHA_PRICES[st.countToday];
 }
 function gachaPool(){
   // 解放済みのみ: ロック中・登場OFFは除外(報酬・ショップと同じ出現条件)
@@ -9594,12 +9598,13 @@ function openGacha(){
 function gachaHtml(){
   const st=gachaRefreshDay();
   const price=gachaPrice();
+  const limitReached=price===null;
   const free=price===0;
-  const canDraw=free||st.stones>=price;
+  const canDraw=!limitReached&&(free||st.stones>=price);
   let h='<div class="overlay"><div class="panel gachaPanel">'
     +'<div class="gachaHead"><h1>'+px("gem","pxMid")+' ガチャ</h1>'
     +'<span class="chip stoneChip">'+px("gem")+" "+st.stones+"石</span>"
-    +'<span class="chip">'+px("repeat")+" 今日"+st.countToday+"回</span></div>"
+    +'<span class="chip">'+px("repeat")+" 今日"+Math.min(st.countToday,GACHA_DAILY_LIMIT)+"/"+GACHA_DAILY_LIMIT+"回</span></div>"
     +'<p style="text-align:center;color:#cfe8ff;margin:6px 0 0">引いたカードは1枚だけデッキに入れて持ち込めるよ</p>';
   if(G.gachaMsg)
     h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'+esc(G.gachaMsg)+"</p>";
@@ -9615,12 +9620,16 @@ function gachaHtml(){
     +'<div class="gachaPedestal"></div></div>'
     +'<div style="text-align:center">'
     +'<button class="gachaDrawBtn" onclick="drawGacha()"'+(canDraw?"":" disabled")+">"
-    +px("sparkle")+" 1枚引く"
-    +(free?'<span class="freeBadge">無料</span>'
+    +px("sparkle")+(limitReached?" 今日はここまで":" 1枚引く")
+    +(limitReached?""
+      :free?'<span class="freeBadge">無料</span>'
       :' <span class="stoneChip" style="padding:1px 8px;border:2px solid #7fd4ff">'
        +px("gem")+" "+price+"石</span>")
     +"</button></div>";
-  if(!canDraw)
+  if(limitReached)
+    h+='<p style="text-align:center;color:#ffd76a;font-weight:bold">'
+      +"今日の"+GACHA_DAILY_LIMIT+"回を引き切ったよ。明日また引ける</p>";
+  else if(!canDraw)
     h+='<p style="text-align:center;color:#ff8fa0;font-weight:bold">'
       +px("gem")+" 石が足りない(あと"+(price-st.stones)+"石)</p>";
   if(G.gachaLastDraw){
@@ -9674,6 +9683,7 @@ function drawGacha(){
   if(G.screen!=="gacha")return;
   const st=gachaRefreshDay();
   const price=gachaPrice();
+  if(price===null){render();return;}
   if(price>0&&st.stones<price){G.gachaMsg="石が足りない";render();return;}
   st.stones-=price;st.countToday++;st.totalDraws++;
   const name=gachaRollCard();
