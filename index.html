@@ -8613,9 +8613,7 @@ function startHtml(){
       ?'<span class="unlockBadge">'+px("unlock")+' 解放できる</span>':"")
     +'</button></div>'
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#1565c0" onclick="openCardList()">'+px("deck")+' カード一覧</button></div>'
-    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openGacha()">'+px("gem")+' 初期デッキガチャ'
-    +(gachaPrice()===0?'<span class="freeBadge">無料</span>':"")
-    +' '+px("gem")+gachaState().stones+'石</button></div>'
+    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openGacha()">'+px("gem")+' 初期デッキガチャ</button></div>'
     +'<div style="margin-top:14px">'+deckButtonHtml()
     +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
     +"</div></div>";
