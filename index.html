@@ -1630,6 +1630,9 @@ body.fxHitStop #app *,body.fxHitStop #fxLayer *{animation-play-state:paused!impo
 .nextReward.nextRewardBig .remain{font-size:27px;color:#ffd76a;
   text-shadow:3px 3px 0 rgba(90,52,0,.8);white-space:nowrap}
 .nextReward.nextRewardBig>.pxIcon{width:34px;height:34px;vertical-align:-.35em}
+.nextReward .nextRewardSub{display:block;margin-top:8px;padding-top:8px;
+  border-top:2px dashed rgba(255,215,106,.4);font-size:14px;color:#e8d9b0}
+.nextReward .nextRewardSub .remainSub{color:#ffd76a;font-weight:bold}
 /* 解放できる枚数に届いたらタイトルのショップボタンが静かに光る */
 button.unlockReadyBtn{position:relative;border:3px solid #ffd76a!important;
   box-shadow:0 0 0 3px rgba(217,154,31,.85),0 0 0 7px rgba(255,215,106,.35),
@@ -4795,20 +4798,22 @@ function challengeNextRewardHtml(){
   const perkRemain=perks.next
     ?(inRun?Math.max(1,perks.next.wins-cur):perks.next.remain)
     :null;
-  // 金色枠は常に特典側(2026-12-22 ユーザー指示)。
-  // 解放チケットの節目は目立たせない小さなチップだけ残す。
-  if(perks.next)
+  // 金色枠の中に特典と解放チケットの次の節目をまとめて表示
+  // (2026-12-22 ユーザー指示「チケットと報酬リロール券を1つのところで」)。
+  // 特典側を大きく、チケット側は同じ枠内に小さく。
+  if(perks.next){
     h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
-      +'　<span class="remain">あと'+perkRemain+"勝</span></div>";
-  else if(nextTicket)
+      +'　<span class="remain">あと'+perkRemain+"勝</span>";
+    if(nextTicket)
+      h+='<span class="nextRewardSub">'+px("ticketGold")+" 解放チケット"+nextTicket.tickets+"枚"
+        +'　<span class="remainSub">あと'+ticketRemain+"勝</span></span>";
+    h+="</div>";
+  }else if(nextTicket)
     h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：合計'+nextTicket.wins+"勝で "
       +px("ticketGold")+"解放チケット"+nextTicket.tickets+"枚"
       +'　<span class="remain">あと'+ticketRemain+"勝</span></div>";
   else
     h+='<div class="nextReward nextRewardBig">'+px("party","pxMid")+' 報酬コンプリート</div>';
-  if(nextTicket&&perks.next)
-    h+='<div class="statChips"><span class="chip">'+px("ticketGold")
-      +" あと"+ticketRemain+"勝で"+nextTicket.tickets+"枚</span></div>";
   return h;
 }
 function startRun(){
