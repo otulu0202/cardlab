@@ -2334,7 +2334,44 @@ body:has(#pendingBar) #queueBar{top:122px}
 .gfTapHint{font-size:14px;color:#cfd8ff;letter-spacing:.2em;opacity:0}
 #gachaFx .gfTapHint{animation:gfTapPulse .7s steps(4,end) infinite;opacity:.9}
 @keyframes gfTapPulse{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.12);opacity:1}}
+/* タイトルのプレゼントマーク(2026-12-23): 石はここから受け取る。
+   未受取は光って揺れ、受取済みは開いた箱として静かに残る。 */
+.titlePanel h1{padding-right:64px}
+.titlePanel .giftBtn{position:absolute;top:14px;right:14px;z-index:5;
+  width:56px!important;min-width:56px;height:56px;padding:6px!important;
+  background:#3a1a5e!important;border:3px solid #c9a45c!important;
+  box-shadow:inset 0 0 0 2px #14081f,4px 5px 0 rgba(0,0,0,.55)!important}
+.titlePanel .giftBtn::before{content:none!important}
+.titlePanel .giftBtn .pxIcon{width:38px;height:38px;vertical-align:middle}
+.titlePanel .giftBtn.unclaimed{border-color:#ffd76a!important;
+  box-shadow:inset 0 0 0 2px #14081f,0 0 0 3px rgba(255,215,106,.45),
+    0 0 22px rgba(255,205,80,.65),4px 5px 0 rgba(0,0,0,.55)!important;
+  animation:giftWiggle 1.5s steps(10,end) infinite}
+@keyframes giftWiggle{0%,72%,100%{transform:rotate(0) translateY(0)}
+  78%{transform:rotate(-5deg) translateY(-3px)}
+  84%{transform:rotate(5deg) translateY(-3px)}
+  90%{transform:rotate(-3deg) translateY(-1px)}
+  96%{transform:rotate(3deg) translateY(0)}}
+.titlePanel .giftBtn .giftDot{position:absolute;top:-8px;right:-8px;
+  width:16px;height:16px;background:#e84a5f;border:3px solid #fff3b0;
+  box-shadow:2px 2px 0 rgba(0,0,0,.55)}
+.titlePanel .giftBtn.claimed{opacity:.55;filter:saturate(.45)}
+.titlePanel .giftBtn .giftCheck{position:absolute;right:-7px;bottom:-7px;
+  background:#2e7d32;border:2px solid #8fd694;padding:0 3px;line-height:1}
+.titlePanel .giftBtn .giftCheck .pxIcon{width:15px;height:15px}
+.giftGotChip{position:absolute;top:78px;right:10px;z-index:6;white-space:nowrap;
+  background:rgba(10,40,70,.95);color:#cfeeff;border:3px solid #7fd4ff;
+  box-shadow:4px 5px 0 rgba(0,0,0,.55);padding:5px 10px;font-size:17px;
+  animation:giftGotPop .45s steps(7,end)}
+.giftGotChip .pxIcon{width:20px;height:20px;vertical-align:-4px}
+@keyframes giftGotPop{0%{transform:translateY(10px) scale(.7);opacity:0}
+  60%{transform:translateY(-3px) scale(1.12);opacity:1}
+  100%{transform:translateY(0) scale(1);opacity:1}}
 @media (max-width:640px){
+  .titlePanel h1{font-size:20px;padding-right:54px}
+  .titlePanel .giftBtn{top:10px;right:10px;width:50px!important;min-width:50px;height:50px}
+  .titlePanel .giftBtn .pxIcon{width:34px;height:34px}
+  .giftGotChip{top:68px;right:8px}
   .gachaStage{height:292px}
   .gachaHeroWrap{bottom:48px}
   .gachaBackCard{width:132px;height:186px}
@@ -9106,7 +9143,16 @@ function battleHtml(){
 }
 function startHtml(){
   const cd=G.challengeData;
+  const giftClaimed=gachaState().giftClaimed;
   let h='<div class="overlay"><div class="panel titlePanel"><h1>'+px("deck","pxMid")+' デッキデザインバトル</h1>'
+    +'<button class="giftBtn '+(giftClaimed?"claimed":"unclaimed")
+    +'" onclick="claimGiftStones()" aria-label="プレゼント" title="プレゼント">'
+    +px("gift")
+    +(giftClaimed?'<span class="giftCheck">'+px("check")+"</span>"
+      :'<span class="giftDot"></span>')
+    +"</button>"
+    +(G.giftJustClaimed
+      ?'<span class="giftGotChip">'+px("gem")+" +"+GACHA_GIFT_STONES+"石</span>":"")
     +(G.savedRun
       ?'<div style="margin-top:18px"><button style="font-size:20px;padding:16px 44px;background:#2e7d32" onclick="resumeRun()">'+px("play")+' つづきから(第'+G.savedRun.battle+'戦'+(G.savedRun.atShop?"の前のショップ":G.savedRun.atRetry?"リトライ選択":"")+'・デッキ'+G.savedRun.myDeck.length+'枚・'+px("gold")+(G.savedRun.gold||0)+'G'+((G.savedRun.retryCount||0)>0?'・'+px("repeat")+'リトライ'+G.savedRun.retryCount+'回':"")+')</button></div>'
        +'<div style="margin-top:8px"><button class="sub" onclick="clearSaveBtn()">セーブを消す</button></div>'
@@ -9229,7 +9275,8 @@ function cardListHtml(){
    ゲーム開始を押したときに「持ち込むカードを選ぶ→初期デッキの
    どのカードと入れ替えるか選ぶ」画面で1枚だけ入れ替えられる。
    持ち込みは開始時に1枚消費される。
-   1日1回無料、2回目以降はガチャ石(初回プレゼント5000石)。
+   1日1回無料、2回目以降はガチャ石。石のプレゼントは
+   タイトル画面のプレゼントマークから受け取る(自動付与しない)。
    原神スタミナ課金方式で回すごとに値段が上がり、24時(日付変更)で
    回数と価格がリセットされる。実際の課金はしない試作。
    レアリティで確率が変わる(2026-12-23変更。等確率を廃止):
@@ -9268,14 +9315,15 @@ function gachaState(){
     picks:Array.isArray(st.picks)
       ?st.picks.filter(n=>typeof n==="string"):[]
   };
-  if(!G.gacha.giftClaimed){
-    G.gacha.giftClaimed=true;G.gacha.stones+=GACHA_GIFT_STONES;
-    G.gachaGiftPending=true;
-    try{storageSet(GACHA_KEY,JSON.stringify(G.gacha));}catch(e){}
-  }
   return G.gacha;
 }
 function saveGacha(){storageSet(GACHA_KEY,JSON.stringify(gachaState()));}
+function claimGiftStones(){
+  const st=gachaState();
+  if(st.giftClaimed){SFX.button();return;}
+  st.giftClaimed=true;st.stones+=GACHA_GIFT_STONES;saveGacha();
+  G.giftJustClaimed=true;SFX.win();render();
+}
 function gachaRefreshDay(){
   const st=gachaState();
   if(st.date!==gachaToday()){st.date=gachaToday();st.countToday=0;saveGacha();}
@@ -9465,7 +9513,6 @@ function gachaBackArt(rarity){
 function openGacha(){
   SFX.button();stopChallenge();G.mode="run";G.ch=null;
   const st=gachaRefreshDay();
-  G.gachaGiftMsg=!!G.gachaGiftPending;G.gachaGiftPending=false;
   G.screen="gacha";G.phase="gacha";render();
 }
 function gachaHtml(){
@@ -9478,9 +9525,6 @@ function gachaHtml(){
     +'<span class="chip stoneChip">'+px("gem")+" "+st.stones+"石</span>"
     +'<span class="chip">'+px("repeat")+" 今日"+st.countToday+"回</span></div>"
     +'<p style="text-align:center;color:#cfe8ff;margin:6px 0 0">引いたカードは1枚だけデッキに入れて持ち込めるよ</p>';
-  if(G.gachaGiftMsg)
-    h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'
-      +px("gift")+" プレゼント "+GACHA_GIFT_STONES+"石</p>";
   if(G.gachaMsg)
     h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'+esc(G.gachaMsg)+"</p>";
   // 祭壇: 放射光+後光の前で1枚だけが浮く(1枚引き)
@@ -9559,7 +9603,7 @@ function drawGacha(){
   const name=gachaRollCard();
   st.picks.push(name);
   saveGacha();
-  G.gachaMsg="";G.gachaGiftMsg=false;G.gachaLastDraw=name;
+  G.gachaMsg="";G.gachaLastDraw=name;
   showGachaFx([name],()=>{
     SFX.win();render();
     const ov=document.querySelector(".overlay");
