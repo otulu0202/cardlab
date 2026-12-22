@@ -2081,6 +2081,26 @@ body:has(#pendingBar) #queueBar{top:122px}
 .enhSlot .card{width:100%}
 .enhLabel{margin-top:5px;font-size:13px;color:#ffd76a;line-height:1.35}
 </style>
+<style id="cardlist-20261222">
+/* 2026-12-22: タイトルから開くカード一覧。4枚横並び・名前とレアリティ/解放状態は短いラベル・長文なし */
+.overlay:has(.cardListPanel){align-items:flex-start}
+.cardListPanel{max-width:860px;width:100%;text-align:left}
+.cardListHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cardListHead h1{margin-right:auto}
+.cardListFilters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.costFilterBtn{min-width:44px;padding:7px 10px;font-size:15px}
+.costFilterBtn.active{background:#b8860b;color:#fff;border-color:#ffe082}
+.cardListSectionTitle{margin:16px 0 6px;font-size:18px;color:#ffd76a}
+.cardListGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cardListSlot{position:relative;min-width:0}
+.cardListSlot .card{width:100%}
+.cardListName{margin-top:4px;font-size:12.5px;line-height:1.25;text-align:center;color:#eef2ff;min-height:2.5em;overflow-wrap:anywhere}
+.cardListMeta{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;min-height:20px}
+.cardListMeta .rarity{font-size:11px;padding:1px 5px;white-space:nowrap}
+.cardListLock{position:absolute;left:-3px;top:-3px;z-index:8;background:#263238;color:#ffd76a;border:2px solid #ffd76a;padding:1px 5px;font-size:12px;line-height:1.3;box-shadow:2px 2px 0 rgba(0,0,0,.55);pointer-events:none}
+.cardListOff{position:absolute;right:-3px;top:24px;z-index:8;background:#4a148c;color:#fff;border:2px solid #cdb4f0;padding:1px 5px;font-size:11px;line-height:1.3;box-shadow:2px 2px 0 rgba(0,0,0,.55);pointer-events:none}
+@media(max-width:640px){.cardListGrid{gap:6px}.cardListName{font-size:11.5px}.costFilterBtn{min-width:29px;padding:6px 4px;font-size:14px}.cardListFilters{gap:4px}}
+</style>
 </head>
 <body>
 <svg id="arrowSvg" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ffee58" fill-opacity="0.9"/></marker><marker id="ahHot" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L4,0 L4,2 L8,2 L8,6 L4,6 L4,8 L0,8 Z" fill="#ff1744" fill-opacity="0.95"/></marker></defs><line id="arrowGlow" stroke="#ffee58" stroke-width="11" stroke-linecap="square" opacity="0.18"/><line id="arrowLine" stroke="#ffee58" stroke-width="6" stroke-linecap="square" stroke-dasharray="8 5" marker-end="url(#ah)" opacity="0.75"/></svg>
@@ -8239,10 +8259,104 @@ function startHtml(){
     +((unlockTickets()>=UNLOCK_TICKET_COST&&lockedCardNames().length)
       ?'<span class="unlockBadge">'+px("unlock")+' 解放できる</span>':"")
     +'</button></div>'
+    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#1565c0" onclick="openCardList()">'+px("deck")+' カード一覧</button></div>'
     +'<div style="margin-top:14px">'+deckButtonHtml()
     +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
     +"</div></div>";
   return h;
+}
+
+/* ================= カード一覧(2026-12-22) =================
+   タイトルから開く図鑑画面。出現する全カード(初期デッキ+展開号令プール+
+   敵初期デッキの掃討の騎士)をコスト順に並べ、トークンとお荷物は
+   区別できるよう別セクションにする。他系統(聖盾騎士など出現しない
+   カード)は含めない。タップで既存の効果ポップアップ。 */
+function cardListMainTemplates(){
+  const seen=new Set(),out=[];
+  const add=t=>{if(t&&!seen.has(t.name)){seen.add(t.name);out.push(cloneTmpl(t));}};
+  starterDeckTemplates().forEach(add);
+  POOL.filter(r=>archetypeOfName(r[0])===0).forEach(r=>add(tmplFromRow(r)));
+  add(ENEMY_SWAP_TEMPLATES["掃討の騎士"]);
+  return out.sort((a,b)=>a.cost-b.cost||
+    poolIndexByName(a.name)-poolIndexByName(b.name));
+}
+function cardListTokenTemplates(){
+  return [
+    {name:"機械人形",emoji:"",cost:0,attack:1,hp:1,ability:"mechDoll",
+      text:"突進。相手のターン終了時に消滅する",isSpell:false},
+    {name:"見習い兵士",emoji:"",cost:0,attack:1,hp:1,ability:"",
+      text:"効果なし",isSpell:false},
+    {name:"見習い兵士",emoji:"",cost:0,attack:1,hp:2,ability:"",
+      text:"効果なし",isSpell:false},
+    {name:"フェアリー",emoji:"",cost:1,attack:1,hp:1,ability:"fairy",
+      text:"効果なし",isSpell:false}
+  ];
+}
+function cardListSlotHtml(t,i,kind){
+  const m=makeCard(cloneTmpl(t));m.id=-(2000+i);
+  const locked=kind==="main"&&isCardLocked(t.name);
+  const off=kind==="main"&&isCardAppearanceOff(t.name);
+  const starterOnly=kind==="main"&&archetypeOfName(t.name)<0;
+  const note=locked?"解放チケット"+UNLOCK_TICKET_COST+"枚で解放"
+    :off?"登場OFF"
+    :kind==="token"?"トークン"
+    :kind==="retry"?"リトライでデッキに加わる"
+    :t.name==="掃討の騎士"?"敵の初期デッキ"
+    :starterOnly?"初期デッキ":"";
+  let h='<div class="cardListSlot">'
+    +cardHtml(m,{preview:true,note:note||undefined});
+  if(locked)h+='<span class="cardListLock">'+px("lock")+'</span>';
+  if(off)h+='<span class="cardListOff">OFF</span>';
+  h+='<div class="cardListName">'+esc(t.name)+'</div>'
+    +'<div class="cardListMeta">';
+  if(kind==="main"){const r=rarityOfName(t.name);
+    h+='<span class="rarity '+r+'">'+RARITIES[r].label+'</span>';}
+  else h+='<span class="rarity normal">'+(kind==="token"?"トークン":"お荷物")+'</span>';
+  if(locked)h+='<span class="rarity epic">'+px("lock")+' 未解放</span>';
+  h+='</div></div>';
+  return h;
+}
+function cardListSectionHtml(title,list,kind,filter,base){
+  const rows=list.filter(t=>filter<0||t.cost===filter);
+  if(!rows.length)return "";
+  let h='<h2 class="cardListSectionTitle">'+esc(title)
+    +' '+rows.length+'枚</h2>'
+    +'<div class="cardListGrid">';
+  rows.forEach((t,i)=>{h+=cardListSlotHtml(t,base+i,kind);});
+  return h+'</div>';
+}
+function cardListHtml(){
+  const filter=(G.cardListCost==null?-1:G.cardListCost);
+  const main=cardListMainTemplates(),tokens=cardListTokenTemplates(),
+    retry=RETRY_CARDS.map(cloneTmpl);
+  const costs=[...new Set([...main,...tokens,...retry].map(t=>t.cost))]
+    .sort((a,b)=>a-b);
+  let h='<div class="overlay"><div class="panel cardListPanel">'
+    +'<div class="cardListHead"><h1>'+px("deck","pxMid")+' カード一覧</h1>'
+    +'<span class="chip">全'+(main.length+tokens.length+retry.length)+'枚</span>'
+    +'<button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button></div>'
+    +'<div class="cardListFilters">'
+    +'<button class="sub costFilterBtn'+(filter<0?" active":"")
+    +'" onclick="setCardListCost(-1)">全</button>';
+  for(const c of costs)
+    h+='<button class="sub costFilterBtn'+(filter===c?" active":"")
+      +'" onclick="setCardListCost('+c+')">'+c+'</button>';
+  h+='</div>'
+    +cardListSectionHtml("カード",main,"main",filter,0)
+    +cardListSectionHtml("トークン",tokens,"token",filter,500)
+    +cardListSectionHtml("お荷物",retry,"retry",filter,600)
+    +'<div style="text-align:center;margin-top:18px">'
+    +'<button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button>'
+    +'</div></div></div>';
+  return h;
+}
+function openCardList(){SFX.button();G.screen="cardlist";render();}
+function setCardListCost(c){
+  const ov=document.querySelector(".overlay");
+  const top=ov?ov.scrollTop:0;
+  G.cardListCost=c;SFX.button();render();
+  const ov2=document.querySelector(".overlay");
+  if(ov2)ov2.scrollTop=top;
 }
 function challengeHtml(){
   const cd=G.challengeData;
@@ -9019,6 +9133,7 @@ function render(){
   if(G.screen==="challenge"){morphApp(challengeHtml());refreshAttackArrow();return;}
   if(G.screen==="versus"){morphApp(versusScreenHtml());refreshAttackArrow();return;}
   if(G.screen==="ticketshop"){morphApp(ticketShopHtml());refreshAttackArrow();return;}
+  if(G.screen==="cardlist"){morphApp(cardListHtml());refreshAttackArrow();return;}
   if(G.screen==="freeshop"){morphApp(freeShopHtml());refreshAttackArrow();return;}
   if(G.screen==="retry"){morphApp(retryHtml());refreshAttackArrow();return;}
   if(G.screen==="deckpick"){morphApp(deckPickHtml());refreshAttackArrow();return;}
