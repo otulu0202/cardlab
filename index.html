@@ -2633,7 +2633,7 @@ const POOL=[
 ["御者の娘","",2,2,2,"lastToken","死亡時、見習い兵士(1/1)を1体召喚"],
 ["妖精の案内人","",1,1,1,"bounce","登場時、味方1体を手札に戻し、相手のモンスター1体に1ダメージ"],
 ["巫女","",3,1,4,"totem","味方全体+1攻撃。登場時、フェアリー(1コスト1/1)1枚を手札に加える"],
-["軍曹","",4,1,4,"token2BuffAll","登場時、見習い兵士(1/1)を2体召喚。エンハンス6：6PPで出すと、味方全体+1/+1"],
+["軍曹","",3,1,3,"token2BuffAll","エンハンス5：5PPで出すと、見習い兵士(1/1)を2体召喚し、味方全体+1/+1"],
 ["死体集め","",4,3,3,"corpse","登場時、墓地のカードをランダムに2枚まで召喚(登場時効果は発動しない)"],
 ["水晶の獅子","",6,2,5,"lion","守護。相手モンスターの数だけコスト-1"],
 ["不死の軍団長","",3,1,1,"undeadLord","聖なる盾。登場時、味方全体に「死亡時、見習い兵士(1/1)を1体召喚」を付与"],
@@ -2686,11 +2686,11 @@ const POOL=[
 ["猛進の騎兵","",4,3,2,"randomPingDraw","突進。登場時、相手の場のカード1枚にランダムに3ダメージ。カードを2枚引く"],
 ["鍛冶の見習い","",3,2,2,"handBuffAll","登場時、手札のモンスター全体+1/+1し、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を1枚手札に加える"],
 ["炎の雨","",4,1,1,"aoe2","登場時、相手のモンスター全体に2ダメージ。自分のリーダーに2ダメージ"],
-["暗殺者","",5,5,1,"destroyMonster","登場時、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
+["暗殺者","",2,2,1,"destroyMonster","エンハンス5：5PPで出すと、+3/+0され、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
 ["大火炎","",6,1,1,"aoe3","登場時、相手のモンスター全体に3ダメージ。この効果で倒したモンスター1体につきカードを1枚引く。自分のリーダーに2ダメージ"],
 ["増援の総隊長","",6,2,2,"reinforcement","登場時、全てのカードから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードの登場時効果は発動する"],
 ["総攻撃の将軍","",7,4,4,"generalAssault","登場時、突進を持つ見習い兵士(1/1)を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
-["双頭のドラゴン","",5,3,4,"doubleStorm","疾走。登場時、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を1枚手札に加える。エンハンス8：8PPで出すと、2回攻撃できる"], // 2026-12-23: 8コスト3/3・2回攻撃から5コスト3/4・エンハンス8で2回攻撃へ
+["双頭のドラゴン","",5,2,5,"doubleStorm","疾走。2回攻撃。エンハンス8：8PPで出すと、+2/+2"], // 2026-12-23: 8コスト3/3・2回攻撃から5コスト3/4・エンハンス8で2回攻撃へ
 /* 2026-12-21追加: 甲賀の忍び。通常プール(解放ショップには入れない。今後の追加カードも通常プール)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ(DECK_CODE_CARDS参照) */
 ["甲賀の忍び","",1,1,1,"storm","疾走"],
@@ -2698,8 +2698,8 @@ const POOL=[
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
 ["大剣の乙女","",5,3,5,"greatswordMaiden","登場時、最大PPを1増やし、自分のリーダーのHPを3回復。自分のターン開始時、自分のリーダーのHPを3回復し、カードを1枚引く"],
-["城壁の巨女","",5,3,6,"wallGiant","守護。死亡時、守護を持つ見習い兵士(1/1)を2体召喚"],
-["戦場の暴君","",5,6,5,"tyrant","自分の場のカードを全て破壊して、破壊した枚数だけコストを下げて出すこともできる。その方法で出したら、相手リーダーと相手のモンスター全体に破壊した枚数だけダメージ"],
+["城壁の巨女","",5,3,5,"wallGiant","守護。死亡時、守護を持つ見習い兵士(1/1)を2体召喚"],
+["戦場の暴君","",8,8,8,"tyrant","自分の場のカードを全て破壊して、破壊した枚数だけコストを下げて出すこともできる。その方法で出したら、相手のモンスター全体に破壊した枚数だけダメージ"],
 ["竜血の女王","",7,6,8,"dragonQueen","突進。モンスターにのみ3回攻撃できる"],
 /* 2026-12-21追加: PPブースト4枚。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
@@ -2711,7 +2711,7 @@ const POOL=[
 /* 2026-12-21追加: 切り札「運命の女神」。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
-["運命の女神","",8,5,5,"fateGoddess","登場時、手札とデッキからランダムなカードを場に出せるだけ召喚。召喚されたカードの登場時効果は発動しない"],
+["運命の女神","",8,5,5,"fateGoddess","登場時、全てのカードから5コスト以上のカードをランダムに場に出せるだけ召喚。召喚されたカードの登場時効果は発動しない"],
 /* 2026-12-22追加: 1コスト4枚(正式名。絵は仮で既存ドット絵流用、後で本絵を差し替え)。
    通常プール(解放ショップには入れない)。デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
 ["捨て身の伝令","",1,1,1,"rushDrawDeath","突進。死亡時、カードを1枚引く"],
@@ -2734,7 +2734,7 @@ const POOL=[
    絵は仮で既存ドット絵流用(TEMP_ART_ALIASES参照、本絵が来たら差し替え)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ。
    世界樹の守り手は同日削除(旧セーブ・旧コードはCARD_NAME_ALIASESで本カードへ置換移行) */
-["人形劇場の女王","",6,4,4,"dollQueen","登場時、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を2枚手札に加える。手札の機械人形は+1/+0され疾走を持つ。このカードが場にいる間に手札に加えた機械人形も+1/+0され疾走を持つ。この効果はこのカードが場を離れても消えない"],
+["人形劇場の女王","",6,4,4,"dollQueen","突進。登場時、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を2体召喚。手札と場の機械人形は+1/+0され疾走を持つ。このカードが場にいる間に手札に加えた機械人形も+1/+0され疾走を持つ。このカードが場を離れても、付いた+1/+0と疾走は消えない"],
 /* 2026-12-23: 掃討の騎士を初期デッキ+通常プールへ、聖騎士は初期デッキを外れて
    通常プールへ(登場時 味方1人に+2/+2)。デッキコードのカタログでは
    LATE_CARDS扱いにして既存の番号(敵初期デッキ枠/STARTER枠)を守る */
@@ -2864,21 +2864,21 @@ const NEW_CARDS_RARITY={
   // 2コスト
   "氷の騎士":"normal","影の狼":"rare","集う戦士":"normal","御者の娘":"normal",
   "火花の射手":"rare","門番の兵士":"rare","からくり職人":"normal",
-  "スライム娘":"rare","魔力の泉":"rare","戦場の指揮官":"legend",
+  "スライム娘":"rare","魔力の泉":"rare","戦場の指揮官":"legend","暗殺者":"rare",
   // 3コスト
-  "炎の魔女":"normal","旗手":"epic","巫女":"epic","不死の軍団長":"rare",
+  "炎の魔女":"normal","旗手":"epic","巫女":"epic","不死の軍団長":"rare","軍曹":"legend",
   "鉄壁の騎士":"rare","炎弾の魔術師":"epic","鍛冶の見習い":"normal",
   "精霊の加護":"rare","宝石少女":"normal","人形工房の主":"rare",
   // 4コスト
-  "軍曹":"legend","死体集め":"epic","猛進の騎兵":"normal","炎の雨":"epic",
+  "死体集め":"epic","猛進の騎兵":"normal","炎の雨":"epic",
   "時詠みの巫女":"normal","掃討の騎士":"rare","聖騎士":"epic",
   // 5コスト
-  "水晶の獅子":"legend","女王の号令":"epic","暗殺者":"rare",
+  "水晶の獅子":"legend","女王の号令":"epic",
   "双頭のドラゴン":"epic","大剣の乙女":"normal","城壁の巨女":"rare",
-  "戦場の暴君":"normal","星詠みの賢者":"legend",
+  "星詠みの賢者":"legend",
   // 6コスト以上
   "大火炎":"epic","増援の総隊長":"epic","人形劇場の女王":"legend",
-  "総攻撃の将軍":"epic","竜血の女王":"legend","運命の女神":"legend"};
+  "総攻撃の将軍":"epic","竜血の女王":"legend","運命の女神":"legend","戦場の暴君":"normal"};
 function archetypeOfName(n){
   if(n==="見習いクノイチ"||n==="氷の騎士"||n==="影の狼"||n==="炎の魔女")
     return -1; // 初期デッキ専用(レアリティ表には載っている)
@@ -2920,10 +2920,10 @@ function rollRarity(rates){
 const UNLOCK_TICKET_COST=5;
 const LOCKED_CARDS=[
   "妖精使い","妖精の案内人",          // 1コスト
-  "からくり職人","御者の娘","スライム娘", // 2コスト(3枚)
+  "からくり職人","御者の娘","スライム娘","暗殺者", // 2コスト(4枚。暗殺者は2026-12-23に2コスト化)
   "炎弾の魔術師","鍛冶の見習い",              // 3コスト
   "炎の雨", // 4コスト(親子の義勇兵は2026-12-22削除で解放枠15枚に)
-  "女王の号令","暗殺者","双頭のドラゴン", // 5コスト(双頭のドラゴンは2026-12-23に5コスト化)
+  "女王の号令","双頭のドラゴン", // 5コスト(双頭のドラゴンは2026-12-23に5コスト化)
   "水晶の獅子", // 6コスト(2026-12-23に5→6コストへ調整)
   "大火炎","増援の総隊長",            // 6コスト
   "総攻撃の将軍"                       // 7コスト
@@ -3799,7 +3799,7 @@ function enhanceLabel(kind){
    自動でエンハンスのコストを消費して追加効果が発動する。
    PPが足りなければ通常コストで出る。
    ショップの「強化」(enh)とは別物。対象は能力キーで引く。 */
-const XENHANCE_COST={commander:4,doubleStorm:8,token2BuffAll:6}; // 戦場の指揮官: エンハンス4 / 双頭のドラゴン: エンハンス8 / 軍曹: エンハンス6(2026-12-23)
+const XENHANCE_COST={commander:4,doubleStorm:8,token2BuffAll:5,destroyMonster:5}; // 戦場の指揮官: エンハンス4 / 双頭のドラゴン: エンハンス8 / 軍曹: エンハンス5 / 暗殺者: エンハンス5(2026-12-23)
 function isEnhanceCard(c){return !!(c&&XENHANCE_COST[c.ability]);}
 // 今このカードを出したら実際に払うコストとエンハンス発動可否。
 // availPP省略時は現在の残りPPで判定する(先行入力キューでは予約分を引いた値)。
@@ -3812,8 +3812,8 @@ function playCostOf(c,opp,availPP){
   return{cost:effCost(c,opp),xenh:false};
 }
 // 代替コストで出す選択肢(2026-12-23 戦場の暴君を追加)。
-// 指揮官=エンハンス4。暴君=自分の場を全て破壊して、破壊した枚数だけ
-// コストを下げる(1枚=4PP/2枚=3PP/3枚=2PP/4枚=1PP/5枚=0PP)。
+// 指揮官=エンハンス4。暴君(8コスト)=自分の場を全て破壊して、破壊した枚数だけ
+// コストを下げる(1枚=7PP/2枚=6PP/3枚=5PP/4枚=4PP/5枚=3PP)。
 // 旧「破壊した枚数-1」PPは1枚破壊で0PPになり少なく壊すほど安い逆転が
 // あったため、2026-12-23に枚数分だけ下がる形へ修正。
 // (場に1体以上いるときだけ。0PPもあり得るのでnullと区別する)。
@@ -3836,7 +3836,7 @@ function effCost(c,opp){let v=c.cost;const s=side(opp);if(!s)return v;
   if(c.ability==="lion")v-=side(!opp).field.filter(x=>x).length; // 相手モンスターの数だけ軽減(2026-12-21)
   if(c.ability==="handGiant")v-=s.hand.length;
   return Math.max(0,v);}
-function maxAttacks(m,opp){return m.ability==="dragonQueen"?3:(m.ability==="doubleStorm"&&m.xenhUsed)?2:1;} // 双頭はエンハンス8で出したときだけ2回攻撃
+function maxAttacks(m,opp){return m.ability==="dragonQueen"?3:m.ability==="doubleStorm"?2:1;} // 双頭は常時2回攻撃(2026-12-23)
 function queuedCount(id){return G.queue.filter(q=>q.attackerId===id).length;}
 function canAttackNow(m,opp,targetLeader){
   const s=side(opp);
@@ -3847,17 +3847,23 @@ function canAttackNow(m,opp,targetLeader){
   const used=(s.attacksUsed[m.id]||0)+(!opp?queuedCount(m.id):0);
   return used<maxAttacks(m,opp);
 }
-/* 人形劇場の女王(2026-12-22): 登場時に手札にある機械人形と、女王が場にいる間に
-   手札に加えた機械人形は+1/+0・疾走。女王が場を離れても付いたバフは消えない
+/* 人形劇場の女王(2026-12-22、2026-12-23変更): 突進。登場時に機械人形2体を
+   場に召喚し、手札と場の機械人形は+1/+0・疾走。女王が場にいる間に
+   手札に加えた機械人形にも付く。女王が場を離れても付いたバフは消えない
    (離れた後に生成された機械人形には付かない)。
-   手札の機械人形のattackを直接増やしdollQueenBuffフラグで二重適用を防ぐ。
-   場に出した機械人形は+1/+0と疾走(dollQueenBuff)を保持したまま出る。 */
+   attackを直接増やしdollQueenBuffフラグで二重適用を防ぐ。場の人形は
+   疾走になるので召喚酔い・突進制限を外す。 */
 function syncDollQueenAura(opp){
   const s=side(opp);if(!s)return;
   if(!s.field.some(a=>a&&a.ability==="dollQueen"))return; // 女王不在では新規に付かない(付いた分は維持)
   for(const c of s.hand){
     if(c.ability!=="mechDoll"||c.dollQueenBuff)continue;
     c.attack+=1;c.dollQueenBuff=true;
+  }
+  for(const c of s.field){
+    if(!c||c.ability!=="mechDoll")continue;
+    if(!c.dollQueenBuff){c.attack+=1;c.dollQueenBuff=true;}
+    s.sick.delete(c.id);s.rushOnly.delete(c.id); // 疾走: リーダーにも攻撃可
   }
 }
 function hasStorm(m,opp,playedBefore){
@@ -4178,6 +4184,11 @@ function onCardPlayed(opp){
     if(c.ability==="spellboost")c.cost=Math.max(0,c.cost-1);
   }
 }
+function resetXenhStatBuff(m){
+  // エンハンスで付いたスタッツ(双頭+2/+2・暗殺者+3/+0)は手札に戻ると消える
+  if(m&&m.xenhStatBuff){m.attack-=m.xenhStatBuff[0];m.maxHP-=m.xenhStatBuff[1];
+    m.hp=Math.min(m.hp,m.maxHP);delete m.xenhStatBuff;}
+}
 function bounce(opp,index){
   const s=side(opp),m=s.field[index];if(!m)return;
   const el=cardElById(m.id);
@@ -4185,6 +4196,7 @@ function bounce(opp,index){
   SFX.bounce();
   s.field[index]=null;
   if(s.tempAtk[m.id]){m.attack-=s.tempAtk[m.id];delete s.tempAtk[m.id];}
+  resetXenhStatBuff(m);
   m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;m.xenhUsed=false;
   s.sick.delete(m.id);s.rushOnly.delete(m.id);delete s.attacksUsed[m.id];s.buffed.delete(m.id);
   const r=addToHand(opp,m);
@@ -4215,10 +4227,10 @@ function placeMonster(m,opp,slot,playedBefore,fromEdge,suppressOnSummon){
   if(defaultShield(m.ability))m.shield=true;
   if(m.ability==="bell")m.counter=2;
   s.field[slot]=m;
-  syncDollQueenAura(opp); // 女王が場に出たら手札の機械人形に+1/+0・疾走
+  syncDollQueenAura(opp); // 女王が場に出たら手札と場の機械人形に+1/+0・疾走
   refreshConditionals(opp);
   if(hasStorm(m,opp,playedBefore)){s.sick.delete(m.id);s.rushOnly.delete(m.id);}
-  else if(["charge","dragonQueen","rushDrawDeath","mechDoll","commander","starSpirit","randomPingDraw"].includes(m.ability)){s.sick.delete(m.id);s.rushOnly.add(m.id);} // 突進
+  else if(["charge","dragonQueen","rushDrawDeath","mechDoll","commander","starSpirit","randomPingDraw","dollQueen"].includes(m.ability)){s.sick.delete(m.id);s.rushOnly.add(m.id);} // 突進
   else s.sick.add(m.id);
   G.summonedId=m.id;
   // summonedクラスを残し続けると再描画のたびにsummonPopが再生され点滅するので、
@@ -4330,9 +4342,9 @@ function onSummon(m,opp){
       G.message=sideName(opp)+"の"+m.name+"！コピーを召喚";
       break;}
     case "doubleStorm":
-      addToHand(opp,makeCard({name:"機械人形",emoji:"",cost:0,attack:1,hp:1,ability:"mechDoll",text:"突進。相手のターン終了時に消滅する"}));syncDollQueenAura(opp);
-      // エンハンス8で出したときだけ2回攻撃(通常5コスト・他カードからの召喚は1回)
-      if(m.xenhUsed){G.message=sideName(opp)+"の"+m.name+"！エンハンス！2回攻撃できる";SFX.buff();}
+      // 5コスト2/5・疾走・2回攻撃。エンハンス8で+2/+2(機械人形は削除)
+      if(m.xenhUsed&&!m.xenhStatBuff){m.attack+=2;m.hp+=2;m.maxHP+=2;m.xenhStatBuff=[2,2];
+        G.message=sideName(opp)+"の"+m.name+"！エンハンス！+2/+2";SFX.buff();}
       break;
     case "commander":
       // エンハンスで出したときだけ、自分の場のカード全て+1/+1(自身も含む)
@@ -4341,13 +4353,12 @@ function onSummon(m,opp){
         SFX.buff();}
       break;
     case "token2BuffAll":{
-      // 軍曹(2026-12-23): 通常4コストは見習い兵士2体召喚のみ。
-      // エンハンス6で出したときだけ、自身と召喚した分を含む味方全体+1/+1
-      summonTokens(opp,2);
-      if(m.xenhUsed){buffAll(opp,1,1);
-        G.message=sideName(opp)+"の"+m.name+"！エンハンス！見習い兵士2体召喚、味方全体+1/+1";}
-      else G.message=sideName(opp)+"の"+m.name+"！見習い兵士2体召喚";
-      SFX.buff();break;}
+      // 軍曹(2026-12-23): 通常3コスト1/3のみ。エンハンス5で出したときだけ
+      // 見習い兵士2体召喚し、自身と召喚した分を含む味方全体+1/+1
+      if(m.xenhUsed){summonTokens(opp,2);buffAll(opp,1,1);
+        G.message=sideName(opp)+"の"+m.name+"！エンハンス！見習い兵士2体召喚、味方全体+1/+1";
+        SFX.buff();}
+      break;}
     case "randomPingDraw":{
       // 猛進の騎兵(2026-12-23修正): 相手の場のカード1枚にランダムに3ダメージ(リーダーには飛ばない)+2ドロー
       const foes=side(!opp).field.map((x,i)=>x?i:-1).filter(i=>i>=0);
@@ -4476,8 +4487,11 @@ function onSummon(m,opp){
       else beginPending("pingAny1",m,G.lastPaidCost);
       break;
     case "destroyMonster":
-      // 暗殺者(2026-12-23): 相手モンスター破壊+相手リーダー2ダメージ。
+      // 暗殺者(2026-12-23): 通常2コスト2/1のみ。エンハンス5で+3/+0され、
+      // 相手モンスター破壊+相手リーダー2ダメージ。
       // 相手モンスターがいなければリーダー2ダメージだけ発生する。
+      if(!m.xenhUsed)break;
+      if(!m.xenhStatBuff){m.attack+=3;m.xenhStatBuff=[3,0];}
       if(opp||G.mode==="challenge"){const t=aiDestroyIndex(opp);
         if(t!==null)destroyMonsterAt(opp,t,m.name);
         if(G.phase!=="finished")damageLeader(!opp,2);
@@ -4564,8 +4578,22 @@ function onSummon(m,opp){
       s.delayedDraws.push(2);
       G.message=sideName(opp)+"の"+m.name+"！2ターン後のターン開始時に2ドロー";
       break;
-    case "dollMaker":case "dollGuide":case "dollWorkshop":case "dollQueen":{
-      const n=(m.ability==="dollWorkshop"||m.ability==="dollQueen")?2:1; // 人形工房の主・人形劇場の女王は2枚
+    case "dollQueen":{
+      // 人形劇場の女王(2026-12-23): 機械人形2体を場に召喚(手札ではない)。
+      // 召喚した人形と手札・場の既存人形に+1/+0・疾走(syncDollQueenAura)
+      let summoned=0;
+      for(let i=0;i<2;i++){
+        const slot=firstEmpty(opp);if(slot<0)break;
+        const doll=makeCard({name:"機械人形",emoji:"",cost:0,attack:1,hp:1,
+          ability:"mechDoll",text:"突進。相手のターン終了時に消滅する"});
+        placeMonster(doll,opp,slot,0,false,true);summoned++;
+      }
+      syncDollQueenAura(opp);
+      G.message=sideName(opp)+"の"+m.name+"！機械人形を"+summoned+"体召喚、手札と場の機械人形に+1/+0・疾走";
+      SFX.buff();
+      break;}
+    case "dollMaker":case "dollGuide":case "dollWorkshop":{
+      const n=m.ability==="dollWorkshop"?2:1; // 人形工房の主は2枚
       let added=0;
       for(let i=0;i<n;i++){
         const r=addToHand(opp,makeCard({name:"機械人形",emoji:"",cost:0,attack:1,hp:1,
@@ -4591,10 +4619,11 @@ function onSummon(m,opp){
       break;}
     case "fateGoddess":return summonFateGoddess(m,opp);
     case "tyrant":{
+      // 戦場の暴君(2026-12-23): 8コスト8/8。代替コストで出したら
+      // 相手のモンスター全体に破壊枚数ダメージ(リーダーには入らない)
       const n=m.sacrificeCount||0;
       if(n>0){side(!opp).field.forEach((x,i)=>{if(x){applyDamage(!opp,i,n);addFloat((!opp?"e":"p")+i,"-"+n);}});SFX.hit();handleDeaths();
-        if(G.phase!=="finished")damageLeader(!opp,n);
-        G.message=sideName(opp)+"の"+m.name+"！相手リーダーとモンスター全体に"+n+"ダメージ";}
+        G.message=sideName(opp)+"の"+m.name+"！相手のモンスター全体に"+n+"ダメージ";}
       break;}
     case "totem":{
       addToHand(opp,makeCard({name:"フェアリー",emoji:"",cost:1,attack:1,hp:1,ability:"fairy",text:""}));
@@ -4607,37 +4636,33 @@ function onSummon(m,opp){
       break;}
   }
 }
-/* 運命の女神(2026-12-21): 手札+デッキからランダムなモンスターを
-   場に出せるだけ召喚する。選ばれたカードは手札/デッキから取り除かれる。
-   スペルは候補から除外。フェアリー等の手札の生成カードは候補に含める。
-   召喚されたカードの登場時効果は発動しない(運命の女神自身のコピーも連鎖しない)。
-   守護・疾走・突進・死亡時効果は通常通り。1体ずつ短縮提示で順に召喚する。 */
+/* 運命の女神(2026-12-21、2026-12-23変更): 全てのカード(出現プール)から
+   5コスト以上のカードをランダムに場に出せるだけ召喚する。手札・デッキは
+   減らない。ロック中・登場OFFも含む。同名の重複もあり得る。
+   召喚されたカードの登場時効果は発動しない(運命の女神自身も連鎖しない。
+   エンハンスも発動しない)。守護・疾走・突進・2回攻撃・死亡時効果は通常通り。
+   1体ずつ短縮提示で順に召喚する。 */
 async function summonFateGoddess(m,opp){
   const s=side(opp);
   const space=s.field.filter(x=>!x).length;
-  const cand=[];
-  for(const c of s.hand)if(!c.isSpell)cand.push({card:c,from:"hand"});
-  for(const c of s.deck)if(!c.isSpell)cand.push({card:c,from:"deck"});
+  const cand=cardListMainTemplates().filter(c=>!c.isSpell&&c.cost>=5);
   const count=Math.min(space,cand.length);
   if(count<=0){
     G.message=sideName(opp)+"の"+m.name+"！召喚できるカードがなかった";
     return;
   }
-  const picked=shuffle(cand.slice()).slice(0,count);
-  for(const it of picked){
-    const arr=it.from==="hand"?s.hand:s.deck;
-    const i=arr.findIndex(c=>c.id===it.card.id);
-    if(i>=0)arr.splice(i,1);
-  }
+  const picked=[];
+  for(let i=0;i<count;i++)
+    picked.push(makeCard(cand[Math.floor(Math.random()*cand.length)]));
   G.message=sideName(opp)+"の"+m.name+"！運命の糸が"+count+"体を呼び寄せる";
   SFX.skill();render();
   await sleep(420);
-  for(const it of picked){
+  for(const card of picked){
     const slot=firstEmpty(opp);
     if(slot<0)break;
-    await summonPresentation(it.card,opp,true);
-    placeMonster(it.card,opp,slot,0,false,true);
-    G.message=sideName(opp)+"の"+m.name+"！「"+it.card.name+"」を召喚(登場時効果なし)";
+    await summonPresentation(card,opp,true);
+    placeMonster(card,opp,slot,0,false,true);
+    G.message=sideName(opp)+"の"+m.name+"！「"+card.name+"」を召喚(登場時効果なし)";
     render();
     await sleep(150);
   }
@@ -5770,7 +5795,8 @@ function clickHand(id){
     if(G.queue.some(q=>q.type==="summon"&&q.cardId===id)){
       G.message=card.name+"はもう予約済みだよ";render();return;}
     const avail=G.p.pp-queuedReservedPP();
-    if(effCost(card,false)>avail&&altPlayCost(card,false)>avail){
+    const altC=altPlayCost(card,false);
+    if(effCost(card,false)>avail&&(altC===null||altC>avail)){
       G.message="PPが足りないよ(コスト"+effCost(card,false)+"／PP"+G.p.pp+")";
       render();return;}
     const queuedSummons=G.queue.filter(q=>q.type==="summon")
@@ -5789,7 +5815,7 @@ function chooseXenhance(useXenh){
   const id=G.xenhChoice.cardId;G.xenhChoice=null;
   const card=G.p.hand.find(c=>c.id===id);
   if(!card){render();return;}
-  if(useXenh&&altPlayCost(card,false)>G.p.pp-queuedReservedPP()){
+  if(useXenh&&(altPlayCost(card,false)===null||altPlayCost(card,false)>G.p.pp-queuedReservedPP())){
     G.message="PPが足りないよ(コスト"+altPlayCost(card,false)+"／PP"+G.p.pp+")";
     render();return;}
   SFX.button();
@@ -5811,8 +5837,8 @@ function enhanceChoiceHtml(){
       +'<button onclick="chooseXenhance(false)"'
       +((full||effCost(card,false)>avail)?" disabled":"")+'>'
       +effCost(card,false)+'PPで出す</button>'
-      +'<button onclick="chooseXenhance(true)"'+(xc>avail?" disabled":"")+'>'
-      +xc+'PP 場'+n+'枚を破壊</button>'
+      +'<button onclick="chooseXenhance(true)"'+((xc===null||xc>avail)?" disabled":"")+'>'
+      +(xc===null?"場にカードなし":xc+'PP 場'+n+'枚を破壊')+'</button>'
       +'<button class="sub" onclick="cancelXenhance()">キャンセル</button></div>';
   }
   return "";
@@ -5953,6 +5979,7 @@ function cancelPending(){
   if(pend.isSpell){G.message=pend.card.name+"の使用を取り消した";render();return;}
   const f=findOnField(pend.sourceId,false);
   if(f){G.p.field[f.index]=null;const m=f.m;
+      resetXenhStatBuff(m);
       m.hp=m.maxHP;m.frozen=false;m.shield=defaultShield(m.ability);m.deathToken=false;m.xenhUsed=false;
     G.p.sick.delete(m.id);G.p.rushOnly.delete(m.id);delete G.p.attacksUsed[m.id];
     G.p.hand.push(m);syncDollQueenAura(false);}
@@ -6357,7 +6384,7 @@ function aiSummonScore(c,opp){
   // 旧ボス級AI用: 軍曹・妖精使い・掃討を先に、全体バフ系を後に回す
   let sc=effCost(c,opp)*10;
   const foeField=side(!opp).field.filter(m=>m).length;
-  if(c.ability==="token2BuffAll")sc+=side(opp).pp>=6?-22:10; // 軍曹: エンハンス時は全体バフを他の召喚の後、通常時はトークンを先に
+  if(c.ability==="token2BuffAll")sc+=side(opp).pp>=5?-22:6; // 軍曹: エンハンス5で兵士2体+全体バフ(他の召喚の後)、通常3コスト1/3のみ
   else if(c.ability==="fairyTamer")
     sc+=side(opp).hand.length>=HAND_LIMIT?11:22; // 手札8枚ではフェアリー1枚が燃える
   else if(c.ability==="sweepKnight")sc+=foeField>=2?24:8;
@@ -6369,11 +6396,12 @@ function aiSummonScore(c,opp){
   else if(c.ability==="aoe2"||c.ability==="aoe3")
     sc+=(side(!opp).field.filter(m=>m).length>=2&&side(opp).leaderHP>4)?26:-30; // 2体以上+自傷込み
   else if(c.ability==="destroyMonster")
-    sc+=side(!opp).field.some(m=>m&&m.cost>=4)?24:-20;
+    sc+=side(opp).pp>=5?(side(!opp).field.some(m=>m&&m.cost>=4)?24:6):8; // 暗殺者: エンハンス5で破壊+リーダー2点、通常2コスト2/1
   else if(c.ability==="pingMonster"||c.ability==="pingAny")sc+=10;
   else if(c.ability==="bloodPing")sc+=side(!opp).field.some(m=>m)?10:-30;
   else if(c.ability==="delayedDraw")sc+=14;
-  else if(c.ability==="dollMaker"||c.ability==="dollGuide"||c.ability==="dollWorkshop"||c.ability==="dollQueen")sc+=side(opp).hand.length>=HAND_LIMIT?8:18;
+  else if(c.ability==="dollQueen")sc+=side(opp).field.filter(m=>!m).length>=3?22:10; // 女王: 場に機械人形2体+加護
+  else if(c.ability==="dollMaker"||c.ability==="dollGuide"||c.ability==="dollWorkshop")sc+=side(opp).hand.length>=HAND_LIMIT?8:18;
   else if(c.ability==="draw1")sc+=14; // 2/2+1ドロー
   else if(c.ability==="commander"){
     // 突進2/2。エンハンスで全体+1/+1できる盤面(味方2体以上・4PP以上)では優先し、
@@ -6392,11 +6420,9 @@ function aiSummonScore(c,opp){
     sc+=side(opp).maxPP<MAX_PP_CAP?18:-18; // 早く出すほど得(そのターンのPPは増えない)。上限到達後は後回し
   }
   else if(c.ability==="fateGoddess"){
-    // 場の空きと手札/デッキの残りが多いほど優先。空きが無いと切り札が腐る
-    const s2=side(opp),space2=s2.field.filter(x=>!x).length;
-    const rest=s2.hand.filter(x=>x.id!==c.id&&!x.isSpell).length+
-      s2.deck.filter(x=>!x.isSpell).length;
-    sc+=Math.min(Math.max(0,space2-1),rest)*16-(space2<=1||rest===0?30:0);
+    // 全カードから5コスト以上を場いっぱい召喚。場の空きが多いほど優先
+    const space2=side(opp).field.filter(x=>!x).length;
+    sc+=Math.max(0,space2-1)*16-(space2<=1?30:0);
   }
   return sc;
 }
@@ -6408,11 +6434,11 @@ function aiMonsterValue(m,opp){
   else if(m.guard)v+=1.6;
   if(m.ability==="starSpirit")v-=2.2;   // 相手ターン終了で破壊される
   if(m.ability==="undeadLord")v+=1.0;
-  if(m.ability==="doubleStorm"&&m.xenhUsed)v+=effAtk(m,opp)*0.9; // エンハンス時の2回攻撃分の打点
+  if(m.ability==="doubleStorm")v+=effAtk(m,opp)*0.9; // 2回攻撃分の打点
   if(m.ability==="dragonQueen")v+=effAtk(m,opp)*1.1; // 3回攻撃(盤面処理)の打点
   if(m.ability==="greatswordMaiden")v+=2.6; // 回復+ドロー
   if(m.ability==="iceKnight")v+=1.4; // 毎ターン凍結
-  if(m.ability==="dollQueen")v+=2.6; // 手札の機械人形への+1/+0・疾走の加護
+  if(m.ability==="dollQueen")v+=2.6; // 手札と場の機械人形への+1/+0・疾走の加護
   if(m.ability==="splitSlime")v-=1.8; // 死んでも2/1が残る
   if(m.ability==="wallGiant")v-=2.6; // 死んでも守護1/1が2体残る
   if(m.shield)v+=1.6;
@@ -6430,7 +6456,7 @@ function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
   else if(m.guard)v+=1.8;
   if(m.ability==="starSpirit")v-=2.0;   // 相手ターン終了で破壊される
   if(m.ability==="undeadLord")v+=1.2;
-  if(m.ability==="doubleStorm"&&m.xenhUsed)v+=effAtk(m,opp)*1.0;
+  if(m.ability==="doubleStorm")v+=effAtk(m,opp)*1.0;
   if(m.ability==="dragonQueen")v+=effAtk(m,opp)*1.2;
   if(m.ability==="greatswordMaiden")v+=2.8;
   if(m.ability==="iceKnight")v+=1.6;
@@ -6467,10 +6493,11 @@ function aiCardValue(c,opp,phase,level,useXenh){
       break;
     case "token2Plain":v+=tokens(2);break;
     case "token2BuffAll":{
-      // 見習い兵士2体。全体+1/+1はエンハンス6で出したときだけ
+      // 通常3コスト1/3のみ。エンハンス5で見習い兵士2体+全体+1/+1
       // (追加2PP分は下で引く。場が埋まっている分は割引)
-      const summoned=Math.min(2,Math.max(0,space-1));
-      v+=summoned*1.9+(useXenh?(ownCount+1+summoned)*1.4:0);break;}
+      if(useXenh){const summoned=Math.min(2,Math.max(0,space-1));
+        v+=summoned*1.9+(ownCount+1+summoned)*1.4;}
+      break;}
     case "lastToken":v+=1.7;break;
     case "fairyTamer":{
       // 出した直後の手札は1枚減るので、入るフェアリーは
@@ -6534,26 +6561,32 @@ function aiCardValue(c,opp,phase,level,useXenh){
       v+=t===-1?(foe.leaderHP<=1?30:1.1):1.2;
       break;}
     case "destroyMonster":{
-      const t=aiDestroyIndex(opp);
-      if(t===null)v+=foe.leaderHP<=2?30:0.4; // リーダー2ダメージだけでも出せる
-      else{const d=foe.field[t];
-        v+=aiThreatValue(d,!opp)*0.85-(d.cost<=2?2.2:0)+1.5;} // 破壊+リーダー2ダメージ
+      // 通常2コスト2/1のみ。エンハンス5で+3/+0・破壊・リーダー2ダメージ
+      if(useXenh){v+=3*1.05;
+        const t=aiDestroyIndex(opp);
+        if(t===null)v+=foe.leaderHP<=2?30:0.4; // リーダー2ダメージだけでも出せる
+        else{const d=foe.field[t];
+          v+=aiThreatValue(d,!opp)*0.85-(d.cost<=2?2.2:0)+1.5;}} // 破壊+リーダー2ダメージ
       break;}
     case "splitSlime":v+=2.3;break; // 死亡時2/1バニラ(遅効性を割引)
     case "rushDrawDeath":v+=1.2+1.5;break; // 突進+死亡時1ドロー
     case "mechDoll":v+=0.9;break; // 0コスト突進。相手ターン終了で消滅する分を割引
     case "delayedDraw":v+=2.7;break; // 2ターン後の2ドロー(遅効性を割引)
-    case "dollMaker":case "dollGuide":case "dollWorkshop":case "dollQueen":{
-      const want=(c.ability==="dollWorkshop"||c.ability==="dollQueen")?2:1;
+    case "dollQueen":{
+      // 突進4/4+場に機械人形2体(2/1・疾走、相手ターン終了で消滅する分を割引)
+      const summoned=Math.min(2,Math.max(0,space-1));
+      v+=1.6+summoned*2.6;
+      // 既に手札と場にある機械人形への+1/+0・疾走と、以後の人形生成への加護
+      const handDolls=s.hand.filter(x=>x.id!==c.id&&x.ability==="mechDoll").length;
+      const fieldDolls=s.field.filter(x=>x&&x.ability==="mechDoll"&&!x.dollQueenBuff).length;
+      v+=(handDolls+fieldDolls)*1.1+1.4;
+      break;}
+    case "dollMaker":case "dollGuide":case "dollWorkshop":{
+      const want=c.ability==="dollWorkshop"?2:1;
       const fit=Math.max(0,Math.min(want,HAND_LIMIT-(s.hand.length-1)));
-      // 女王が場にいる(または女王自身を出す)と機械人形は2/1・疾走で価値が上がる
-      const queenUp=c.ability==="dollQueen"||s.field.some(a=>a&&a.ability==="dollQueen");
+      // 女王が場にいると機械人形は2/1・疾走で価値が上がる
+      const queenUp=s.field.some(a=>a&&a.ability==="dollQueen");
       v+=fit*(queenUp?3.1:2.0)+(want-fit)*0.2;
-      if(c.ability==="dollQueen"){
-        // 既に手札にある機械人形への+1/+0・疾走と、以後の人形生成への加護
-        const handDolls=s.hand.filter(x=>x.id!==c.id&&x.ability==="mechDoll").length;
-        v+=handDolls*1.1+1.4;
-      }
       break;} // 機械人形(手札上限で燃える分を割引)
     case "bloodPing":{
       const amt=s.maxPP>=7?4:2;
@@ -6593,7 +6626,7 @@ function aiCardValue(c,opp,phase,level,useXenh){
       v+=tokens(3)+(ready+Math.min(3,Math.max(0,space-1)))*1.7+Math.min(3,Math.max(0,space-1))*0.9
         -(phase==="post"?1.6:0); // 攻撃前に出すほど+2が効く
       break;}
-    case "doubleStorm":v+=useXenh?c.attack*1.5+2.2:c.attack*0.9+1.2;break; // 疾走の即時打点。エンハンス8なら2回攻撃分も
+    case "doubleStorm":v+=c.attack*1.8+1.2+(useXenh?2*1.05+2*0.8:0);break; // 疾走・2回攻撃の即時打点。エンハンス8は+2/+2分
     case "greatswordMaiden":{
       const missing=Math.max(0,(s.leaderMaxHP||20)-s.leaderHP);
       v+=1.2+Math.min(3,missing)*0.7;
@@ -6603,15 +6636,14 @@ function aiCardValue(c,opp,phase,level,useXenh){
     case "dragonQueen": // 突進3回攻撃。相手モンスターがいないと打点にならない
       v+=foeField.length?Math.min(3,foeField.length)*2.4:-3.5;break;
     case "fateGoddess":{
-      // 場の空き×手札/デッキの平均スタッツで期待値を出す。
-      // 召喚分は手札/デッキの消費と登場時効果なしを割り引く。
-      const pool=[...s.hand.filter(x=>x.id!==c.id&&!x.isSpell),
-        ...s.deck.filter(x=>!x.isSpell)];
+      // 全カードの5コスト以上からランダム召喚。場の空き×平均スタッツで
+      // 期待値を出す(登場時効果なし・エンハンスなしを割引)。
+      const pool=cardListMainTemplates().filter(x=>!x.isSpell&&x.cost>=5);
       const n=Math.min(Math.max(0,space-1),pool.length);
-      if(n<=0)v-=5.5; // 空きなし/候補なしでは温存
+      if(n<=0)v-=5.5; // 空きなしでは温存
       else{
         const avg=pool.reduce((sum,x)=>sum+x.attack*1.05+x.hp*0.8,0)/pool.length;
-        v+=n*Math.max(1.4,avg*(level>=7?0.72:0.62));
+        v+=n*Math.max(1.4,avg*(level>=7?0.78:0.68));
       }
       break;}
     case "starSage":
@@ -6621,6 +6653,10 @@ function aiCardValue(c,opp,phase,level,useXenh){
       if(useXenh){
         // 自分の場を全て破壊する痛み(死亡時トークン等は価値の割引で概算)
         for(const m of s.field)if(m)v-=aiMonsterValue(m,opp)*0.92;
+        // 相手モンスター全体に破壊枚数ダメージ(リーダーには入らない)
+        const n=ownCount;
+        for(const d of foeField)
+          v+=(!d.shield&&d.hp<=n)?aiThreatValue(d,!opp)*0.85:n*0.45;
       }
       break;
     case "manaSpring":case "spiritBlessing":case "timeShrineMaiden":{
@@ -6649,7 +6685,7 @@ function aiPlayOrder(c,useXenh){
   if(c.ability==="tyrant")return useXenh?1:6; // 破壊して出すなら他の召喚の前
   // エンハンスの全体+1/+1は、他の召喚を出し切ってから(全員に乗せる)
   if(c.ability==="commander")return useXenh?10:7;
-  if(c.ability==="token2BuffAll")return useXenh?10:3; // 軍曹: エンハンス時は全体バフを最後に、通常時はトークンを先に
+  if(c.ability==="token2BuffAll")return useXenh?10:6; // 軍曹: エンハンス時は兵士+全体バフを最後に、通常1/3のみ
   return order[c.ability]!==undefined?order[c.ability]:6;
 }
 // PP予算内で出すカードの組み合わせを全探索して最善を選ぶ。
@@ -6698,10 +6734,10 @@ function aiSummonPlan(opp,budget,phase,level){
       // 運命の女神は場を埋める分まで体数を数える(組み合わせ探索の過大評価防止)
       // 影の狼はコピー分も体数に数える
       const bodies=c.ability==="fateGoddess"
-        ?Math.min(space,1+s.hand.filter(x=>x.id!==c.id&&!x.isSpell).length+
-            s.deck.filter(x=>!x.isSpell).length)
+        ?space // 全カードから5コスト以上を場いっぱい召喚
         :c.ability==="wolfToken"?2
-        :c.ability==="token2BuffAll"?Math.min(3,space) // 軍曹は自身+見習い兵士2体
+        :c.ability==="dollQueen"?Math.min(3,space) // 女王+機械人形2体
+        :c.ability==="token2BuffAll"?(isEnhanceCard(c)&&playCostOf(c,opp,s.pp).xenh?Math.min(3,space):1) // 軍曹はエンハンス時のみ自身+兵士2体
         :c.ability==="starSage"?Math.min(2,space)
         :c.ability==="corpse"?Math.min(space,1+Math.min(2,s.discard.filter(x=>x.inDeck&&!x.isSpell).length))
         :1;
@@ -6864,7 +6900,7 @@ function aiValue7(m,own){
   else if(m.guard)v+=own?1.6:1.8;
   if(m.ability==="starSpirit")v-=own?2.2:2.0;
   if(m.ability==="undeadLord")v+=own?1.0:1.2;
-  if(m.ability==="doubleStorm"&&m.xenhUsed)v+=m.atk*(own?0.9:1.0);
+  if(m.ability==="doubleStorm")v+=m.atk*(own?0.9:1.0);
   if(m.ability==="dragonQueen")v+=m.atk*(own?1.1:1.2);
   if(m.ability==="greatswordMaiden")v+=own?2.6:2.8;
   if(m.ability==="iceKnight")v+=own?1.4:1.6;
@@ -6872,7 +6908,7 @@ function aiValue7(m,own){
   if(m.ability==="rushDrawDeath")v-=1.2; // 死んでも1ドロー
   if(m.ability==="wallGiant")v-=own?2.6:2.8; // 死んでも守護1/1が2体残る
   if(m.ability==="mechDoll")v-=0.7; // 相手ターン終了で消滅
-  if(m.ability==="dollQueen")v+=own?2.6:3.0; // 手札の機械人形への加護
+  if(m.ability==="dollQueen")v+=own?2.6:3.0; // 手札と場の機械人形への加護
   if(m.frozen)v-=own?1.2:m.atk*0.7;
   // 傷ついたモンスターは次の除去・トレードで落ちやすい
   if(m.hp<m.maxHP)v-=(m.maxHP-m.hp)*0.10;
@@ -8701,9 +8737,12 @@ function cardHtml(m,opts){
     if(queuedCount(m.id)>0)cls+=" queued";
     if(!opp)cls+=" ownField";
   }else if(inHand&&!opp){
-    const playable=G.phase==="player"&&!G.pending&&G.p&&cost<=G.p.pp&&
-      (m.isSpell?(m.ability==="premonition"?G.p.field.some(x=>x):true)
-        :firstEmpty(false)>=0);
+    const playable=G.phase==="player"&&!G.pending&&G.p&&
+      (m.ability==="tyrant"
+        ?(effCost(m,false)<=G.p.pp&&firstEmpty(false)>=0)||
+          (altPlayCost(m,false)!==null&&altPlayCost(m,false)<=G.p.pp)
+        :cost<=G.p.pp&&(m.isSpell?(m.ability==="premonition"?G.p.field.some(x=>x):true)
+        :firstEmpty(false)>=0));
     cls+=playable?" playable":" unplayable";
   }
   if(opts.cls)cls+=" "+opts.cls;
