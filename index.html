@@ -9130,7 +9130,7 @@ function startHtml(){
       ?'<span class="unlockBadge">'+px("unlock")+' 解放できる</span>':"")
     +'</button></div>'
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#1565c0" onclick="openCardList()">'+px("deck")+' カード一覧</button></div>'
-    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openGacha()">'+px("gem")+' 初期デッキガチャ</button></div>'
+    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openGacha()">'+px("gem")+' ガチャ</button></div>'
     +'<div style="margin-top:14px">'+deckButtonHtml()
     +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
     +"</div></div>";
@@ -9474,9 +9474,10 @@ function gachaHtml(){
   const free=price===0;
   const canDraw=free||st.stones>=price;
   let h='<div class="overlay"><div class="panel gachaPanel">'
-    +'<div class="gachaHead"><h1>'+px("gem","pxMid")+' 初期デッキガチャ</h1>'
+    +'<div class="gachaHead"><h1>'+px("gem","pxMid")+' ガチャ</h1>'
     +'<span class="chip stoneChip">'+px("gem")+" "+st.stones+"石</span>"
-    +'<span class="chip">'+px("repeat")+" 今日"+st.countToday+"回</span></div>";
+    +'<span class="chip">'+px("repeat")+" 今日"+st.countToday+"回</span></div>"
+    +'<p style="text-align:center;color:#cfe8ff;margin:6px 0 0">引いたカードは1枚だけデッキに入れて持ち込めるよ</p>';
   if(G.gachaGiftMsg)
     h+='<p style="color:#ffd76a;font-weight:bold;text-align:center">'
       +px("gift")+" プレゼント "+GACHA_GIFT_STONES+"石</p>";
