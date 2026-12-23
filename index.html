@@ -3025,8 +3025,9 @@ function rollRarity(rates){
    5枚戻る。OFFにできるのは最大10枚まで(APPEARANCE_OFF_MAX)。
    OFFのカードは報酬・ショップ・50勝選択・ガチャ・相手の
    ランダムデッキ(雑魚/エリート/ボス/チャレンジ)・ランダム召喚
-   (増援の総隊長/運命の女神)に出ない。ラスボス固定デッキと
-   四天王デッキのOFF分は同コストの出現カードに差し替える。
+   (増援の総隊長/運命の女神)に出ない。ラスボス固定デッキの
+   OFF分は同コストの出現カードに差し替える。四天王だけは
+   封印が効かず、デッキはそのまま出てくる(2026-12-23)。
    自分の初期デッキ・保存デッキ・デッキコードのデッキに入っている分は
    そのまま使える(没収しない)。
    旧仕様(ロック14枚を5枚で解放)からの移行はunlockTicketsV8参照。 */
@@ -3254,7 +3255,7 @@ function finalBossDeckIndex(){
   return G.finalBossDeckIndex;
 }
 function substituteAppearanceOff(deck){
-  // 固定デッキ(ラスボス/四天王)の登場OFF分を同コストの出現カードに
+  // 固定デッキ(ラスボス)の登場OFF分を同コストの出現カードに
   // 差し替える(枚数とマナカーブを保つ)。同コストが全部OFFなら
   // 近いコストから探す。
   if(!appearanceOffNames().length)return deck;
@@ -7937,7 +7938,8 @@ function curveLabel(deck){
    通算記録はchallengeData.kingRecordsに保存する。
    撃破報酬(2026-12-23): 各四天王の初回撃破で、勝利後報酬の
    リロール券+1(次回以降の本編開始時に毎回持ち込む)と
-   封印チケット5枚。再戦で勝っても重複しない。 */
+   封印チケット5枚。再戦で勝っても重複しない。
+   四天王には封印(登場OFF)が効かない(2026-12-23)。 */
 const FOUR_KINGS=[
   {id:"fairy",name:"疾風の妖精姫",theme:"フェアリー",
    // 最強フェアリーデッキ探索(約13.8万戦)で採用。最終検証1500戦76.2%
@@ -7947,10 +7949,11 @@ const FOUR_KINGS=[
      ["鍛冶の見習い",2],["花嵐の妖精騎士",2]]},
   null,null,null];
 function kingDeckTemplates(king){
+  // 四天王だけは封印(登場OFF)が効かない: デッキは差し替えずそのまま
   const d=[];
   for(const [n,k] of king.deck)
     for(let i=0;i<k;i++)d.push(deckCodeTmplByName(n));
-  return substituteAppearanceOff(d);
+  return d;
 }
 const KING_WIN_TICKETS=5; // 初回撃破でもらえる封印チケット
 function kingRecord(id){
@@ -9085,7 +9088,7 @@ const KEYWORD_INFO={
   "マリガン":"戦闘開始時、手札のカードを選んで引き直せる。",
   "リロール":"提示されたカードを全部引き直す。",
   "最大PP":"毎ターン回復するPPの上限。増やすと、以後のターンで使えるPPが増える(上限10)。増えた分はそのターンには使えず、次のターンから使える。",
-  "封印チケット":"5枚でカード1枚を登場OFFにできる。ONに戻すと5枚戻る。登場OFFは最大10枚。"
+  "封印チケット":"5枚でカード1枚を登場OFFにできる。ONに戻すと5枚戻る。登場OFFは最大10枚。四天王には効かない。"
 };
 const KEYWORD_NAMES=Object.keys(KEYWORD_INFO).sort((a,b)=>b.length-a.length);
 function keywordHtml(text){
