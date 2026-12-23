@@ -10290,11 +10290,11 @@ function drawGacha(){
    レアリティが高いほど予兆が強い。裏面画面で1回タップしたら、
    溜め→静止の間→解放→確定→結果まで自動で流れる(途中で何度も
    タップさせない)。スキップは維持。 */
-const GACHA_FX_TIMING={ // tameは2026-12-23にタップ→結果を1秒伸ばすため全レアリティ+1000ms
-  normal:{tame:1620,dwell:780,leaks:0,rate:0.85,glow:"#fff3d6",soft:"rgba(255,243,214,.45)"},
-  rare:{tame:1830,dwell:920,leaks:2,rate:1.0,glow:"#7fd4ff",soft:"rgba(58,123,217,.55)"},
-  epic:{tame:2080,dwell:1180,leaks:4,rate:1.13,glow:"#e8c8ff",soft:"rgba(154,95,192,.6)"},
-  legend:{tame:2450,dwell:1550,leaks:6,rate:1.27,glow:"#ffd76a",soft:"rgba(217,154,31,.65)"}
+const GACHA_FX_TIMING={ // tameは2026-12-23に+1000ms後、同日タップ→結果を0.1秒速くするため全レアリティ-100ms
+  normal:{tame:1520,dwell:780,leaks:0,rate:0.85,glow:"#fff3d6",soft:"rgba(255,243,214,.45)"},
+  rare:{tame:1730,dwell:920,leaks:2,rate:1.0,glow:"#7fd4ff",soft:"rgba(58,123,217,.55)"},
+  epic:{tame:1980,dwell:1180,leaks:4,rate:1.13,glow:"#e8c8ff",soft:"rgba(154,95,192,.6)"},
+  legend:{tame:2350,dwell:1550,leaks:6,rate:1.27,glow:"#ffd76a",soft:"rgba(217,154,31,.65)"}
 };
 function showGachaFx(cards,done){
   closeGachaFx(true);
