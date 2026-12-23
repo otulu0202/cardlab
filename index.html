@@ -2186,6 +2186,27 @@ body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealToggleBtn{
   min-height:32px;padding:4px 6px;font-size:12.5px}
 body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailButtons{
   grid-area:seal;margin-top:0}
+/* マリガンを下へずらして上の絵を大きく(2026-12-23):
+   下に余白があったので確保エリアを178px→268pxに広げ、
+   マリガンのパネルごと90px下げ、全身絵パネルを168px→258pxに。
+   絵は約102x72→約138x162で、表示中でも下のカードはそのまま押せる。
+   画面が低いとき(<700px)は従来通り確保をやめる(popupNoReserve)。 */
+.overlay:has(.mulliganCards){top:268px}
+.overlay:has(.mulliganCards)::before{
+  top:8px;left:50%;transform:translateX(-50%);
+  width:min(372px,calc(100vw - 16px));height:258px}
+.overlay:has(.mulliganCards)::after{height:268px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel{
+  height:258px;max-height:258px;
+  grid-template-columns:140px minmax(0,1fr)}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailClose{
+  width:40px;height:40px;font-size:24px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailText{
+  font-size:13.5px;line-height:1.45}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailNote{
+  font-size:12.5px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealToggleBtn{
+  min-height:36px;font-size:13px}
 </style>
 
 <style id="decktabs-20261223">
@@ -3075,22 +3096,23 @@ function playerSkillIsScout(){return G.mode==="run";}
 // セットが進むと雑魚/エリートのAI段階が上がる。
 const TIERS=[1,3,5, 2,4,5, 2,4,5]; // AIの賢さ段階(5=ボス級)
 /* 9戦の相手はキャラクター9人(2026-12-22)。各セット
-   スカウト戦(HP3・全カードランダム)→エリート(HP4〜6・全カード
-   ランダム)→ボス(HP6〜8、第3・6戦は全カードランダム、第9戦はテーマ固定
-   デッキ3種から抽選)の順。顔は既存カード絵の流用で、
+   スカウト戦→エリート→ボスの順で、敵HPはラスボス以外10・
+   ラスボス(第9戦、テーマ固定デッキ3種から抽選)だけ20
+   (2026-12-23、限界まで下げたら少なすぎたため戻した)。
+   顔は既存カード絵の流用で、
    リーダー表示・マリガン・結果・ショップに名前と肩書きを出す。
    hp/deckは表示用で、実際のHP・デッキ生成は従来通り
    (BOSS_HP/isZakoBattle/buildOpponentTemplates)。 */
 const OPPONENTS=[
-  {name:"リリィ",title:"見習いスカウト",art:"見習いクノイチ",hp:3,deck:"全カード・ランダム"},
-  {name:"セリカ",title:"街道の旗手",art:"旗手",hp:4,deck:"全カード・ランダム"},
-  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:6,deck:"全カード・ランダム"},
-  {name:"ノア",title:"宝探しスカウト",art:"からくり職人",hp:3,deck:"全カード・ランダム"},
-  {name:"アイシャ",title:"氷結の騎士",art:"氷の騎士",hp:6,deck:"全カード・ランダム"},
-  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:7,deck:"全カード・ランダム"},
-  {name:"カグラ",title:"影のスカウト",art:"甲賀の忍び",hp:3,deck:"全カード・ランダム"},
-  {name:"セレスティア",title:"星詠みの将軍",art:"星詠みの賢者",hp:6,deck:"全カード・ランダム"},
-  {name:"アストレア",title:"運命の女王",art:"運命の女神",hp:8,deck:"固定20枚・3種"}
+  {name:"リリィ",title:"見習いスカウト",art:"見習いクノイチ",hp:10,deck:"全カード・ランダム"},
+  {name:"セリカ",title:"街道の旗手",art:"旗手",hp:10,deck:"全カード・ランダム"},
+  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:10,deck:"全カード・ランダム"},
+  {name:"ノア",title:"宝探しスカウト",art:"からくり職人",hp:10,deck:"全カード・ランダム"},
+  {name:"アイシャ",title:"氷結の騎士",art:"氷の騎士",hp:10,deck:"全カード・ランダム"},
+  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:10,deck:"全カード・ランダム"},
+  {name:"カグラ",title:"影のスカウト",art:"甲賀の忍び",hp:10,deck:"全カード・ランダム"},
+  {name:"セレスティア",title:"星詠みの将軍",art:"星詠みの賢者",hp:10,deck:"全カード・ランダム"},
+  {name:"アストレア",title:"運命の女王",art:"運命の女神",hp:20,deck:"固定20枚・3種"}
 ];
 function currentOpponent(){
   if(G.mode!=="run")return null;
@@ -3109,11 +3131,11 @@ function opponentBannerHtml(prefix){
     +'<span class="oppBannerChips"><span class="chip">'+px("heart")+o.hp+"</span>"
     +'<span class="chip">'+px("deck")+" "+esc(o.deck)+"</span></span></div>";
 }
-// 本編のリーダー体力(2026-12-23、1戦を短くするため限界まで引き下げ)。
-// 自分は全戦HP10、敵は第1〜9戦で3/4/6/3/6/7/3/6/8。
-// 実AI・スカウト・デッキ成長を再現した各500戦で勝率79.0〜97.8%・平均5.68ターン。
+// 本編のリーダー体力(2026-12-23)。自分は全戦HP10、
+// 敵はラスボス以外HP10、ラスボス(第9戦)だけHP20。
+// 一度限界まで下げた(敵3〜8)が少なすぎたためこの形に戻した。
 const RUN_PLAYER_HP=10;
-const ENEMY_HP=[3,4,6,3,6,7,3,6,8];
+const ENEMY_HP=[10,10,10,10,10,10,10,10,20];
 const BOSS_HP={3:ENEMY_HP[2],6:ENEMY_HP[5],9:ENEMY_HP[8]};
 /* ================= レアリティ・ゴールド・永続アイテム =================
    プールは4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
@@ -3985,6 +4007,8 @@ const G={
   finalBossDeckIndex:null, // ラスボスのテーマデッキ抽選結果(0〜2、セーブ保持)
   scouted:[], // この戦闘でスカウト成功したカード(戦闘後に1枚選んでデッキへ)
   clearReward:false, // ラスボス撃破後のクリア報酬中(選んでからクリア画面へ)
+  runSavedDeckId:null,runSavedDeckName:"", // このランで保存したデッキ(上書き先)
+  deckSaveDoneBattle:0, // 保存プロンプトで保存済みの戦闘番号(クリア画面の重複回避)
   deckViewerOpen:false,
   xenhChoice:null // エンハンス選択中 {cardId}(2PP/4PPで出す選択・キャンセル可)
 };
@@ -5444,8 +5468,11 @@ function saveGame(){
     shop:(G.screen==="shop"||G.screen==="freeshop")?G.shop:null,
     atFreeShop:G.screen==="freeshop",
     atDeckPick:G.screen==="deckpick",
+    atDeckSave:G.screen==="decksave",
+    runSavedDeckId:G.runSavedDeckId||null,
+    runSavedDeckName:G.runSavedDeckName||"",
     // クリア報酬の途中(スカウト選択/報酬選択)で閉じても再開できる
-    clearReward:(G.clearReward&&(G.screen==="reward"||G.screen==="scoutpick"))
+    clearReward:(G.clearReward&&["reward","scoutpick","decksave"].includes(G.screen))
       ?{screen:G.screen,choices:G.rewardChoices,scouted:G.scouted}:null}));
   G.savedRun=loadSave();
 }
@@ -5510,10 +5537,14 @@ function loadSave(){
     sv.finalBossDeckIndex=(Number.isInteger(sv.finalBossDeckIndex)
       &&sv.finalBossDeckIndex>=0&&sv.finalBossDeckIndex<3)
       ?sv.finalBossDeckIndex:null; // ラスボス抽選結果(旧セーブはnull=第9戦で抽選)
-    sv.atDeckPick=!!sv.atDeckPick&&sv.battle===1&&!sv.atShop;
-    sv.atRetry=!!sv.atRetry&&!!sv.retryCard&&!sv.atShop&&!sv.atDeckPick;
+    sv.runSavedDeckId=typeof sv.runSavedDeckId==="string"?sv.runSavedDeckId:null;
+    sv.runSavedDeckName=typeof sv.runSavedDeckName==="string"
+      ?sv.runSavedDeckName.slice(0,24):"";
+    sv.atDeckSave=!!sv.atDeckSave;
+    sv.atDeckPick=!!sv.atDeckPick&&sv.battle===1&&!sv.atShop&&!sv.atDeckSave;
+    sv.atRetry=!!sv.atRetry&&!!sv.retryCard&&!sv.atShop&&!sv.atDeckPick&&!sv.atDeckSave;
     // 無料ショップは開始時(第1戦前)とリトライ時(どの戦闘でも)
-    sv.atFreeShop=!!sv.atFreeShop&&!sv.atShop&&!sv.atDeckPick&&!sv.atRetry&&
+    sv.atFreeShop=!!sv.atFreeShop&&!sv.atShop&&!sv.atDeckPick&&!sv.atRetry&&!sv.atDeckSave&&
       (sv.battle===1||!!(sv.shop&&sv.shop.retryFree));
     if(sv.atFreeShop&&sv.shop&&Array.isArray(sv.shop.cards)){
       sv.shop.free=true;
@@ -5527,6 +5558,7 @@ function loadSave(){
       if(consumed){sv.atFreeShop=false;sv.shop=null;}
     }
     else if(!sv.atFreeShop)sv.shop=(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards))?sv.shop:null;
+    if(sv.atDeckSave)sv.atShop=false;
     if(!(sv.atShop&&sv.shop&&Array.isArray(sv.shop.cards)))sv.atShop=false;
     // クリア報酬の再開情報(第9戦のみ。提示カードはそのまま引き継ぐ)
     if(sv.clearReward&&sv.battle===9&&typeof sv.clearReward==="object"){
@@ -5534,13 +5566,16 @@ function loadSave(){
         .map(t=>sanitizeTmpl(t)).filter(t=>t&&archetypeOfName(t.name)===0);
       const choices=clean(sv.clearReward.choices).slice(0,3);
       const scouted=clean(sv.clearReward.scouted);
-      sv.clearReward=(choices.length||scouted.length)
-        ?{screen:(sv.clearReward.screen==="scoutpick"&&scouted.length)
+      sv.clearReward=(choices.length||scouted.length
+          ||sv.clearReward.screen==="decksave")
+        ?{screen:sv.clearReward.screen==="decksave"?"decksave"
+            :(sv.clearReward.screen==="scoutpick"&&scouted.length)
             ?"scoutpick":"reward",
           choices:choices.length?choices:null,scouted:scouted}
         :null;
       if(sv.clearReward){sv.atRetry=false;sv.atShop=false;
-        sv.atFreeShop=false;sv.atDeckPick=false;}
+        sv.atFreeShop=false;sv.atDeckPick=false;
+        sv.atDeckSave=sv.clearReward.screen==="decksave";}
     }else sv.clearReward=null;
     return sv;
   }catch(e){return null;}
@@ -5559,6 +5594,9 @@ function resumeRun(){
   G.retryCount=sv.retryCount||0;G.retryCard=sv.retryCard||null;
   G.finalBossDeckIndex=Number.isInteger(sv.finalBossDeckIndex)?sv.finalBossDeckIndex:null;
   G.clearReward=!!sv.clearReward;
+  G.runSavedDeckId=sv.runSavedDeckId||null;
+  G.runSavedDeckName=sv.runSavedDeckName||"";
+  G.deckSaveDoneBattle=0;
   if(sv.clearReward){
     // ラスボス撃破済み・クリア報酬の途中から再開(戦闘はやり直さない)
     cleanupTransientFx();
@@ -5570,6 +5608,14 @@ function resumeRun(){
       ?sv.clearReward.choices.map(cloneTmpl):makeRewardChoices(3);
     G.screen=sv.clearReward.screen;
     if(G.screen==="reward")startRewardFx(true);
+    render();return;
+  }
+  if(sv.atDeckSave){ // 報酬受け取り後の保存プロンプトから再開(再戦しない)
+    cleanupTransientFx();
+    G.won=true;G.phase="finished";G.animating=false;
+    G.pending=null;G.selected=null;G.queue=[];G.shop=null;
+    G.p=newSide();G.e=newSide();G.e.leaderHP=0;
+    G.screen="decksave";
     render();return;
   }
   if(sv.atDeckPick){openDeckPick();return;}
@@ -5875,6 +5921,7 @@ function startRun(){
   G.myDeck=starterDeckTemplates();
   G.items=[];G.shop=null;G.lastGoldGain=0;
   G.retryCount=0;G.retryCard=null;G.finalBossDeckIndex=null;
+  G.runSavedDeckId=null;G.runSavedDeckName="";G.deckSaveDoneBattle=0;
   // チャレンジ特典(デッキごとの初回挑戦の最大記録)を持ち込む
   const perks=challengePerks(challengePerkBest());
   G.gold=perks.startGold;
@@ -6231,18 +6278,47 @@ function unlockChallenge(){
   G.challengeData.lastClearDeck=G.myDeck.map(cloneTmpl);
   saveChallengeData();
 }
-function saveClearDeck(){
-  const input=document.getElementById("saveDeckName");
-  let name=input?String(input.value||"").trim():"";
-  if(!name)name="クリアデッキ"+(G.challengeData.decks.length+1);
-  name=name.slice(0,24);
-  const deck=(G.challengeData.lastClearDeck||G.myDeck).map(cloneTmpl);
-  G.challengeData.decks.push({
-    id:"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-    name:name,deck:deck});
-  G.challengeData.unlocked=true;
+/* デッキ保存(2026-12-23): 報酬を受け取ったら名前入力なし・1ボタンで保存。
+   名前は一番コストの高いカードから自動で付ける(重なったら番号)。
+   このランで保存済みなら、次の勝利では「上書き」か「別のデッキとして
+   保存」を1ボタンで選べる。保存先は保存デッキ一覧(challengeData.decks)。
+   チャレンジ解放は従来通りラスボス撃破(finalizeClear)だけ。 */
+function autoDeckName(deck){
+  const top=(deck||[]).slice().sort((a,b)=>b.cost-a.cost)[0];
+  const base=((top?top.name:"マイデッキ")+"デッキ").slice(0,24);
+  const names=new Set(G.challengeData.decks.map(d=>d.name));
+  if(!names.has(base))return base;
+  for(let i=2;i<100;i++){
+    const n=(base+i).slice(0,24);
+    if(!names.has(n))return n;
+  }
+  return base;
+}
+function runSavedDeck(){
+  if(!G.runSavedDeckId)return null;
+  return G.challengeData.decks.find(d=>d.id===G.runSavedDeckId)||null;
+}
+function saveRunDeck(mode,deckOverride){
+  const deck=(deckOverride||G.myDeck).map(cloneTmpl);
+  const existing=mode==="overwrite"?runSavedDeck():null;
+  if(existing){
+    existing.deck=deck; // 名前はそのまま上書き
+    G.runSavedDeckName=existing.name;
+  }else{
+    const name=autoDeckName(deck);
+    const id="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    G.challengeData.decks.push({id:id,name:name,deck:deck});
+    G.runSavedDeckId=id;G.runSavedDeckName=name;
+  }
+  G.deckSaveDoneBattle=G.battle;
   saveChallengeData();
-  G.challengeMsg="「"+name+"」保存";
+  G.challengeMsg="「"+G.runSavedDeckName+"」保存";
+  return G.runSavedDeckName;
+}
+function saveClearDeck(mode){
+  // クリア画面からの保存(名前入力なし・1ボタン)。画面はそのまま。
+  saveRunDeck(mode==="overwrite"?"overwrite":"new",
+    G.challengeData.lastClearDeck||G.myDeck);
   SFX.reward();render();
 }
 function deleteSavedDeck(id){
@@ -8020,9 +8096,21 @@ function pickReward(i){
   const t=G.rewardChoices[i];if(!t)return;
   G.myDeck.push(cloneTmpl(t)); // 入れ替えではなく追加。デッキが1枚増える
   SFX.reward();
+  openDeckSavePrompt(); // 報酬を受け取ったらノーストレスでデッキ保存
+}
+function skipReward(){clearRewardFx();SFX.button();openDeckSavePrompt();}
+function openDeckSavePrompt(){
+  cleanupTransientFx();
+  G.screen="decksave";G.phase="finished";
+  saveGame(); // ここで閉じても再戦にならずプロンプトから再開
+  render();
+}
+function deckSaveProceed(mode){
+  if(G.screen!=="decksave")return;
+  if(mode==="overwrite"||mode==="new"){saveRunDeck(mode);SFX.reward();}
+  else SFX.button();
   proceedToNextBattle();
 }
-function skipReward(){clearRewardFx();SFX.button();proceedToNextBattle();}
 function rerollReward(){
   // カード報酬リロール券: 提示カードを全部引き直す
   if(G.screen!=="reward"||G.rewardTickets<=0)return;
@@ -9810,7 +9898,8 @@ function syncPopupDock(){
   // 必要になる場合だけ確保をやめ、半透明オーバーレイにする。
   const reserveScreen=(G.screen==="mulligan"||G.screen==="reward");
   body.classList.toggle("popupNoReserve",
-    reserveScreen&&window.innerHeight<650);
+    (G.screen==="mulligan"&&window.innerHeight<700)
+    ||(G.screen==="reward"&&window.innerHeight<650));
   if(!panel){
     body.classList.remove("popupDockOpen","popupDockBattle","popupDockOverlay");
     document.documentElement.style.removeProperty("--popupDockH");
@@ -10974,6 +11063,7 @@ function startRunWithDeckNames(names){
   G.myDeck=deck;
   G.items=[];G.shop=null;G.lastGoldGain=0;
   G.retryCount=0;G.retryCard=null;G.finalBossDeckIndex=null;
+  G.runSavedDeckId=null;G.runSavedDeckName="";G.deckSaveDoneBattle=0;
   const perks=challengePerks(challengePerkBest());
   G.gold=perks.startGold;
   G.rewardTickets=perks.rewardTickets;
@@ -11237,7 +11327,42 @@ function rewardHtml(){
     +(G.rewardTickets>0?"":" disabled")+">"+px("ticket")+" 引き直す(残り"
     +G.rewardTickets+"枚)</button>"
     +'<button class="sub" onclick="skipReward()">スキップ '+px("play")
-    +(clear?"クリア画面へ":shopBeforeBattle(next)?"ショップへ":"次の戦闘へ")+"</button></div></div></div>";
+    +"</button></div></div></div>";
+  return h;
+}
+function deckSaveHtml(){
+  // 報酬受け取り後の保存プロンプト: 名前入力なし、1ボタンで保存して進む。
+  // 保存済みなら上書き/別デッキ保存/保存せず進む、の3択だけ。
+  const saved=runSavedDeck();
+  const next=G.battle+1;
+  const dest=G.clearReward||G.battle>=9?"クリア画面へ"
+    :shopBeforeBattle(next)?"ショップへ":"次の戦闘へ";
+  const big='style="font-size:17px;padding:14px 22px"';
+  let h='<div class="overlay"><div class="panel"><h1>'
+    +(G.clearReward?px("trophy","pxMid")+" アストレア撃破！"
+      :px("party","pxMid")+' 第'+G.battle+"戦 勝利！")+"</h1>"
+    +opponentBannerHtml("撃破")
+    +'<div class="statChips"><span class="chip">'+px("deck")+" "
+    +G.myDeck.length+'枚</span>'
+    +(saved?'<span class="chip">'+px("save")+" 「"+esc(saved.name)
+      +"」保存済み</span>":"")
+    +"</div>"
+    +"<h2>"+px("save")+" デッキを保存する？</h2>"
+    +'<div class="choiceRow">';
+  if(saved){
+    h+='<button '+big+' onclick="deckSaveProceed(\'overwrite\')">'
+      +px("save")+" 上書き保存して"+dest+"</button>"
+      +'<button '+big+' style="font-size:17px;padding:14px 22px;background:#6a1b9a" '
+      +'onclick="deckSaveProceed(\'new\')">'
+      +px("deck")+" 別のデッキとして保存して"+dest+"</button>";
+  }else{
+    h+='<button '+big+' onclick="deckSaveProceed(\'new\')">'
+      +px("save")+" デッキを保存して"+dest+"</button>";
+  }
+  h+='<button class="sub" '+big+' onclick="deckSaveProceed(\'skip\')">'
+    +"保存せず"+dest+" "+px("play")+"</button>"
+    +deckButtonHtml()
+    +"</div></div></div>";
   return h;
 }
 function deckPickHtml(){
@@ -11571,12 +11696,24 @@ function overHtml(){
           +px("star")+"</div>"
         :""):"");
   if(clear){
+    const saved=runSavedDeck();
+    const justSaved=G.deckSaveDoneBattle>=9&&saved;
     h+="<h2>"+px("save")+" デッキ保存</h2>"
       +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
-      +'<div style="margin:12px 0"><input id="saveDeckName" class="nameInput" maxlength="24" '
-      +'placeholder="デッキ名"></div>'
-      +'<div class="choiceRow"><button style="background:#b8860b" onclick="saveClearDeck()">'+px("save")+' 保存</button>'
-      +'<button style="background:#6a1b9a" onclick="openChallenge()">'+px("trophy")+' チャレンジへ</button></div>';
+      +(justSaved
+        ?'<div class="statChips"><span class="chip">'+px("check")+" 「"
+          +esc(saved.name)+"」保存済み</span></div>"
+        :'<div class="choiceRow">'
+          +(saved
+            ?'<button style="background:#b8860b" onclick="saveClearDeck(\'overwrite\')">'
+              +px("save")+" 上書き保存</button>"
+              +'<button style="background:#6a1b9a" onclick="saveClearDeck(\'new\')">'
+              +px("deck")+" 別のデッキとして保存</button>"
+            :'<button style="background:#b8860b" onclick="saveClearDeck()">'
+              +px("save")+" デッキを保存</button>")
+          +"</div>")
+      +'<div class="choiceRow"><button style="background:#6a1b9a" onclick="openChallenge()">'
+      +px("trophy")+" チャレンジへ</button></div>";
   }
   h+='<div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
     +'<button style="font-size:18px;padding:14px 36px" onclick="backToStart()">'+px("home")+' タイトル</button></div></div></div>';
@@ -11908,6 +12045,7 @@ function render(){
   if(G.screen==="freeshop"){morphApp(freeShopHtml());refreshAttackArrow();return;}
   if(G.screen==="retry"){morphApp(retryHtml());refreshAttackArrow();return;}
   if(G.screen==="deckpick"){morphApp(deckPickHtml());refreshAttackArrow();return;}
+  if(G.screen==="decksave"){morphApp(deckSaveHtml());refreshAttackArrow();return;}
   if(G.screen==="shop"&&!G.p){morphApp(shopHtml());refreshAttackArrow();return;}
   let h=battleHtml();
   if(G.screen==="mulligan")h+=mulliganHtml();
