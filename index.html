@@ -2392,11 +2392,39 @@ body:has(#pendingBar) #queueBar{top:122px}
 .giftClaimBtn{flex:0 0 auto;font-size:16px;padding:12px 16px!important}
 .giftClaimBtn:disabled{opacity:.75}
 .giftEmpty{text-align:center;color:#cfd8ff;padding:26px 0;font-size:16px}
+/* 四天王のデッキ選択(2026-12-23): 画面にデッキを並べず、
+   「デッキ」ボタンからポップアップを開いて選ぶ。 */
+.kingDeckBar{display:flex;align-items:center;gap:10px;margin:8px 0 14px;
+  padding:10px 12px;background:rgba(255,255,255,.06);
+  border:2px solid #5566aa;box-shadow:inset 0 0 0 2px rgba(20,8,31,.8)}
+.kingDeckCurrent{flex:1 1 auto;min-width:0;text-align:left;font-size:16px;
+  color:#fff3d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kingDeckCurrent .pxIcon{vertical-align:-3px}
+.kingDeckBtn{flex:0 0 auto;font-size:16px;padding:11px 20px!important}
+#kingDeckPopup{position:fixed;inset:0;z-index:90;background:rgba(2,4,14,.84);
+  display:flex;align-items:center;justify-content:center;padding:16px}
+#kingDeckPopup[hidden]{display:none}
+.kingDeckPanel{position:relative;width:100%;max-width:430px;max-height:86vh;
+  display:flex;flex-direction:column;background:rgba(20,16,52,.97);
+  border:3px solid #c9a45c;box-shadow:inset 0 0 0 2px #14081f,6px 8px 0 rgba(0,0,0,.55);
+  padding:18px 16px 14px;animation:giftPopIn .28s steps(6,end)}
+.kingDeckPanel h2{margin:0 44px 12px;text-align:center;font-size:22px;color:#fff3d6}
+.kingDeckPanel h2 .pxIcon{width:26px;height:26px;vertical-align:-5px}
+.kingDeckList{overflow-y:auto;display:flex;flex-direction:column;gap:10px;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.kingDeckChoice{width:100%;display:flex;align-items:center;gap:8px;
+  text-align:left;font-size:16px;padding:13px 14px!important}
+.kingDeckChoiceName{flex:1 1 auto;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.kingDeckChoiceCount{flex:0 0 auto;color:#cfd8ff}
 @media (max-width:640px){
   .titlePanel h1{font-size:20px;padding-right:54px}
   .titlePanel .giftBtn{top:10px;right:10px;width:50px!important;min-width:50px;height:50px}
   .titlePanel .giftBtn .pxIcon{width:34px;height:34px}
   .giftPanel{padding:14px 10px 10px}
+  .kingDeckPanel{padding:14px 10px 10px}
+  .kingDeckCurrent{font-size:15px}
+  .kingDeckBtn{padding:10px 14px!important}
   .giftRow{gap:9px;padding:10px}
   .giftClaimBtn{padding:11px 12px!important}
   .gachaStage{height:292px}
@@ -2417,6 +2445,7 @@ body:has(#pendingBar) #queueBar{top:122px}
 <div id="cardPopup" hidden></div>
 <div id="kwPopup" hidden onclick="if(event.target===this)closeKeyword()"></div>
 <div id="giftPopup" hidden onclick="if(event.target===this)closeGiftBox()"></div>
+<div id="kingDeckPopup" hidden onclick="if(event.target===this)closeKingDeckPopup()"></div>
 <script>
 "use strict";
 /* ================= ドット絵アイコン(UI用) =================
@@ -7920,9 +7949,61 @@ function startKingBattle(){
     +"敗)。先行は四天王。マリガン：引き直したいカードを選んでね";
   SFX.turn();render();
 }
+/* 四天王のデッキ選択はポップアップから(2026-12-23)。
+   画面には選択中のデッキと「デッキ」ボタンだけを置き、
+   作ったデッキの一覧はポップアップの中だけに出す。 */
+function kingDeckChoices(){
+  const cd=G.challengeData,out=[
+    {id:"starter",name:"初期デッキ",deck:starterDeckTemplates()}];
+  for(const d of cd.decks)out.push({id:d.id,name:d.name,deck:d.deck});
+  if(cd.lastClearDeck)
+    out.push({id:"lastClear",name:"直近のクリアデッキ",deck:cd.lastClearDeck});
+  return out;
+}
+function kingSelectedDeckId(){
+  const cd=G.challengeData;
+  if(G.vsSelId==="starter")return "starter";
+  if(G.vsSelId&&G.vsSelId!=="lastClear"
+    &&cd.decks.some(d=>d.id===G.vsSelId))return G.vsSelId;
+  if(G.vsSelId==="lastClear"&&cd.lastClearDeck)return "lastClear";
+  if(cd.decks.length)return cd.decks[0].id;
+  if(cd.lastClearDeck)return "lastClear";
+  return "starter";
+}
+function kingDeckPopupHtml(){
+  const selId=kingSelectedDeckId();
+  let h='<div class="kingDeckPanel" role="dialog" aria-modal="true" aria-label="デッキ">'
+    +'<h2>'+px("deck")+' デッキ</h2>'
+    +'<button class="giftClose sub" onclick="closeKingDeckPopup()" aria-label="閉じる">×</button>'
+    +'<div class="kingDeckList">';
+  for(const c of kingDeckChoices()){
+    const sel=c.id===selId;
+    h+='<button class="kingDeckChoice '+(sel?"selDeck":"sub")+'" '
+      +'onclick="selectKingDeck(\''+esc(c.id)+'\')">'
+      +(sel?px("check"):px("deck"))
+      +'<span class="kingDeckChoiceName">'+esc(c.name)+'</span>'
+      +'<span class="kingDeckChoiceCount">'+c.deck.length+'枚</span></button>';
+  }
+  return h+'</div></div>';
+}
+function openKingDeckPopup(){
+  const el=document.getElementById("kingDeckPopup");
+  if(!el)return;
+  el.innerHTML=kingDeckPopupHtml();
+  el.hidden=false;SFX.button();
+}
+function closeKingDeckPopup(silent){
+  const el=document.getElementById("kingDeckPopup");
+  if(el&&!el.hidden){el.hidden=true;el.innerHTML="";if(!silent)SFX.button();}
+}
+function selectKingDeck(id){
+  G.vsSelId=id;SFX.select();
+  closeKingDeckPopup(true);render();
+}
 function openFourKings(){
   if(!G.challengeData.unlocked)return;
   SFX.button();
+  closeKingDeckPopup(true);
   stopChallenge();
   G.mode="run";G.ch=null;G.vsReturn="fourkings";
   G.screen="fourkings";G.phase="fourkings";
@@ -7940,24 +8021,11 @@ function fourKingsScreenHtml(){
 function fourKingsHtml(){
   const own=vsOwnDeckChoice();
   let h="<h2>"+px("deck")+" 自分のデッキ</h2>"
-    +'<div class="choiceRow">';
-  {
-    const sel=own&&own.name==="初期デッキ";
-    h+='<button class="'+(sel?"selDeck":"sub")+'" onclick="selectVsDeck(\'starter\')">'
-      +(sel?px("check")+" ":"")+px("deck")+" 初期デッキ(7枚)</button>";
-  }
-  for(const d of G.challengeData.decks){
-    const sel=own&&own.name===d.name&&own.deck===d.deck;
-    h+='<button class="'+(sel?"selDeck":"sub")+'" onclick="selectVsDeck(\''+d.id+'\')">'
-      +(sel?px("check")+" ":"")+px("deck")+" "+esc(d.name)+"("+d.deck.length+"枚)</button>";
-  }
-  if(G.challengeData.lastClearDeck){
-    const sel=own&&own.deck===G.challengeData.lastClearDeck;
-    h+='<button class="'+(sel?"selDeck":"sub")+'" onclick="selectVsDeck(\'lastClear\')">'
-      +(sel?px("check")+" ":"")+px("deck")+" 直近のクリアデッキ("
-      +G.challengeData.lastClearDeck.length+"枚)</button>";
-  }
-  h+="</div>";
+    +'<div class="kingDeckBar">'
+    +'<span class="kingDeckCurrent">'+px("check")+" "+esc(own.name)
+    +"("+own.deck.length+"枚)</span>"
+    +'<button class="kingDeckBtn sub" onclick="openKingDeckPopup()">'
+    +px("deck")+" デッキ</button></div>";
   FOUR_KINGS.forEach((king,i)=>{
     if(!king){
       h+='<div class="challengeDeckRow"><span class="cdName">'+px("oni")
@@ -11285,7 +11353,9 @@ document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"){
     const kwEl=document.getElementById("kwPopup");
     const cardEl=document.getElementById("cardPopup");
-    if(document.getElementById("transformFx"))closeTransformFx();
+    const kingDeckEl=document.getElementById("kingDeckPopup");
+    if(kingDeckEl&&!kingDeckEl.hidden)closeKingDeckPopup();
+    else if(document.getElementById("transformFx"))closeTransformFx();
     else if(kwEl&&!kwEl.hidden)closeKeyword();
     else if(cardEl&&!cardEl.hidden)closeCardDetail();
     else if(G.deckViewerOpen)closeDeckViewer();
