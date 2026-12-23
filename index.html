@@ -6857,10 +6857,15 @@ function scoutPickHtml(){
     +(G.lastStoneGain?'<span class="chip stoneChip">'+px("gem")+' +'+G.lastStoneGain+'石</span>':"")
     +'<span class="chip">1枚選んでデッキへ</span></div>'
     +'<div class="scoutPickCards">';
+  const scoutNavList=(G.scouted||[]).map((t,i)=>({t:cloneTmpl(t),
+    sealToggle:true,actionLabel:"デッキに加える",
+    action:()=>pickScout(i)}));
   (G.scouted||[]).forEach((t,i)=>{
     const m=makeCard(cloneTmpl(t));m.id=-(900+i);
     h+='<div class="scoutPickSlot">'
-      +cardHtml(m,{preview:true,actionLabel:"デッキに加える",
+      +cardHtml(m,{preview:true,fullArt:true,sealToggle:true,
+        fullArtNav:i,fullArtNavList:scoutNavList,
+        actionLabel:"デッキに加える",
         action:()=>pickScout(i)})
       +'<button class="priceBtn" onclick="pickScout('+i+')">選ぶ</button></div>';
   });
@@ -11297,13 +11302,18 @@ function rewardHtml(){
     +(!clear&&shopBeforeBattle(next)?'<span class="chip">'+px("cart")+' 次はショップ</span>':"")
     +"</div>"
     +'<div class="rewardCards">';
+  const rewardNavList=G.rewardChoices.map((t,i)=>({t:cloneTmpl(t),
+    sealToggle:true,actionLabel:"このカードを選ぶ",
+    action:()=>pickReward(i)}));
   G.rewardChoices.forEach((t,i)=>{
     const m=makeCard(cloneTmpl(t));m.id=-(i+1);
     const r=rarityOfName(t.name);
     const flipDelay=120+i*170;
     h+='<div class="rewardSlot"><div class="rewardFlip" data-mid="rflip-'
       +(fx?fx.id:"none")+"-"+i+'">'
-      +cardHtml(m,{preview:true,actionLabel:"このカードを選ぶ",action:()=>pickReward(i),
+      +cardHtml(m,{preview:true,fullArt:true,sealToggle:true,
+        fullArtNav:i,fullArtNavList:rewardNavList,
+        actionLabel:"このカードを選ぶ",action:()=>pickReward(i),
         cls:flipping?"rewardReveal":"",
         style:flipping?"animation-delay:"+(flipDelay+170)+"ms":""});
     if(flipping){
