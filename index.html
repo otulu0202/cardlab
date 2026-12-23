@@ -2642,6 +2642,12 @@ body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealToggleBtn{
   padding:10px 12px;margin-bottom:12px;text-align:left;
   background:rgba(8,13,30,.72);border:1px solid rgba(201,164,92,.42);border-radius:6px}
 .deckSaveName{min-width:0;font-size:17px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deckSaveNameWrap{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.deckSaveNameInput{min-width:0;flex:1;font-family:inherit;font-size:17px;font-weight:bold;
+  color:#eef1ff;background:transparent;border:none;outline:none;padding:4px 2px;
+  border-bottom:1px dashed rgba(201,164,92,.55);border-radius:0}
+.deckSaveNameInput::placeholder{color:rgba(238,241,255,.42);font-weight:bold}
+.deckSaveNameInput:focus{border-bottom:1px solid #ffd76a}
 .deckSaveMeta{flex:0 0 auto;color:#cfd8ff;font-size:14px}
 .deckSaveActions{display:grid;gap:8px}
 .deckSaveActions button{width:100%;min-height:52px;padding:12px 14px!important;font-size:17px;white-space:nowrap}
@@ -6367,14 +6373,34 @@ function runSavedDeck(){
   if(!G.runSavedDeckId)return null;
   return G.challengeData.decks.find(d=>d.id===G.runSavedDeckId)||null;
 }
-function saveRunDeck(mode,deckOverride){
+function deckSaveInputName(){
+  const el=document.getElementById("deckSaveNameInput");
+  // 未編集なら空扱い(上書き=今の名前のまま、別保存/初回=自動命名)。
+  // 上書き画面で今の名前が入ったまま別デッキ保存して同名になるのを防ぐ。
+  if(!el||el.dataset.dirty!=="1")return "";
+  return el.value.trim().slice(0,24);
+}
+function deckSaveNameInputHtml(saved){
+  // 初回は半透明の「デッキ名を入力」(placeholder。タップで消える)。
+  // 空のまま保存したら自動命名。保存済みデッキの上書き時は今の名前を
+  // 入れておき、タップで全選択してそのまま打ち替えられる。
+  return '<input id="deckSaveNameInput" class="deckSaveNameInput" type="text"'
+    +' maxlength="24" autocomplete="off" enterkeyhint="done" aria-label="デッキ名"'
+    +' placeholder="デッキ名を入力" value="'
+    +(saved?esc(saved.name).replace(/"/g,"&quot;"):"")+'"'
+    +' onfocus="this.select()" oninput="this.dataset.dirty=\'1\'"'
+    +' onkeydown="if(event.key===\'Enter\')this.blur()">';
+}
+function saveRunDeck(mode,deckOverride,nameOverride){
   const deck=(deckOverride||G.myDeck).map(cloneTmpl);
+  const custom=(nameOverride||"").trim().slice(0,24);
   const existing=mode==="overwrite"?runSavedDeck():null;
   if(existing){
-    existing.deck=deck; // 名前はそのまま上書き
+    existing.deck=deck;
+    if(custom)existing.name=custom; // 名前を打ち替えたら改名もする
     G.runSavedDeckName=existing.name;
   }else{
-    const name=autoDeckName(deck);
+    const name=custom||autoDeckName(deck);
     const id="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     G.challengeData.decks.push({id:id,name:name,deck:deck});
     G.runSavedDeckId=id;G.runSavedDeckName=name;
@@ -6385,9 +6411,9 @@ function saveRunDeck(mode,deckOverride){
   return G.runSavedDeckName;
 }
 function saveClearDeck(mode){
-  // クリア画面からの保存(名前入力なし・1ボタン)。画面はそのまま。
+  // クリア画面からの保存(1ボタン。名前は入力欄が空なら自動命名)。画面はそのまま。
   saveRunDeck(mode==="overwrite"?"overwrite":"new",
-    G.challengeData.lastClearDeck||G.myDeck);
+    G.challengeData.lastClearDeck||G.myDeck,deckSaveInputName());
   SFX.reward();render();
 }
 function deleteSavedDeck(id){
@@ -8136,7 +8162,8 @@ function openDeckSavePrompt(){
 }
 function deckSaveProceed(mode){
   if(G.screen!=="decksave")return;
-  if(mode==="overwrite"||mode==="new"){saveRunDeck(mode);SFX.reward();}
+  if(mode==="overwrite"||mode==="new"){
+    saveRunDeck(mode,null,deckSaveInputName());SFX.reward();}
   else SFX.button();
   proceedToNextBattle();
 }
@@ -11386,12 +11413,12 @@ function deckSaveHtml(){
   const next=G.battle+1;
   const dest=G.clearReward||G.battle>=9?"クリア画面"
     :shopBeforeBattle(next)?"ショップ":"次の戦闘";
-  const deckName=saved?saved.name:autoDeckName(G.myDeck);
   let h='<div class="overlay"><div class="panel deckSavePanel"><h1>'
     +(G.clearReward?px("trophy","pxMid")+" アストレア撃破！"
       :px("party","pxMid")+" 第"+G.battle+"戦 勝利！")+"</h1>"
-    +'<div class="deckSaveSummary"><span class="deckSaveName">'
-    +px("deck")+" "+esc(deckName)+'</span><span class="deckSaveMeta">'
+    +'<div class="deckSaveSummary"><span class="deckSaveNameWrap">'
+    +px("deck")+deckSaveNameInputHtml(saved)
+    +'</span><span class="deckSaveMeta">'
     +G.myDeck.length+"枚"+deckButtonHtml(px("deck"))+"</span></div>"
     +'<div class="deckSaveActions">';
   if(saved){
@@ -11749,7 +11776,10 @@ function overHtml(){
       +(justSaved
         ?'<div class="statChips"><span class="chip">'+px("check")+" 「"
           +esc(saved.name)+"」保存済み</span></div>"
-        :'<div class="choiceRow">'
+        :'<div class="deckSaveSummary" style="max-width:430px;margin:0 auto 12px">'
+          +'<span class="deckSaveNameWrap">'+px("deck")
+          +deckSaveNameInputHtml(saved)+"</span></div>"
+          +'<div class="choiceRow">'
           +(saved
             ?'<button style="background:#b8860b" onclick="saveClearDeck(\'overwrite\')">'
               +px("save")+" 上書き保存</button>"
