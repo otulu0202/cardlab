@@ -1086,6 +1086,9 @@ button.selDeck{outline:none;box-shadow:inset 0 0 0 3px var(--gold-hi)}
   .itemNote{font-size:14px}
   .pxBig{width:40px;height:40px}
 }
+.challengeModeRow{display:flex;gap:10px;justify-content:center;margin:14px auto 2px;max-width:430px}
+.challengeModeRow button{flex:1;font-size:18px;padding:14px 8px}
+@media (max-width:640px){.challengeModeRow button{font-size:17px;padding:13px 4px}}
 </style>
 <style id="card-art">
 /* キャラクタードット絵(2026-12-20): 全91体を20x20ピクセルマップのinline SVGで表示。
@@ -3751,7 +3754,7 @@ function spawnGhost(rect,name,kind){
    スキップ時は省略し、高速時は短くする。 */
 function fxSkipped(){return G.mode==="challenge"&&G.ch&&G.ch.skip;}
 // 演出短縮は等速・高速とも適用(2026-12-22夜: 等速が旧・高速の速さになったため)
-function fxFast(){return G.mode==="challenge"&&G.ch&&!G.ch.skip;}
+function fxFast(){return isAutoBattle()&&!G.ch.skip;}
 let fxCombo={key:"",count:0};       // 同じターン内の連続撃破数
 let fxLastEnemyKillAt=0;
 let fxGlowIds={};                   // 倒した側の発光 {monsterId:期限}
@@ -4047,7 +4050,7 @@ const G={
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
   challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,kingRecords:{},kingTicketsAwarded:{},unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockTicketsV5:true,unlockTicketsV6:true,unlockTicketsV7:true,unlockTicketsV8:true,unlockedCards:[],appearanceOffCards:[]},
-  challengeViewDeck:null,challengeMsg:"",
+  challengeViewDeck:null,challengeMsg:"",challengePlayMode:"auto", // チャレンジの戦い方 auto|manual
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
   myDeck:[],oppDeckLabel:"",
@@ -4116,7 +4119,7 @@ function sleep(ms){
   // オートバトルの速度調整(2026-12-22夜): 等速=待ち時間0.55倍
   // (それまでの高速)、高速=0.40倍(等速より少しだけ早い)、
   // スキップ=ほぼ即時。本編(手動)の待ち時間は変えない。
-  if(G.mode==="challenge"&&G.ch){
+  if(isAutoBattle()){
     if(G.ch.skip)ms=Math.min(ms,12);
     else if(G.ch.speed==="fast")ms=Math.max(30,Math.round(ms*0.40));
     else ms=Math.max(30,Math.round(ms*0.55));
@@ -4155,7 +4158,17 @@ function setNum(){return Math.floor((Math.min(9,Math.max(1,G.battle))-1)/3)+1;}
 function sideName(opp){
   if(opp)return enemyName();
   if(G.mode==="challenge"&&G.ch&&(G.ch.kind==="versus"||G.ch.kind==="king"))return G.ch.deckName;
-  return G.mode==="challenge"?"あなたのAI":"あなた";
+  return isAutoBattle()?"あなたのAI":"あなた";
+}
+// オートバトル中か(チャレンジのオート/デッキコード自動対戦)。
+// チャレンジを自分で戦うときはfalseになり、操作・対象選択・演出速度は
+// 本編/手動対戦と同じ扱いになる。
+function isAutoBattle(){
+  return G.mode==="challenge"&&!!G.ch&&G.ch.playMode!=="manual";
+}
+function isChallengeManual(){
+  return G.mode==="challenge"&&!!G.ch&&G.ch.kind==="challenge"
+    &&G.ch.playMode==="manual";
 }
 function makeCard(t){return{id:nextID++,name:t.name,emoji:t.emoji,cost:t.cost,attack:t.attack,
   hp:t.hp,maxHP:t.hp,ability:t.ability||"",text:t.text||"",isSpell:!!t.isSpell,
@@ -4598,7 +4611,7 @@ function drawCard(opp){
     // 循環ルール: 捨て札を初期状態に戻してシャッフルし、デッキにする
     s.deck=shuffle(s.discard.map(c=>{const n=makeCard(cloneTmpl(c.baseTmpl));n.inDeck=true;return n;}));
     const n=s.deck.length;s.discard=[];s.fatigue=0;
-    G.message=(opp?enemyName()+"は":G.mode==="challenge"?"あなたのAIは":"")+"捨て札"+n+"枚をシャッフルしてデッキに戻した！";
+    G.message=(opp?enemyName()+"は":isAutoBattle()?"あなたのAIは":"")+"捨て札"+n+"枚をシャッフルしてデッキに戻した！";
     addFloat(opp?"el":"pl","シャッフル");
     SFX.shuffle();
   }
@@ -4848,7 +4861,7 @@ function onSummon(m,opp){
         G.message=sideName(opp)+"の"+m.name+(foes.length?"！相手の場のカードに3ダメージ、2枚ドロー":"！2枚ドロー");}
       break;}
     case "paladinBuff":
-      if(opp||G.mode==="challenge"){
+      if(opp||isAutoBattle()){
         let best=null,bs=-Infinity;
         s.field.forEach((x,i)=>{if(x&&x.id!==m.id){
           const sc=effAtk(x,opp)*1.2+x.hp+(x.guard?2:0)+(canAttackNow(x,opp,false)?2:0);
@@ -4862,7 +4875,7 @@ function onSummon(m,opp){
     case "banner":buffOthers(opp,m.id,1,0);break;
     case "bounce":{
       // 妖精の案内人(2026-12-23): 味方バウンス+相手モンスター1体に1ダメージ
-      if(opp||G.mode==="challenge"){
+      if(opp||isAutoBattle()){
         const t=cpuBounceIndex(opp,m.id);if(t!==null)bounce(opp,t);
         const pt=aiPingIndex(opp,1,false);
         if(pt!==null&&pt>=0)dealPingDamage(opp,pt,1,m.name);
@@ -4900,7 +4913,7 @@ function onSummon(m,opp){
       // 登場時、他の味方1体を破壊し、不死の巨兵(4/4)を1体召喚。
       // プレイヤーは破壊する味方を選ぶ(キャンセルは召喚取り消し)。
       // AIは一番価値の低い味方を選ぶ。
-      if(opp||G.mode==="challenge"){
+      if(opp||isAutoBattle()){
         const cands=s.field.map((x,i)=>x&&x.id!==m.id?i:-1).filter(i=>i>=0);
         if(!cands.length){G.message=sideName(opp)+"の不死の軍団長！破壊する味方がいなかった";break;}
         const fodderVal=x=>{let v=effAtk(x,opp)*1.15+x.hp*0.75+(x.guard?1.6:0)+(x.shield?1.6:0);
@@ -4942,12 +4955,12 @@ function onSummon(m,opp){
       G.message=sideName(opp)+"の掃討の騎士！相手リーダーとモンスター全体に1ダメージ";
       break;}
     case "shieldPriest":
-      if(opp||G.mode==="challenge"){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&!x.shield&&x.attack>ba){ba=x.attack;best=i;}});
+      if(opp||isAutoBattle()){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&!x.shield&&x.attack>ba){ba=x.attack;best=i;}});
         if(best!==null)s.field[best].shield=true;else m.shield=true;}
       else beginPending("shieldPriest",m,G.lastPaidCost);
       break;
     case "freezeWitch":
-      if(opp||G.mode==="challenge"){const t=aiFreezeIndex(opp);if(t!==null)side(!opp).field[t].frozen=true;}
+      if(opp||isAutoBattle()){const t=aiFreezeIndex(opp);if(t!==null)side(!opp).field[t].frozen=true;}
       else beginPending("freezeWitch",m,G.lastPaidCost);
       break;
     case "freezeAll":for(const x of side(!opp).field)if(x)x.frozen=true;break;
@@ -4957,7 +4970,7 @@ function onSummon(m,opp){
     case "smuggler":buffHand(opp,1,0,0);break;
     case "tailor":buffRandomHand(opp,2,2);break;
     case "druid":
-      if(opp||G.mode==="challenge")druidChoice(m,opp,s.hand.length<=4);
+      if(opp||isAutoBattle())druidChoice(m,opp,s.hand.length<=4);
       else beginPending("druid",m,G.lastPaidCost);
       break;
     case "gemTech":buffHand(opp,1,1,0);break;
@@ -4967,28 +4980,28 @@ function onSummon(m,opp){
     case "finalDragon":damageLeader(!opp,2);break;
     case "overload":s.overload=2;break;
     case "doubleBuff":
-      if(opp||G.mode==="challenge"){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&effAtk(x,opp)>ba){ba=effAtk(x,opp);best=i;}});
+      if(opp||isAutoBattle()){let best=null,ba=-1;s.field.forEach((x,i)=>{if(x&&x.id!==m.id&&effAtk(x,opp)>ba){ba=effAtk(x,opp);best=i;}});
         const t=best!==null?s.field[best]:m;t.attack*=2;}
       else beginPending("doubleBuff",m,G.lastPaidCost);
       break;
     case "weaken":
-      if(opp||G.mode==="challenge"){const t=aiWeakenIndex(opp);if(t!==null)side(!opp).field[t].hp=1;}
+      if(opp||isAutoBattle()){const t=aiWeakenIndex(opp);if(t!==null)side(!opp).field[t].hp=1;}
       else beginPending("weaken",m,G.lastPaidCost);
       break;
     case "pingMonster":
-      if(opp||G.mode==="challenge"){const t=aiPingIndex(opp,2,false);
+      if(opp||isAutoBattle()){const t=aiPingIndex(opp,2,false);
         if(t!==null&&t>=0)dealPingDamage(opp,t,2,m.name);}
       else beginPending("pingMonster",m,G.lastPaidCost);
       break;
     case "pingAny":
-      if(opp||G.mode==="challenge"){const t=aiPingIndex(opp,2,true);
+      if(opp||isAutoBattle()){const t=aiPingIndex(opp,2,true);
         if(t===-1){damageLeader(!opp,2);
           G.message=sideName(opp)+"の"+m.name+"！リーダーに2ダメージ";}
         else if(t!==null)dealPingDamage(opp,t,2,m.name);}
       else beginPending("pingAny",m,G.lastPaidCost);
       break;
     case "pingAny1": // リトライカード「食べすぎたクノイチ（火薬）」
-      if(opp||G.mode==="challenge"){const t=aiPingIndex(opp,1,true);
+      if(opp||isAutoBattle()){const t=aiPingIndex(opp,1,true);
         if(t===-1){damageLeader(!opp,1);
           G.message=sideName(opp)+"の"+m.name+"！リーダーに1ダメージ";}
         else if(t!==null)dealPingDamage(opp,t,1,m.name);}
@@ -4998,7 +5011,7 @@ function onSummon(m,opp){
       // 暗殺者(2026-12-23変更): 4コスト2/1。登場時、相手モンスター1体を破壊。
       // 手札にある間は、味方が倒されるたびコスト-1(discountHandAssassins)。
       // 相手モンスターがいなければ破壊は不発(本体だけ出る)。
-      if(opp||G.mode==="challenge"){const t=aiDestroyIndex(opp);
+      if(opp||isAutoBattle()){const t=aiDestroyIndex(opp);
         if(t!==null)destroyMonsterAt(opp,t,m.name);
         else G.message=sideName(opp)+"の"+m.name+"！破壊する相手がいなかった";}
       else if(side(!opp).field.some(x=>x))beginPending("destroyMonster",m,G.lastPaidCost);
@@ -5118,7 +5131,7 @@ function onSummon(m,opp){
       break;}
     case "bloodPing":{
       const amt=s.maxPP>=7?4:2;
-      if(opp||G.mode==="challenge"){
+      if(opp||isAutoBattle()){
         const t=aiPingIndex(opp,amt,false);
         damageLeader(opp,2);
         if(t!==null&&t>=0)dealPingDamage(opp,t,amt,m.name);
@@ -5707,13 +5720,15 @@ function resumeRun(){
   startBattle();
 }
 function saveSettings(){
-  storageSet(SETTINGS_KEY,JSON.stringify({muted:muted}));
+  storageSet(SETTINGS_KEY,JSON.stringify({muted:muted,challengePlayMode:G.challengePlayMode}));
 }
 function loadSettings(){
   try{
     const raw=storageGet(SETTINGS_KEY);if(!raw)return;
     const st=JSON.parse(raw);
     if(st&&typeof st.muted==="boolean")muted=st.muted;
+    if(st&&(st.challengePlayMode==="auto"||st.challengePlayMode==="manual"))
+      G.challengePlayMode=st.challengePlayMode;
   }catch(e){}
 }
 /* ================= チャレンジ報酬の持ち込み特典 =================
@@ -6633,7 +6648,7 @@ function druidPick(drawIt){
    自分の場のカードのタップは詳細表示のみ。攻撃はドラッグで行う
    (詳細ポップアップの「攻撃する」ボタンは2026-12-23に削除)。 */
 function battleFieldTap(index,opp){
-  if(G.screen!=="battle"||G.phase!=="player"||G.mode==="challenge")return true;
+  if(G.screen!=="battle"||G.phase!=="player"||isAutoBattle())return true;
   if(G.pending){
     if(isPendingTarget(index,opp)){applyPending(index,opp);return false;}
     return true;
@@ -6727,7 +6742,7 @@ async function performAttackInner(opp,attackerId,target){
   G.animating=true;
   let defId=null,defName=opp?"あなた":"相手リーダー";
   if(target.type==="monster"){const d=findOnField(target.id,!opp);defId=d?d.m.id:null;if(d)defName=d.m.name;}
-  if(opp||G.mode==="challenge"){ // AIの攻撃は、誰が誰を狙うかを見せてから当てる
+  if(opp||isAutoBattle()){ // AIの攻撃は、誰が誰を狙うかを見せてから当てる
     G.message=attacker.name+"が"+defName+"を攻撃！";
     G.anim={attackerId,defId,opp,phase:"aim"};
     render();await sleep(550);
@@ -6952,8 +6967,31 @@ async function endTurnInner(){
   G.phase="enemy";G.animating=true;
   G.message=enemyName()+"のターン…";render();
   await sleep(850);
+  if(isChallengeManual()){await challengeManualCpuTurn();return;}
   if(G.mode==="manual"){await manualCpuTurn(false);return;}
   await cpuTurn();
+}
+// チャレンジを自分で戦うときの敵ターン: 相手はオート時と同じ一番賢いAI(level7)
+async function challengeManualCpuTurn(){
+  const ch=G.ch;
+  if(!ch||!isChallengeManual())return;
+  const runId=ch.runId;
+  const alive=()=>G.mode==="challenge"&&G.ch===ch&&ch.runId===runId;
+  G.p.deathsThisTurn=0;G.e.deathsThisTurn=0;
+  const e=G.e;
+  e.maxPP=Math.min(10,e.maxPP+1);
+  e.pp=Math.max(0,e.maxPP-e.overload);e.overload=0;
+  e.played=0;e.skillUsed=false;e.attacksUsed={};
+  drawCard(true);render();
+  if(G.phase==="finished"||!alive()){G.animating=false;render();return;}
+  for(const m of e.field)if(m){e.sick.delete(m.id);e.rushOnly.delete(m.id);}
+  onTurnStartAbilities(true);
+  G.message=enemyName()+"のターン(PP"+e.pp+")";
+  render();await sleep(800);
+  if(G.phase==="finished"||!alive()){G.animating=false;render();return;}
+  await aiSmartActions(true,7);
+  if(G.phase==="finished"||!alive()){G.animating=false;render();return;}
+  startPlayerTurn();
 }
 async function cpuTurn(){
   G.p.deathsThisTurn=0;G.e.deathsThisTurn=0;
@@ -8923,9 +8961,16 @@ function openChallenge(){
   G.challengeMsg="";G.challengeViewDeck=null;
   cleanupTransientFx();render();
 }
-function startChallenge(deckName,deck){
+function setChallengePlayMode(m){
+  G.challengePlayMode=m==="manual"?"manual":"auto";
+  saveSettings();SFX.select();render();
+}
+function startChallenge(deckName,deck,playMode){
   SFX.button();
   G.mode="challenge";
+  const pm=playMode==="manual"||playMode==="auto"
+    ?playMode:(G.challengePlayMode==="manual"?"manual":"auto");
+  G.challengePlayMode=pm;
   // デッキごとの最大勝利数で数える(2026-12-22)。開始前の最大を保持し、
   // 「次の報酬まであと◯勝」は今の挑戦で必要な勝数で表示する。
   const deckKey=challengeDeckKey(deck);
@@ -8936,7 +8981,7 @@ function startChallenge(deckName,deck){
     saveChallengeData();
   }
   const deckBestBefore=G.challengeData.firstRecords[deckKey].wins||0;
-  G.ch={kind:"challenge",wins:0,lives:3,battles:0,deckName:deckName,
+  G.ch={kind:"challenge",playMode:pm,wins:0,lives:3,battles:0,deckName:deckName,
     deck:deck.map(cloneTmpl),speed:"normal",skip:false,paused:false,
     deckKey:deckKey,firstAttempt:false,deckBestBefore:deckBestBefore,
     runId:(G.ch?G.ch.runId+1:1),autoNextTimer:null};
@@ -9091,10 +9136,14 @@ function startChallengeBattle(){
   ch.battles++;ch.skip=false;ch.paused=false;ch.ticketMsg="";
   ch.ticketFx=null;ch.perkFx=null;
   cleanupTransientFx();
-  G.screen="battle";G.phase="auto";G.animating=true;G.pending=null;G.mulliganSel=[];
+  const manual=ch.playMode==="manual";
+  G.screen=manual?"mulligan":"battle";
+  G.phase=manual?"mulligan":"auto";
+  G.animating=!manual;G.pending=null;G.mulliganSel=[];
+  G.mulliganAt=Date.now();closeCardDetail();
   G.selected=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;G.shop=null;
-  G.itemFirstSummonUsed=false;
+  G.itemFirstSummonUsed=false;G.scouted=[];
   G.myDeck=ch.deck.map(cloneTmpl);
   G.p=newSide();G.e=newSide();
   // 相手の体力は1戦ごとに+1(第1戦20、第2戦21、第3戦22…)。自分は20固定
@@ -9106,6 +9155,16 @@ function startChallengeBattle(){
   G.oppDeckLabel="ランダム生成"+oppTemplates.length+"枚("+curveLabel(oppTemplates)+")";
   G.e.deck=guaranteeOpeningHand(shuffle(mkDeck(oppTemplates)));
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
+  if(manual){
+    // 自分で戦う: 先行は自分、マリガンは自分で選ぶ。相手はAIが自動マリガン
+    aiMulligan(true,7);
+    G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
+    G.message="チャレンジ第"+ch.battles+"戦(「"+ch.deckName+"」"+ch.deck.length+"枚"
+      +")。相手の体力は"+G.e.leaderHP+"(1戦ごとに+1)。"
+      +"先行はあなた。マリガン：引き直したいカードを選んでね";
+    SFX.turn();render();
+    return;
+  }
   // 自分の初期手札はAIが自動マリガン
   const returned=aiMulligan(false,aiLevelFor(false));
   G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
@@ -9209,8 +9268,8 @@ function challengeRetry(){
     SFX.button();startKingBattle();return;
   }
   if(G.ch.kind==="versus"){versusRematch();return;}
-  const name=G.ch.deckName,deck=G.ch.deck;
-  startChallenge(name,deck);
+  const name=G.ch.deckName,deck=G.ch.deck,pm=G.ch.playMode;
+  startChallenge(name,deck,pm);
 }
 /* ================= デッキコード対戦 =================
    保存デッキにデッキコードを発行し、友達とコードを交換して
@@ -10299,6 +10358,7 @@ function battleHtml(){
   const leaderTargetable=
     !!(selF&&!G.pending&&canAttackNow(selF.m,false,true)&&!hasGuard(true));
   const isCh=G.mode==="challenge"&&G.ch;
+  const isChAuto=isCh&&G.ch.playMode!=="manual";
   const isVs=isCh&&(G.ch.kind==="versus"||G.ch.kind==="king");
   const isManual=G.mode==="manual"&&G.ch;
   let h='<div id="topbar"><span class="title">'+px("deck")+' デッキデザインバトル</span>';
@@ -10358,7 +10418,7 @@ function battleHtml(){
     +floatsHtml("el")+"</div>"
     +'<div class="leaderVs">'+px("sword")+' VS '+px("sword")+'</div>'
     +'<div id="playerLeader" class="leader'+((G.anim&&G.anim.phase==="aim"&&G.anim.opp&&G.anim.defId===null)?" aimTarget":"")
-    +'"><span>'+px("person")+" "+(isVs?esc(G.ch.deckName):isCh?"あなた(AI操作)":"あなた")+'</span><span class="hp">'+px("heart")+Math.max(0,G.p.leaderHP)+"</span>"
+    +'"><span>'+px("person")+" "+(isVs?esc(G.ch.deckName):isChAuto?"あなた(AI操作)":"あなた")+'</span><span class="hp">'+px("heart")+Math.max(0,G.p.leaderHP)+"</span>"
     +floatsHtml("pl")+"</div>"
     +"</div>"
     +'<div class="centerSide right">'+ppBoxHtml(false)
@@ -10368,7 +10428,7 @@ function battleHtml(){
   h+=fieldHtml(false);
   // 操作(号令・ターン終了 / チャレンジ観戦)
   h+='<div id="controlsBar">'
-    +(isCh?challengeControlsHtml()
+    +(isChAuto?challengeControlsHtml()
       :'<div id="controls" style="flex:1">'+skillBtnHtml()
       +'<button id="endTurnBtn" onclick="endTurn()" '
       +((G.phase==="player"&&!G.animating&&!G.pending&&!G.queue.length)?"":"disabled")
@@ -10377,14 +10437,14 @@ function battleHtml(){
   // 手札
   h+='<div id="hand">';
   for(const c of G.p.hand){
-    const handAction=(G.mode!=="challenge"&&G.phase==="player"&&!G.pending)
+    const handAction=(!isAutoBattle()&&G.phase==="player"&&!G.pending)
       ?{actionLabel:c.isSpell?"使う":"召喚する",action:()=>clickHand(c.id)}:{};
     h+=cardHtml(c,Object.assign({inHand:true},handAction));
   }
   if(!G.p.hand.length)h+='<div style="color:#889;padding:40px">手札なし</div>';
   h+="</div>";
   h+='<details class="hint"><summary>操作のしかた</summary>'
-    +(isCh?px("robot")+" オートバトル　等速／高速／スキップ／一時停止"
+    +(isChAuto?px("robot")+" オートバトル　等速／高速／スキップ／一時停止"
       :px("deck")+" 手札→場へドラッグ　"+px("swords")+" 自分のカード→対象へドラッグ　"+px("oni")+" 中央が相手リーダー")
     +"<br>"+px("shield")+"聖盾　"+px("guardShield")+"守護　"+px("snow")+"凍結　"+px("zzz")+"召喚酔い　"+px("check")+"攻撃済み</details>";
   return h;
@@ -11154,9 +11214,14 @@ function setCardListCost(c){
 }
 function challengeHtml(){
   const cd=G.challengeData;
+  const pm=G.challengePlayMode==="manual"?"manual":"auto";
   let h='<div class="overlay"><div class="panel"><h1>'+px("trophy","pxMid")+' チャレンジ</h1>'
-    +'<div class="statChips"><span class="chip">'+px("robot")+' オートバトル</span>'
-    +'<span class="chip">'+px("heart")+'×3</span>'
+    +'<div class="challengeModeRow" role="group" aria-label="戦い方">'
+    +'<button class="'+(pm==="auto"?"selDeck":"sub")+'" aria-pressed="'+(pm==="auto")+'" onclick="setChallengePlayMode(\'auto\')">'
+    +px("robot")+' オート</button>'
+    +'<button class="'+(pm==="manual"?"selDeck":"sub")+'" aria-pressed="'+(pm==="manual")+'" onclick="setChallengePlayMode(\'manual\')">'
+    +px("gamepad")+' 自分で戦う</button></div>'
+    +'<div class="statChips"><span class="chip">'+px("heart")+'×3</span>'
     +'<span class="chip">'+px("oni")+px("heart")+'20〜 +1/戦</span></div>'
     +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
     +challengeNextRewardHtml()
@@ -11320,7 +11385,11 @@ function mulliganHtml(){
     +opponentBannerHtml("")
     +'<div class="statChips">'
     +(G.mode==="manual"&&G.ch
-      ?'<span class="chip">先行 '+(G.ch.firstIsMe?"あなた":"相手")+"</span>":"")
+      ?'<span class="chip">先行 '+(G.ch.firstIsMe?"あなた":"相手")+"</span>"
+      :isChallengeManual()
+      ?'<span class="chip">'+px("trophy")+" 第"+G.ch.battles+"戦</span>"
+       +'<span class="chip">先行 あなた</span>'
+       +'<span class="chip">'+px("oni")+px("heart")+G.e.leaderHP+"</span>":"")
     +"</div>"
     +'<div class="mulliganCards">';
   for(const c of G.p.hand){
@@ -11712,6 +11781,7 @@ function overHtml(){
       +(dead?px("goalFlag","pxMid")+" チャレンジ終了":G.won?px("party","pxMid")+" 第"+ch.battles+"戦 勝利！":px("skull","pxMid")+" 第"+ch.battles+"戦 敗北…")
       +'</h1><div class="vsScore">'+ch.wins+"勝</div>"
       +'<div class="statChips"><span class="chip">「'+esc(ch.deckName)+'」</span>'
+      +'<span class="chip">'+(ch.playMode==="manual"?px("gamepad")+" 自分で戦う":px("robot")+" オート")+"</span>"
       +'<span class="chip">'+pxHearts(ch.lives,3)+"</span>"
       
       +(dead?"":'<span class="chip">'+px("oni")+px("heart")+(20+ch.battles)+"</span>")
