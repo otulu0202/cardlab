@@ -3154,9 +3154,9 @@ function playerSkillIsScout(){return G.mode==="run";}
 // セットが進むと雑魚/エリートのAI段階が上がる。
 const TIERS=[1,3,5, 2,4,5, 2,4,5]; // AIの賢さ段階(5=ボス級)
 /* 9戦の相手はキャラクター9人(2026-12-22)。各セット
-   スカウト戦→エリート→ボスの順で、敵HPはラスボス以外10・
-   ラスボス(第9戦、テーマ固定デッキ3種から抽選)だけ20
-   (2026-12-23、限界まで下げたら少なすぎたため戻した)。
+   スカウト戦→エリート→ボスの順で、ボス戦(第3・6・9戦)だけ
+   相手・自分ともHP20、それ以外は相手・自分ともHP10
+   (2026-12-24。ラスボスはテーマ固定デッキ3種から抽選)。
    顔は既存カード絵の流用で、
    リーダー表示・マリガン・結果・ショップに名前と肩書きを出す。
    hp/deckは表示用で、実際のHP・デッキ生成は従来通り
@@ -3164,10 +3164,10 @@ const TIERS=[1,3,5, 2,4,5, 2,4,5]; // AIの賢さ段階(5=ボス級)
 const OPPONENTS=[
   {name:"リリィ",title:"見習いスカウト",art:"見習いクノイチ",hp:10,deck:"全カード・ランダム"},
   {name:"セリカ",title:"街道の旗手",art:"旗手",hp:10,deck:"全カード・ランダム"},
-  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:10,deck:"全カード・ランダム"},
+  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:20,deck:"全カード・ランダム"},
   {name:"ノア",title:"宝探しスカウト",art:"からくり職人",hp:10,deck:"全カード・ランダム"},
   {name:"アイシャ",title:"氷結の騎士",art:"氷の騎士",hp:10,deck:"全カード・ランダム"},
-  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:10,deck:"全カード・ランダム"},
+  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:20,deck:"全カード・ランダム"},
   {name:"カグラ",title:"影のスカウト",art:"甲賀の忍び",hp:10,deck:"全カード・ランダム"},
   {name:"セレスティア",title:"星詠みの将軍",art:"星詠みの賢者",hp:10,deck:"全カード・ランダム"},
   {name:"アストレア",title:"運命の女王",art:"運命の女神",hp:20,deck:"固定20枚・3種"}
@@ -3189,11 +3189,10 @@ function opponentBannerHtml(prefix){
     +'<span class="oppBannerChips"><span class="chip">'+px("heart")+o.hp+"</span>"
     +'<span class="chip">'+px("deck")+" "+esc(o.deck)+"</span></span></div>";
 }
-// 本編のリーダー体力(2026-12-23)。自分は全戦HP10、
-// 敵はラスボス以外HP10、ラスボス(第9戦)だけHP20。
-// 一度限界まで下げた(敵3〜8)が少なすぎたためこの形に戻した。
-const RUN_PLAYER_HP=10;
-const ENEMY_HP=[10,10,10,10,10,10,10,10,20];
+// 本編のリーダー体力(2026-12-24)。ボス戦(第3・6・9戦)だけ
+// 相手・自分ともHP20、それ以外は相手・自分ともHP10。
+const RUN_PLAYER_HP=[10,10,20,10,10,20,10,10,20];
+const ENEMY_HP=[10,10,20,10,10,20,10,10,20];
 const BOSS_HP={3:ENEMY_HP[2],6:ENEMY_HP[5],9:ENEMY_HP[8]};
 /* ================= レアリティ・ゴールド・永続アイテム =================
    プールは4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
@@ -5474,7 +5473,7 @@ function startBattle(){
   G.p.deck=shuffle(mkDeck(G.myDeck));
   G.e.deck=shuffle(mkDeck(buildOpponentTemplates()));
   if(BOSS_HP[G.battle]||isZakoBattle()||isEliteBattle())G.e.deck=guaranteeOpeningHand(G.e.deck); // ボス/雑魚/エリートは初期手札に1・2コスト保証
-  G.p.leaderHP=RUN_PLAYER_HP;G.p.leaderMaxHP=RUN_PLAYER_HP;
+  G.p.leaderHP=RUN_PLAYER_HP[G.battle-1];G.p.leaderMaxHP=G.p.leaderHP;
   G.e.leaderHP=ENEMY_HP[G.battle-1];G.e.leaderMaxHP=G.e.leaderHP;
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
   G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
