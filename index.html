@@ -6054,9 +6054,17 @@ function swapPickHtml(){
       +esc(bring.name)+" ⇄</span></div>";
   }
   h+='<div class="gachaResultGrid">';
+  // 全身絵ポップアップの前後矢印(2026-12-23): 入れ替え候補の表示順
+  // (初期デッキの並びそのまま)で前後のカードへ送れる。端では回り込む。
+  // 「このカードと入れ替える」ボタンと封印行も送った先に追随する。
+  const swapNavList=G.myDeck.map((t,i)=>({t:cloneTmpl(t),
+    sealToggle:true,actionLabel:"このカードと入れ替える",
+    action:()=>chooseSwapCard(i)}));
   G.myDeck.forEach((t,i)=>{
     const m=makeCard(cloneTmpl(t));m.id=-(3310+i);
-    h+='<div class="gSlot">'+cardHtml(m,{preview:true})
+    h+='<div class="gSlot">'+cardHtml(m,{preview:true,fullArt:true,sealToggle:true,
+        fullArtNav:i,fullArtNavList:swapNavList,
+        actionLabel:"このカードと入れ替える",action:()=>chooseSwapCard(i)})
       +'<div class="gName">'+esc(t.name)+"</div>"
       +'<button style="width:100%;margin-top:4px;padding:9px 1px;font-size:12px;white-space:nowrap;'
       +'background:#2e7d32" onclick="chooseSwapCard('+i+')">'
