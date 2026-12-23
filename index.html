@@ -3032,22 +3032,22 @@ function playerSkillIsScout(){return G.mode==="run";}
 // セットが進むと雑魚/エリートのAI段階が上がる。
 const TIERS=[1,3,5, 2,4,5, 2,4,5]; // AIの賢さ段階(5=ボス級)
 /* 9戦の相手はキャラクター9人(2026-12-22)。各セット
-   スカウト戦(HP10・全カードランダム)→エリート(HP20・全カード
-   ランダム)→ボス(第3・6戦は全カードランダム、第9戦はテーマ固定
+   スカウト戦(HP3・全カードランダム)→エリート(HP4〜6・全カード
+   ランダム)→ボス(HP6〜8、第3・6戦は全カードランダム、第9戦はテーマ固定
    デッキ3種から抽選)の順。顔は既存カード絵の流用で、
    リーダー表示・マリガン・結果・ショップに名前と肩書きを出す。
    hp/deckは表示用で、実際のHP・デッキ生成は従来通り
    (BOSS_HP/isZakoBattle/buildOpponentTemplates)。 */
 const OPPONENTS=[
-  {name:"リリィ",title:"見習いスカウト",art:"見習いクノイチ",hp:10,deck:"全カード・ランダム"},
-  {name:"セリカ",title:"街道の旗手",art:"旗手",hp:15,deck:"全カード・ランダム"},
-  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:18,deck:"全カード・ランダム"},
-  {name:"ノア",title:"宝探しスカウト",art:"からくり職人",hp:10,deck:"全カード・ランダム"},
-  {name:"アイシャ",title:"氷結の騎士",art:"氷の騎士",hp:20,deck:"全カード・ランダム"},
-  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:22,deck:"全カード・ランダム"},
-  {name:"カグラ",title:"影のスカウト",art:"甲賀の忍び",hp:10,deck:"全カード・ランダム"},
-  {name:"セレスティア",title:"星詠みの将軍",art:"星詠みの賢者",hp:20,deck:"全カード・ランダム"},
-  {name:"アストレア",title:"運命の女王",art:"運命の女神",hp:26,deck:"固定20枚・3種"}
+  {name:"リリィ",title:"見習いスカウト",art:"見習いクノイチ",hp:3,deck:"全カード・ランダム"},
+  {name:"セリカ",title:"街道の旗手",art:"旗手",hp:4,deck:"全カード・ランダム"},
+  {name:"ヴェル",title:"門の女王",art:"女王の号令",hp:6,deck:"全カード・ランダム"},
+  {name:"ノア",title:"宝探しスカウト",art:"からくり職人",hp:3,deck:"全カード・ランダム"},
+  {name:"アイシャ",title:"氷結の騎士",art:"氷の騎士",hp:6,deck:"全カード・ランダム"},
+  {name:"ルナリア",title:"月詠みの女王",art:"時詠みの巫女",hp:7,deck:"全カード・ランダム"},
+  {name:"カグラ",title:"影のスカウト",art:"甲賀の忍び",hp:3,deck:"全カード・ランダム"},
+  {name:"セレスティア",title:"星詠みの将軍",art:"星詠みの賢者",hp:6,deck:"全カード・ランダム"},
+  {name:"アストレア",title:"運命の女王",art:"運命の女神",hp:8,deck:"固定20枚・3種"}
 ];
 function currentOpponent(){
   if(G.mode!=="run")return null;
@@ -3066,8 +3066,12 @@ function opponentBannerHtml(prefix){
     +'<span class="oppBannerChips"><span class="chip">'+px("heart")+o.hp+"</span>"
     +'<span class="chip">'+px("deck")+" "+esc(o.deck)+"</span></span></div>";
 }
-// ボスのリーダー体力: 第3戦18・第6戦22・ラスボス26(2026-12-20シミュレーション調整、デッキ方式変更後も据え置き)
-const BOSS_HP={3:18,6:22,9:26};
+// 本編のリーダー体力(2026-12-23、1戦を短くするため限界まで引き下げ)。
+// 自分は全戦HP10、敵は第1〜9戦で3/4/6/3/6/7/3/6/8。
+// 実AI・スカウト・デッキ成長を再現した各500戦で勝率79.0〜97.8%・平均5.68ターン。
+const RUN_PLAYER_HP=10;
+const ENEMY_HP=[3,4,6,3,6,7,3,6,8];
+const BOSS_HP={3:ENEMY_HP[2],6:ENEMY_HP[5],9:ENEMY_HP[8]};
 /* ================= レアリティ・ゴールド・永続アイテム =================
    プールは4系統(展開号令13=12+妖精使い / 聖盾騎士12 /
    手札強化13=12+虫の知らせ / 疾走バースト12)+2026-12-20追加15枚(展開号令)。
@@ -5275,7 +5279,7 @@ function generateZakoDeck(n){
 function buildOpponentTemplates(){
   if(isZakoBattle()||isEliteBattle()||G.battle===3||G.battle===6){
     // 雑魚(第1・4・7戦)/エリート(第2・5・8戦)/ボス(第3・6戦):
-    // 全カードからマナカーブ生成。雑魚HP10・ボスHPはstartBattle側
+    // 全カードからマナカーブ生成。敵HPはENEMY_HPでstartBattle側
     const n=Math.max(5,G.myDeck.filter(t=>!retryCardByName(t.name)).length);
     const deck=generateZakoDeck(n);
     G.oppDeckLabel="ランダム"+deck.length+"枚";
@@ -5320,9 +5324,8 @@ function startBattle(){
   G.p.deck=shuffle(mkDeck(G.myDeck));
   G.e.deck=shuffle(mkDeck(buildOpponentTemplates()));
   if(BOSS_HP[G.battle]||isZakoBattle()||isEliteBattle())G.e.deck=guaranteeOpeningHand(G.e.deck); // ボス/雑魚/エリートは初期手札に1・2コスト保証
-  if(BOSS_HP[G.battle]){G.e.leaderHP=BOSS_HP[G.battle];G.e.leaderMaxHP=BOSS_HP[G.battle];}
-  if(isZakoBattle()){G.e.leaderHP=10;G.e.leaderMaxHP=10;} // 雑魚はHP10の代わりに全カードデッキ(2026-12-21)
-  if(G.battle===2){G.e.leaderHP=15;G.e.leaderMaxHP=15;} // 第2戦エリートのみHP15(2026-12-22)
+  G.p.leaderHP=RUN_PLAYER_HP;G.p.leaderMaxHP=RUN_PLAYER_HP;
+  G.e.leaderHP=ENEMY_HP[G.battle-1];G.e.leaderMaxHP=G.e.leaderHP;
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
   G.p.maxPP=1;G.p.pp=1;G.e.maxPP=0;G.e.pp=0;
   const opp0=currentOpponent();
