@@ -688,6 +688,7 @@ button.sub{background-color:#232c4a!important}
 button.warn{background-color:#6e2a22!important}
 button[onclick*="startRun"],button[onclick*="resumeRun"]{background-color:#274a8a!important}
 button[onclick*="openChallenge"]{background-color:#46236e!important}
+button[onclick*="openFourKings"]{background-color:#5e1f3a!important}
 button[onclick*="openVersus"],button[onclick*="startVersus"]{background-color:#72262c!important}
 button[onclick*="openTicketShop"],button[onclick*="saveClearDeck"]{background-color:#6e4c0e!important}
 button[onclick*="leaveShop"],button[onclick*="challengeNextNow"],button[onclick*="manualRematch"],
@@ -4101,11 +4102,8 @@ function checkFinished(){
     if(G.mode==="manual"&&G.ch){
       G.lastGoldGain=0;G.lastStoneGain=0;
       if(G.won)G.ch.wins++;else G.ch.losses++;
-      recordVsManualBattle(G.won); // 手動対戦の累計は自動バトルと分けて記録
-    }else if(G.mode==="challenge"&&G.ch&&G.ch.kind==="king"){
-      G.lastGoldGain=0;G.lastStoneGain=0;
-      if(G.won)G.ch.wins++;else G.ch.losses++;
-      recordKingBattle(G.won); // 四天王の通算記録を保存
+      if(G.ch.kind==="king")recordKingBattle(G.won); // 四天王(手動のみ)の通算記録
+      else recordVsManualBattle(G.won); // 手動対戦の累計は自動バトルと分けて記録
     }else if(G.mode==="challenge"&&G.ch&&G.ch.kind==="versus"){
       G.lastGoldGain=0;G.lastStoneGain=0;
       if(G.won)G.ch.wins++;else G.ch.losses++;
@@ -7841,9 +7839,10 @@ function curveLabel(deck){
 }
 
 /* ================= 四天王(2026-12-23) =================
-   チャレンジ画面から挑める固定デッキの強敵。残り3人は
-   FOUR_KINGSに1件足すだけで追加できる(nullは未登場枠)。
-   先行は四天王側(デッキは先行前提で構築)。両者level7・体力20。
+   タイトル画面の「四天王」から挑める固定デッキの強敵
+   (チャレンジバトルとは別。手動対戦のみでオートバトルなし)。
+   残り3人はFOUR_KINGSに1件足すだけで追加できる(nullは未登場枠)。
+   先行は四天王側(デッキは先行前提で構築)。敵はlevel7・体力20。
    自分のデッキは保存デッキ/直近クリア/初期デッキから選ぶ。
    通算記録はchallengeData.kingRecordsに保存する。 */
 const FOUR_KINGS=[
@@ -7883,7 +7882,7 @@ function startKing(i){
   const king=FOUR_KINGS[i];if(!king)return;
   const own=vsOwnDeckChoice();
   SFX.button();
-  G.mode="challenge";G.vsReturn="challenge";
+  G.mode="manual";G.vsReturn="fourkings"; // 四天王は手動のみ
   G.ch={kind:"king",kingId:king.id,wins:0,losses:0,battles:0,
     deckName:own.name,deck:own.deck.map(cloneTmpl),
     oppName:"四天王・"+king.name,oppDeck:kingDeckTemplates(king),
@@ -7900,10 +7899,13 @@ function startKingBattle(){
   if(ch.autoNextTimer){clearTimeout(ch.autoNextTimer);ch.autoNextTimer=null;}
   ch.battles++;ch.paused=false;ch.firstIsMe=false; // 先行は四天王
   cleanupTransientFx();
-  G.screen="battle";G.phase="auto";G.animating=true;G.pending=null;G.mulliganSel=[];
+  // 手動対戦と同じ流れ: マリガン画面から開始し、確定後に
+  // 四天王(level7)の先行ターンが始まる(confirmMulligan経由)
+  G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;
+  G.mulliganSel=[];G.mulliganAt=Date.now();closeCardDetail();
   G.selected=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;G.shop=null;
-  G.itemFirstSummonUsed=false;
+  G.itemFirstSummonUsed=false;G.scouted=[];
   G.myDeck=ch.deck.map(cloneTmpl);
   G.p=newSide();G.e=newSide(); // 体力は両者20固定
   G.playerSkill=0;G.enemySkill=0;
@@ -7912,17 +7914,32 @@ function startKingBattle(){
   G.e.deck=shuffle(mkDeck(ch.oppDeck));
   G.oppDeckLabel="「"+ch.oppName+"」"+ch.oppDeck.length+"枚";
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
-  const retP=aiMulligan(false,7),retE=aiMulligan(true,7);
+  aiMulligan(true,7); // 四天王は一番賢いAIが自動マリガン
   G.e.maxPP=1;G.e.pp=1;G.p.maxPP=0;G.p.pp=0;
   G.message=ch.oppName+" 第"+ch.battles+"戦(現在"+ch.wins+"勝"+ch.losses
-    +"敗)。先行は四天王。両者とも一番賢いAIが操作するよ"
-    +((retP.length||retE.length)?"(自動マリガン 自分"+retP.length+"枚/相手"+retE.length+"枚)":"");
+    +"敗)。先行は四天王。手動対戦だよ。マリガン：引き直したいカードを選んでね";
   SFX.turn();render();
-  versusBattleLoop(ch.runId);
+}
+function openFourKings(){
+  if(!G.challengeData.unlocked)return;
+  SFX.button();
+  stopChallenge();
+  G.mode="run";G.ch=null;G.vsReturn="fourkings";
+  G.screen="fourkings";G.phase="fourkings";
+  G.challengeViewDeck=null;
+  cleanupTransientFx();render();
+}
+function fourKingsScreenHtml(){
+  let h='<div class="overlay"><div class="panel"><h1>'+px("oni","pxMid")+' 四天王</h1>'
+    +fourKingsHtml()
+    +'<div style="margin-top:16px"><button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button>'
+    +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
+    +"</div></div>";
+  return h;
 }
 function fourKingsHtml(){
   const own=vsOwnDeckChoice();
-  let h="<h2>"+px("oni")+" 四天王</h2>"
+  let h="<h2>"+px("deck")+" 自分のデッキ</h2>"
     +'<div class="choiceRow">';
   {
     const sel=own&&own.name==="初期デッキ";
@@ -7954,10 +7971,10 @@ function fourKingsHtml(){
       +" 四天王 "+esc(king.name)
       +(rec.wins>0?" "+px("star")+"撃破":"")+"</span>"
       +'<button style="background:#c62828" onclick="startKing('+i+')">'
-      +px("swords")+" 挑戦</button>"
+      +px("gamepad")+" 手動で挑戦</button>"
       +'<button class="sub" onclick="viewKingDeck('+i+')">'
       +px("deck")+" 確認</button>"
-      +'<span class="cdMeta">'+esc(king.theme)+"デッキ"+size+"枚・先行"
+      +'<span class="cdMeta">'+esc(king.theme)+"デッキ"+size+"枚・先行・手動"
       +"・通算 "+rec.wins+"勝"+rec.losses+"敗</span></div>";
   });
   return h;
@@ -8579,8 +8596,9 @@ function versusRematch(){
 function quitVersus(){
   stopChallenge();
   G.mode="run";G.ch=null;
-  // 入ってきた画面へ戻る(タイトルからならコード対戦画面、チャレンジからならチャレンジ画面)
-  G.screen=(G.vsReturn==="challenge"&&G.challengeData.unlocked)?"challenge":"versus";
+  // 入ってきた画面へ戻る(四天王/チャレンジ/コード対戦)
+  G.screen=G.vsReturn==="fourkings"?"fourkings"
+    :(G.vsReturn==="challenge"&&G.challengeData.unlocked)?"challenge":"versus";
   G.phase=G.screen;
   cleanupTransientFx();SFX.button();render();
 }
@@ -8747,7 +8765,7 @@ async function manualCpuTurn(firstTurn){
   G.message=enemyName()+"のターン(PP"+e.pp+")。一番賢いAIが操作中…";
   render();await sleep(800);
   if(G.phase==="finished"||G.mode!=="manual")return;
-  await aiSmartActions(true,6);
+  await aiSmartActions(true,G.ch.kind==="king"?7:6); // 四天王はlevel7
   if(G.phase==="finished"||G.mode!=="manual"){G.animating=false;render();return;}
   startPlayerTurn();
 }
@@ -9228,7 +9246,7 @@ function battleHtml(){
   const isManual=G.mode==="manual"&&G.ch;
   let h='<div id="topbar"><span class="title">'+px("deck")+' デッキデザインバトル</span>';
   if(isManual){
-    h+='<span id="battleInfo">'+px("gamepad")+' 第'+G.ch.battles+"戦　"
+    h+='<span id="battleInfo">'+px("gamepad")+' '+(G.ch.kind==="king"?"四天王 ":"")+'第'+G.ch.battles+"戦　"
       +G.ch.wins+"勝"+G.ch.losses+"敗　先行"+(G.ch.firstIsMe?"あなた":"相手")+"</span>"
       +'<span style="font-size:12.5px;color:#aab">「'+esc(G.ch.deckName)+"」"
       +G.ch.deck.length+"枚 vs 「"+esc(G.ch.oppName)+"」"
@@ -9332,6 +9350,9 @@ function startHtml(){
     +(cd.unlocked
       ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openChallenge()">'+px("trophy")+' チャレンジ(最高'+cd.best+'勝)</button></div>'
       :'<div style="margin-top:14px"><button class="sub" disabled>'+px("lock")+' チャレンジ</button></div>')
+    +(cd.unlocked
+      ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#5e1f3a" onclick="openFourKings()">'+px("oni")+' 四天王</button></div>'
+      :'<div style="margin-top:14px"><button class="sub" disabled>'+px("lock")+' 四天王</button></div>')
     // デッキコード対戦だけは最初から開いている(友達がURLを開いてすぐ対戦できる入口)
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">'+px("swords")+' デッキコード対戦</button></div>'
     +'<div style="margin-top:14px"><button'
@@ -10040,7 +10061,6 @@ function challengeHtml(){
     +'<span class="chip">'+px("oni")+px("heart")+'20〜 +1/戦</span></div>'
     +(G.challengeMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.challengeMsg)+"</p>":"")
     +challengeNextRewardHtml()
-    +fourKingsHtml()
     +"<h2>"+px("deck")+" 保存デッキ</h2>";
   const codeRow=(name,deck)=>deckCodeRowHtml(name,deck);
   const firstLabel=deck=>{
@@ -10470,7 +10490,7 @@ function retryHtml(){
     +"</div></div></div>";
 }
 function overHtml(){
-  if(G.mode==="manual"&&G.ch){
+  if(G.mode==="manual"&&G.ch&&G.ch.kind!=="king"){
     const ch=G.ch,rec=currentVsManualRecord();
     return '<div class="overlay"><div class="panel"><h1>'
       +(G.won?px("party","pxMid")+" 勝利！":px("skull","pxMid")+" 敗北…")+"</h1>"
@@ -10485,7 +10505,7 @@ function overHtml(){
       +'<button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button>'
       +"</div></div></div>";
   }
-  if(G.mode==="challenge"&&G.ch&&G.ch.kind==="king"){
+  if(G.mode==="manual"&&G.ch&&G.ch.kind==="king"){
     const ch=G.ch,rec=kingRecord(ch.kingId);
     return '<div class="overlay"><div class="panel"><h1>'
       +(G.won?px("trophy","pxMid")+" 四天王撃破！":px("skull","pxMid")+" 敗北…")+"</h1>"
@@ -10496,7 +10516,7 @@ function overHtml(){
       +'<span class="chip">'+px("chart")+" 通算 "+rec.wins+"勝"+rec.losses+"敗</span>"
       +'</div><div class="choiceRow" style="margin-top:18px">'
       +'<button style="font-size:18px;padding:14px 36px;background:#2e7d32" onclick="challengeNextNow()">再戦 '+px("play")+'</button>'
-      +'<button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="quitVersus()">'+px("trophy")+' チャレンジへ</button>'
+      +'<button style="font-size:18px;padding:14px 36px;background:#5e1f3a" onclick="quitVersus()">'+px("oni")+' 四天王へ</button>'
       +'<button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button>'
       +"</div></div></div>";
   }
@@ -10633,7 +10653,7 @@ function deckButtonHtml(label){
     +(label||px("deck")+" デッキ")+"</button>";
 }
 function deckViewerSections(){
-  if((G.screen==="challenge"||G.screen==="versus")&&G.challengeViewDeck)
+  if((G.screen==="challenge"||G.screen==="versus"||G.screen==="fourkings")&&G.challengeViewDeck)
     return [G.challengeViewDeck];
   if(G.screen==="start"){
     // タイトルのデッキボタン: 今まで作ったデッキ全部+コード
@@ -10913,6 +10933,7 @@ function render(){
     before[el.getAttribute("data-mid")]=el.getBoundingClientRect();});
   if(G.screen==="start"){morphApp(startHtml());refreshAttackArrow();return;}
   if(G.screen==="challenge"){morphApp(challengeHtml());refreshAttackArrow();return;}
+  if(G.screen==="fourkings"){morphApp(fourKingsScreenHtml());refreshAttackArrow();return;}
   if(G.screen==="versus"){morphApp(versusScreenHtml());refreshAttackArrow();return;}
   if(G.screen==="ticketshop"){morphApp(ticketShopHtml());refreshAttackArrow();return;}
   if(G.screen==="cardlist"){morphApp(cardListHtml());refreshAttackArrow();return;}
