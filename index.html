@@ -2145,6 +2145,49 @@ body:has(.rewardCards) .cardDetailPanel.fullArtPanel{
 @media(max-width:640px){.cardListGrid{gap:6px}.cardListName{font-size:11.5px}.costFilterBtn{min-width:29px;padding:6px 4px;font-size:14px}.cardListFilters{gap:4px}}
 </style>
 
+<style id="mulligan-fullart-compact-20261223">
+/* マリガンの全身絵は小さく横長に(2026-12-23):
+   デカデカと出るとマリガンのカードと開始ボタンを覆って邪魔なので、
+   マリガンだけ上部の確保エリア(178px)に収まる横長パネルにする。
+   全身絵は左に小さく、効果・引き直し状態・封印行は右と下に詰める。
+   パネルは確保エリア内だけなので、表示中でも下のマリガンカードを
+   そのままタップして選択/解除・切替でき、レイアウトも動かない。 */
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel{
+  top:8px;width:min(372px,calc(100vw - 16px));height:168px;max-height:168px;
+  padding:7px 9px;overflow:hidden;box-sizing:border-box;
+  display:grid;grid-template-columns:104px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  grid-template-areas:"head head" "art text" "art note" "seal seal";
+  column-gap:8px;row-gap:4px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailHead{
+  grid-area:head;min-width:0}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailClose{
+  width:36px;height:36px;font-size:22px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailArt{
+  width:32px;height:32px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailArt .pxArt{
+  width:28px;height:28px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardFullArt{
+  grid-area:art;margin-top:0;min-height:0}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardFullArt img.pxArt{
+  width:100%;height:100%;object-fit:contain}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailText{
+  grid-area:text;margin-top:0;min-height:0;overflow:auto;
+  padding:5px 7px;font-size:12.5px;line-height:1.4}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailNote{
+  grid-area:note;margin-top:0;padding:3px 7px;font-size:12px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealToggleRow{
+  grid-area:seal;margin-top:0;flex-wrap:nowrap;gap:5px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealState{
+  font-size:11px;padding:2px 5px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealTicketInfo{
+  font-size:11px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealToggleBtn{
+  min-height:32px;padding:4px 6px;font-size:12.5px}
+body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .cardDetailButtons{
+  grid-area:seal;margin-top:0}
+</style>
+
 <style id="decktabs-20261223">
 /* デッキ一覧(2026-12-23): 作ったデッキだけを普通に表示(タブなし)。
    一覧は名前+一番コストの高いカードだけ。タップで詳細を開く。 */
@@ -9832,7 +9875,9 @@ function showCardDetail(token,silent){
   }
   // 戦闘中の対象選択・攻撃確定など、タップ自体に意味がある場面は
   // tapハンドラ側で処理してポップアップを開かないことがある
-  if(d.tap&&d.tap()===false)return;
+  // silent=封印切替後の表示更新。マリガンのtap(引き直し選択トグル)を
+  // 再実行すると選択が勝手に反転するので、更新時はtapを呼ばない
+  if(!silent&&d.tap&&d.tap()===false)return;
   const rarity=rarityOfName(d.name);
   const arch=archetypeOfName(d.name);
   const meta=RARITIES[rarity].label+(arch>=0?"・"+ARCH_NAMES[arch]:"")+(d.isSpell?"・スペル":"");
