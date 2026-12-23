@@ -1408,6 +1408,7 @@ body.popupDockBattle .cardDetailPanel,body.popupDockOverlay .cardDetailPanel{
 .shopPanel .appearToggle.off{background:#39466e;color:#c8d2f0}
 .shopPanel .appearToggle.off .swKnob{left:1px}
 .shopPanel .shopSlot.appearOff .card{opacity:.45;filter:saturate(.35)}
+.shopPanel .appearToggle.cantOff{opacity:.55}
 .shopPanel .appearToggle span{white-space:nowrap}
 .shopPanel .shopSlot .priceBtn{min-height:30px}
 @media (max-width:640px){
@@ -2791,7 +2792,7 @@ const POOL=[
 ["炎の雨","",4,1,1,"aoe2","登場時、相手のモンスター全体に2ダメージ。自分のリーダーに2ダメージ"],
 ["暗殺者","",2,2,1,"destroyMonster","エンハンス5：5PPで出すと、+3/+0され、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
 ["大火炎","",6,1,1,"aoe3","登場時、相手のモンスター全体に3ダメージ。この効果で倒したモンスター1体につきカードを1枚引く。自分のリーダーに2ダメージ"],
-["増援の総隊長","",6,2,2,"reinforcement","登場時、全てのカードから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードの登場時効果は発動する"],
+["増援の総隊長","",6,2,2,"reinforcement","登場時、出現するカードから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードの登場時効果は発動する"],
 ["総攻撃の将軍","",7,4,4,"generalAssault","登場時、突進を持つ見習い兵士(1/1)を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
 ["双頭のドラゴン","",5,2,5,"doubleStorm","疾走。2回攻撃。エンハンス8：8PPで出すと、+2/+2"], // 2026-12-23: 8コスト3/3・2回攻撃から5コスト3/4・エンハンス8で2回攻撃へ
 /* 2026-12-21追加: 甲賀の忍び。通常プール(解放ショップには入れない。今後の追加カードも通常プール)。
@@ -2814,7 +2815,7 @@ const POOL=[
 /* 2026-12-21追加: 切り札「運命の女神」。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
-["運命の女神","",8,5,5,"fateGoddess","登場時、全てのカードから5コスト以上のカードをランダムに場に出せるだけ召喚。召喚されたカードの登場時効果は発動しない"],
+["運命の女神","",8,5,5,"fateGoddess","登場時、出現するカードから5コスト以上のカードをランダムに場に出せるだけ召喚。召喚されたカードの登場時効果は発動しない"],
 /* 2026-12-22追加: 1コスト4枚(正式名。絵は仮で既存ドット絵流用、後で本絵を差し替え)。
    通常プール(解放ショップには入れない)。デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
 ["捨て身の伝令","",1,1,1,"rushDrawDeath","突進。死亡時、カードを1枚引く"],
@@ -3013,53 +3014,35 @@ function rollRarity(rates){
   for(let i=0;i<4;i++){acc+=rates[i];if(r<acc)return keys[i];}
   return "legend";
 }
-/* ================= カードアンロック =================
-   最初はコストごとに2枚ずつロックされていて、ショップで解放チケット
-   5枚と交換して1枚ずつアンロックできる(2026-12-20)。
-   7・8コストは1種ずつしかないので、その分2コストで3枚、計14枚
-   (2026-12-22 親子の義勇兵削除で16枚→15枚、チケット総数80→75。
-   2026-12-23 御者の娘削除で15枚→14枚。チケット総数は75のまま)。
-   水晶の獅子は2026-12-21に6コスト→4コストへ変更(ロック対象のまま)。
-   選定: 強くて面白いカード(全体ダメージ・破壊・サーチ・レジェンド等)を中心に、
-   各コストの基本カード(集う兵士・旗手・トーテム・義勇兵・総進軍など)は残した。
-   ロック中カードはプレイヤー側の報酬・ショップ・変化・50勝カード選択に
-   出ない。敵はこっちのロックに関わらずロック中カードを使ってくる
-   (敵置換・ボス完成形・チャレンジ相手生成ではロックを無視して全カードが出る)。
-   デッキコードで受け取った友達のデッキと、既に自分のデッキに入っている分は
+/* 出現ON/OFF(2026-12-23仕様変更): 基本は全カード出現する。
+   タイトルのショップで全カードに登場ON/OFFスイッチがあり、
+   1枚OFFにするたび解放チケット5枚を預ける(消費)。ONに戻すと
+   5枚戻る。OFFにできるのは最大10枚まで(APPEARANCE_OFF_MAX)。
+   OFFのカードは報酬・ショップ・50勝選択・ガチャ・相手の
+   ランダムデッキ(雑魚/エリート/ボス/チャレンジ)・ランダム召喚
+   (増援の総隊長/運命の女神)に出ない。ラスボス固定デッキと
+   四天王デッキのOFF分は同コストの出現カードに差し替える。
+   自分の初期デッキ・保存デッキ・デッキコードのデッキに入っている分は
    そのまま使える(没収しない)。
-   解放後は、解放ショップのスイッチで「ゲームに登場させるか」を選べる
-   (2026-12-21)。OFFにした解放済みカードはプレイヤー側の出現プール
-   (報酬・ショップ・変化・50勝選択)から外れる。敵側は影響を受けない。 */
-const UNLOCK_TICKET_COST=5;
-const LOCKED_CARDS=[
-  "妖精使い","妖精の案内人",          // 1コスト
-  "からくり職人","スライム娘","暗殺者", // 2コスト(3枚。暗殺者は2026-12-23に2コスト化、御者の娘は同日削除で解放枠14枚に)
-  "炎弾の魔術師","鍛冶の見習い",              // 3コスト
-  "炎の雨", // 4コスト
-  "女王の号令","双頭のドラゴン", // 5コスト(双頭のドラゴンは2026-12-23に5コスト化)
-  "水晶の獅子", // 6コスト(2026-12-23に5→6コストへ調整)
-  "大火炎","増援の総隊長",            // 6コスト
-  "総攻撃の将軍"                       // 7コスト
-];
-function isCardLocked(name){
-  return LOCKED_CARDS.includes(name)&&
-    !(G.challengeData.unlockedCards||[]).includes(name);
+   旧仕様(ロック14枚を5枚で解放)からの移行はunlockTicketsV8参照。 */
+const UNLOCK_TICKET_COST=5; // OFF1枚あたり預けるチケット
+const APPEARANCE_OFF_MAX=10;
+function appearanceOffNames(){
+  return Array.isArray(G.challengeData.appearanceOffCards)
+    ?G.challengeData.appearanceOffCards:[];
 }
-function lockedCardNames(){return LOCKED_CARDS.filter(n=>isCardLocked(n));}
 function isCardAppearanceOff(name){
-  // 解放済みだが登場OFFにされているカード(ロック中は対象外)
-  return LOCKED_CARDS.includes(name)&&!isCardLocked(name)&&
-    (G.challengeData.appearanceOffCards||[]).includes(name);
+  return appearanceOffNames().includes(name);
 }
 function isCardUnavailableForPlayer(name){
-  // プレイヤー側の出現プールから外れる条件: ロック中 or 登場OFF
-  return isCardLocked(name)||isCardAppearanceOff(name);
+  // 出現プールから外れる条件: 登場OFFのみ(全カード基本出現)
+  return isCardAppearanceOff(name);
 }
 function unlockTickets(){return G.challengeData.unlockTickets||0;}
 function randomPoolCard(rarity,excludeNames,arch){
   const inArch=r=>arch===undefined||arch===null||archetypeOfName(r[0])===arch;
-  // ロック中カードは出ない。対象レアリティが全部ロック中なら
-  // 1段階下のレアリティに落として抽選する(例: レジェンド全ロック中はエピック)
+  // 登場OFFカードは出ない。対象レアリティが全部OFFなら
+  // 1段階下のレアリティに落として抽選する(例: レジェンド全OFFはエピック)
   const order=["legend","epic","rare","normal"];
   let idx=order.indexOf(rarity);if(idx<0)idx=order.length-1;
   for(;idx<order.length;idx++){
@@ -3191,7 +3174,7 @@ function completedDeckTemplates(){
   add("集う戦士",4);add("旗手",2);add("妖精の案内人",2);add("妖精使い"); // 御者の娘2は2026-12-23削除、集う戦士に差し替え
   add("巫女");add("猛進の騎兵",2);add("軍曹",2);add("聖騎士",2); // 三人組は2026-12-22削除、総進軍は2026-12-23削除
   add("不死の軍団長");add("女王の号令");
-  // 敵はロックに関わらずロック中カードも使ってくる
+  // 登場OFF分は差し替え対象(この完成形自体は現在未使用)
   return d;
 }
 /* ================= デッキ =================
@@ -3230,7 +3213,7 @@ function enemyStarterDeckTemplates(){
    (buildOpponentTemplates側)。第9戦ラスボスだけ、テーマの違う固定20枚
    デッキ3種からランダムに1つ選ぶ。選ばれた番号はG.finalBossDeckIndexに
    保持してセーブにも保存するので、再開・リトライで再抽選されない。
-   敵はロック・登場OFFに関わらず全カード使用可。3種とも1・2コストを
+   登場OFF分は同コストの出現カードに差し替える。3種とも1・2コストを
    複数枚含み、初手保証(guaranteeOpeningHand)が成立する構成。 */
 const FINAL_BOSS_DECKS=[
   {theme:"展開号令型",list:[
@@ -3265,6 +3248,22 @@ function finalBossDeckIndex(){
     G.finalBossDeckIndex=Math.floor(Math.random()*FINAL_BOSS_DECKS.length);
   return G.finalBossDeckIndex;
 }
+function substituteAppearanceOff(deck){
+  // 固定デッキ(ラスボス/四天王)の登場OFF分を同コストの出現カードに
+  // 差し替える(枚数とマナカーブを保つ)。同コストが全部OFFなら
+  // 近いコストから探す。
+  if(!appearanceOffNames().length)return deck;
+  const pool=cardListMainTemplates().filter(t=>!t.isSpell&&
+    !isCardAppearanceOff(t.name));
+  return deck.map(t=>{
+    if(!isCardAppearanceOff(t.name))return t;
+    let cand=pool.filter(x=>x.cost===t.cost);
+    for(let d=1;!cand.length&&d<=8;d++)
+      cand=pool.filter(x=>Math.abs(x.cost-t.cost)===d);
+    if(!cand.length)cand=pool;
+    return cloneTmpl(cand[Math.floor(Math.random()*cand.length)]);
+  });
+}
 function bossDeckTemplates(battle){
   // 第9戦ラスボスのみ固定デッキ(テーマ3種から抽選済みの1つ)
   if(battle!==9)return [];
@@ -3272,7 +3271,7 @@ function bossDeckTemplates(battle){
   for(const [n,k] of FINAL_BOSS_DECKS[finalBossDeckIndex()].list)
     for(let i=0;i<k;i++)
       d.push(ENEMY_SWAP_TEMPLATES[n]?cloneTmpl(ENEMY_SWAP_TEMPLATES[n]):poolByName(n));
-  return d;
+  return substituteAppearanceOff(d);
 }
 // ラスボス(第9戦)のテーマ固定20枚デッキ
 function finalBossDeckTemplates(){return bossDeckTemplates(9);}
@@ -3812,7 +3811,7 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,kingRecords:{},unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockTicketsV5:true,unlockTicketsV6:true,unlockTicketsV7:true,unlockedCards:[],appearanceOffCards:[]},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,kingRecords:{},unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockTicketsV5:true,unlockTicketsV6:true,unlockTicketsV7:true,unlockTicketsV8:true,unlockedCards:[],appearanceOffCards:[]},
   challengeViewDeck:null,challengeMsg:"",
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
@@ -4704,7 +4703,8 @@ function onSummon(m,opp){
       for(const cost of [4,3]){
         if(G.phase==="finished")break;
         const slot=firstEmpty(opp);if(slot<0)break;
-        const cand=cardListMainTemplates().filter(c=>!c.isSpell&&c.cost===cost);
+        const cand=cardListMainTemplates().filter(c=>!c.isSpell&&c.cost===cost&&
+          !isCardAppearanceOff(c.name));
         if(!cand.length)continue;
         const picked=makeCard(cand[Math.floor(Math.random()*cand.length)]);
         G._reinforceSummon=true;
@@ -4827,14 +4827,15 @@ function onSummon(m,opp){
 }
 /* 運命の女神(2026-12-21、2026-12-23変更): 全てのカード(出現プール)から
    5コスト以上のカードをランダムに場に出せるだけ召喚する。手札・デッキは
-   減らない。ロック中・登場OFFも含む。同名の重複もあり得る。
+   減らない。登場OFFは含まない。同名の重複もあり得る。
    召喚されたカードの登場時効果は発動しない(運命の女神自身も連鎖しない。
    エンハンスも発動しない)。守護・疾走・突進・2回攻撃・死亡時効果は通常通り。
    1体ずつ短縮提示で順に召喚する。 */
 async function summonFateGoddess(m,opp){
   const s=side(opp);
   const space=s.field.filter(x=>!x).length;
-  const cand=cardListMainTemplates().filter(c=>!c.isSpell&&c.cost>=5);
+  const cand=cardListMainTemplates().filter(c=>!c.isSpell&&c.cost>=5&&
+    !isCardAppearanceOff(c.name));
   const count=Math.min(space,cand.length);
   if(count<=0){
     G.message=sideName(opp)+"の"+m.name+"！召喚できるカードがなかった";
@@ -5053,10 +5054,11 @@ function onTurnEndAbilities(opp){
 /* ================= 戦闘開始 ================= */
 function generateZakoDeck(n){
   // 雑魚/エリートデッキ(2026-12-21、エリートは2026-12-22から):
-  // ロック中・登場OFFも含めた全カードからマナカーブ(チャレンジ相手生成と
+  // 登場OFFを除く全カードからマナカーブ(チャレンジ相手生成と
   // 同じ割合 1〜8コスト:13/23/23/18/10/6/4/3%)に沿ってランダム生成。
   // 同名は最大2枚。枚数は自分のデッキ(リトライカード除く)と同じ。
-  const pool=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
+  const pool=POOL.filter(r=>archetypeOfName(r[0])===0&&
+    !isCardAppearanceOff(r[0])).map(tmplFromRow);
   const counts=curveCounts(n),used={},deck=[];
   counts.forEach((count,ci)=>{
     const cost=ci+1;
@@ -5080,7 +5082,7 @@ function buildOpponentTemplates(){
     // 全カードからマナカーブ生成。雑魚HP10・ボスHPはstartBattle側
     const n=Math.max(5,G.myDeck.filter(t=>!retryCardByName(t.name)).length);
     const deck=generateZakoDeck(n);
-    G.oppDeckLabel="全カード・ランダム"+deck.length+"枚";
+    G.oppDeckLabel="ランダム"+deck.length+"枚";
     return deck;
   }
   if(G.battle===9){ // ラスボス: テーマ固定20枚デッキ3種から抽選(セーブ保持)
@@ -5092,7 +5094,7 @@ function buildOpponentTemplates(){
   // 万一のフォールバックも完全ランダム生成にしておく。
   const n=Math.max(5,G.myDeck.filter(t=>!retryCardByName(t.name)).length);
   const deck=generateZakoDeck(n);
-  G.oppDeckLabel="全カード・ランダム"+deck.length+"枚";
+  G.oppDeckLabel="ランダム"+deck.length+"枚";
   return deck;
 }
 // 初期手札(山札の先頭4枚)に1コストと2コストを各1枚以上保証する
@@ -5392,7 +5394,7 @@ const CHALLENGE_PERKS=[
      21・22・23・24・26・27・28・29勝:2枚 /
      31・33・36・38勝:1枚
    後半は2〜3勝に1枚まで薄くし、その分を序盤へ回した。
-   1勝だけでカード1枚(5枚)を解放できる。累計は最大75枚
+   1勝だけで登場OFF1枚分(5枚)に届く。累計は最大75枚
    (5+4×5+3×10+2×8+1×4=75)で、ロック14枚を全部解放でき、5枚余る(御者の娘削除分)。
    2026-12-22 親子の義勇兵削除でロック16枚→15枚に合わせ、旧配分の
    末尾の1枚節目(41・43・46・48・49勝)を削除して80枚→75枚にした。
@@ -5501,72 +5503,63 @@ function finalizeFirstRecord(){
     syncUnlockTickets();
   }
 }
-function unlockCard(name){
-  // 解放はタイトル画面のショップだけ(2026-12-20)。
-  // ゲーム内の無料ショップ・通常ショップには解放コーナーを出さない。
-  if(G.screen!=="ticketshop")return;
-  const sh=null;
-  if(!isCardLocked(name))return;
-  if(unlockTickets()<UNLOCK_TICKET_COST){
-    G.ticketShopMsg="解放チケット "+unlockTickets()+"／"+UNLOCK_TICKET_COST+"枚";
-    SFX.button();render();return;
-  }
-  G.challengeData.unlockTickets=unlockTickets()-UNLOCK_TICKET_COST;
-  if(!G.challengeData.unlockedCards)G.challengeData.unlockedCards=[];
-  G.challengeData.unlockedCards.push(name);
-  // 解放直後は登場ONがデフォルト
-  if(Array.isArray(G.challengeData.appearanceOffCards))
-    G.challengeData.appearanceOffCards=
-      G.challengeData.appearanceOffCards.filter(n=>n!==name);
-  saveChallengeData();
-  G.ticketShopMsg=name+" 解放！　残り"+unlockTickets()+"枚";
-  G.justUnlocked={name:name,at:Date.now()};
-  SFX.unlockNew();render();
-}
-function clearJustUnlocked(){G.justUnlocked=null;SFX.button();render();}
 function toggleCardAppearance(name,ev){
-  // 解放済みカードの登場ON/OFF切替。カード詳細ポップアップとは競合させない。
+  // 全カードの登場ON/OFF切替(2026-12-23)。OFFにするたび
+  // チケット5枚を預け、ONに戻すと5枚戻る。OFFは最大10枚。
+  // カード詳細ポップアップとは競合させない。
   if(ev){ev.stopPropagation();ev.preventDefault();}
   if(G.screen!=="ticketshop")return;
-  if(!LOCKED_CARDS.includes(name)||isCardLocked(name))return;
+  if(!cardListMainTemplates().some(t=>t.name===name))return;
   if(!Array.isArray(G.challengeData.appearanceOffCards))
     G.challengeData.appearanceOffCards=[];
   const off=G.challengeData.appearanceOffCards;
   const i=off.indexOf(name);
-  if(i>=0)off.splice(i,1);else off.push(name);
+  if(i>=0){
+    off.splice(i,1);
+    G.challengeData.unlockTickets=unlockTickets()+UNLOCK_TICKET_COST;
+    G.ticketShopMsg=name+" 登場ON　チケット+"+UNLOCK_TICKET_COST
+      +"枚（所持"+unlockTickets()+"枚）";
+  }else{
+    if(off.length>=APPEARANCE_OFF_MAX){
+      G.ticketShopMsg="登場OFFは"+APPEARANCE_OFF_MAX+"枚まで";
+      SFX.button();render();return;
+    }
+    if(unlockTickets()<UNLOCK_TICKET_COST){
+      G.ticketShopMsg="解放チケット "+unlockTickets()+"／"+UNLOCK_TICKET_COST+"枚";
+      SFX.button();render();return;
+    }
+    off.push(name);
+    G.challengeData.unlockTickets=unlockTickets()-UNLOCK_TICKET_COST;
+    G.ticketShopMsg=name+" 登場OFF　残り"+unlockTickets()+"枚";
+  }
   saveChallengeData();
   SFX.button();render();
 }
 function unlockShopHtml(){
-  // カード解放コーナー。ロック中14枚を常時並べ、解放後は
-  // 解放ボタンの場所が登場ON/OFFスイッチに置き換わる(2026-12-21)。
-  // 枚数と各スロットの高さが変わらないのでレイアウトは動かない。
-  let h="<h2>"+px("unlock")+" カード解放　"+px("ticketGold")+unlockTickets()+"枚</h2>";
-  h+='<div class="shopCards">';
-  LOCKED_CARDS.slice().sort((a,b)=>poolByName(a).cost-poolByName(b).cost||
-    poolIndexByName(a)-poolIndexByName(b)).forEach((name,i)=>{
-    const t=poolByName(name);
+  // 出現ON/OFFコーナー(2026-12-23): 全カードをコスト順に並べ、
+  // 各カードに登場ON/OFFスイッチ。OFF1枚でチケット5枚預け、
+  // ONに戻すと5枚戻る。OFFは最大10枚。
+  const offCount=appearanceOffNames().length;
+  let h="<h2>"+px("unlock")+" 出現ON/OFF　"+px("ticketGold")+unlockTickets()+"枚</h2>"
+    +'<div class="statChips">'
+    +'<span class="chip">登場OFF <b>'+offCount+"／"+APPEARANCE_OFF_MAX+"枚</b></span>"
+    +'<span class="chip">'+px("ticketGold")+" 1枚"+UNLOCK_TICKET_COST+"枚</span>"
+    +"</div>"
+    +'<div class="shopCards">';
+  cardListMainTemplates().forEach((t,i)=>{
+    const name=t.name;
     const m=makeCard(cloneTmpl(t));m.id=-(700+i);
-    const locked=isCardLocked(name);
-    const off=!locked&&isCardAppearanceOff(name);
+    const off=isCardAppearanceOff(name);
+    const cantOff=!off&&(offCount>=APPEARANCE_OFF_MAX||
+      unlockTickets()<UNLOCK_TICKET_COST);
     h+='<div class="shopSlot'+(off?" appearOff":"")+'">'
-      +cardHtml(m,locked
-        ?{preview:true,actionLabel:"解放する",
-          action:()=>unlockCard(name),
-          actionDisabled:unlockTickets()<UNLOCK_TICKET_COST}
-        :{preview:true});
-    if(locked){
-      h+='<button class="priceBtn" onclick="unlockCard(\''+name+'\')"'
-        +(unlockTickets()<UNLOCK_TICKET_COST?" disabled":"")
-        +">"+px("lock")+" "+px("ticketGold")+UNLOCK_TICKET_COST+"枚</button>";
-    }else{
-      h+='<button class="appearToggle '+(off?"off":"on")+'" aria-pressed="'
-        +(!off)+'" title="登場 '+(off?"OFF":"ON")+'"'
-        +' onclick="toggleCardAppearance(\''+name+'\',event)">'
-        +'<span class="swTrack"><span class="swKnob"></span></span>'
-        +'<span>登場 '+(off?"OFF":"ON")+"</span></button>";
-    }
-    h+="</div>";
+      +cardHtml(m,{preview:true})
+      +'<button class="appearToggle '+(off?"off":"on")+(cantOff?" cantOff":"")
+      +'" aria-pressed="'+(!off)+'" title="登場 '+(off?"OFF":"ON")+'"'
+      +' onclick="toggleCardAppearance(\''+name+'\',event)">'
+      +'<span class="swTrack"><span class="swKnob"></span></span>'
+      +'<span>登場 '+(off?"OFF":"ON")+"</span></button>"
+      +"</div>";
   });
   return h+"</div>";
 }
@@ -5590,7 +5583,7 @@ function challengeNextRewardHtml(){
     +'<span class="chip">'+px("ticketGold")+' 最大合計 <b>'+total+'勝</b></span>'
     +'<span class="chip">'+px("trophy")+' 最大 <b>'+pb+'勝</b></span>'
     +'<span class="chip">'+px("ticketGold")+' <b>'+unlockTickets()+'枚</b></span>'
-    +'<span class="chip">'+px("lock")+' <b>'+lockedCardNames().length+'枚</b></span>';
+    +'<span class="chip">登場OFF <b>'+appearanceOffNames().length+"／"+APPEARANCE_OFF_MAX+'枚</b></span>';
   if(perks.unlocked.length)
     h+='<span class="chip">'+px("gift")+" "+challengePerkSummary(perks)+"</span>";
   h+="</div>";
@@ -5758,7 +5751,7 @@ function makeShopCards(count,withSale){
     const rarity=rollRarity([0.55,0.28,0.12,0.05]);
     const tmpl=randomPoolCard(rarity,usedNames,playerArch());
     usedNames.push(tmpl.name);
-    const actualRarity=rarityOfName(tmpl.name); // ロック中レアリティは格下げ抽選される
+    const actualRarity=rarityOfName(tmpl.name); // OFFレアリティは格下げ抽選される
     const range=RARITIES[actualRarity].price;
     cards.push({tmpl:tmpl,rarity:actualRarity,price:randInt(range[0],range[1]),
       sale:false,sold:false});
@@ -5873,13 +5866,14 @@ function loadChallengeData(){
       unlockTicketsV5:!!d.unlockTicketsV5,
       unlockTicketsV6:!!d.unlockTicketsV6,
       unlockTicketsV7:!!d.unlockTicketsV7,
+      unlockTicketsV8:!!d.unlockTicketsV8,
+      // 旧仕様の解放済みカード(V8移行の返還計算用に保持)
       unlockedCards:Array.isArray(d.unlockedCards)
-        ?[...new Set(d.unlockedCards.map(canonicalCardName)
-          .filter(n=>LOCKED_CARDS.includes(n)))]:[],
-      // 登場OFFにした解放済みカード(旧セーブには無い=全てON)
+        ?[...new Set(d.unlockedCards.map(canonicalCardName))]:[],
+      // 登場OFFにしたカード(旧セーブには無い=全てON)
       appearanceOffCards:Array.isArray(d.appearanceOffCards)
         ?[...new Set(d.appearanceOffCards.map(canonicalCardName)
-          .filter(n=>LOCKED_CARDS.includes(n)))]:[]
+          .filter(n=>cardListMainTemplates().some(t=>t.name===n)))]:[]
     };
     // 旧セーブ移行: firstRecords(初回記録)を最大勝利数として引き継ぐ。
     // bestRecordsがあれば大きい方を採用する。
@@ -5895,9 +5889,6 @@ function loadChallengeData(){
             updated:typeof v.updated==="number"?v.updated:0};
       }
     }
-    // ロック中のままOFF記録が残っていたら掃除する(解放時はONから始まる)
-    G.challengeData.appearanceOffCards=G.challengeData.appearanceOffCards
-      .filter(n=>G.challengeData.unlockedCards.includes(n));
     // 初回挑戦の途中で閉じた記録は、その時点の勝数で確定する
     // (チャレンジのラン自体は再開できないため)
     let settled=false;
@@ -5940,6 +5931,32 @@ function loadChallengeData(){
       if(Array.isArray(d.unlockedCards)&&d.unlockedCards.includes("御者の娘"))
         G.challengeData.unlockTickets=(G.challengeData.unlockTickets||0)+UNLOCK_TICKET_COST;
       saveChallengeData();
+    }
+    // V8(2026-12-23): 出現ON/OFF仕様へ移行。旧仕様で解放に使った
+    // チケット(解放済み1枚5枚)を全て返還し、旧OFF分は新仕様の
+    // 預け分として5枚ずつ差し引く(上限10枚を超えた分はONに戻す)。
+    // 削除カード(親子の義勇兵/御者の娘)はV6/V7で返還済みなので除く。
+    if(!G.challengeData.unlockTicketsV8){
+      G.challengeData.unlockTicketsV8=true;
+      const OLD_LOCKED=["妖精使い","妖精の案内人","からくり職人","スライム娘",
+        "暗殺者","炎弾の魔術師","鍛冶の見習い","炎の雨","女王の号令",
+        "双頭のドラゴン","水晶の獅子","大火炎","増援の総隊長","総攻撃の将軍"];
+      const rawUnlocked=Array.isArray(d.unlockedCards)?d.unlockedCards:[];
+      const refundCount=[...new Set(rawUnlocked.map(canonicalCardName)
+        .filter(n=>OLD_LOCKED.includes(n)))].length;
+      G.challengeData.unlockTickets=(G.challengeData.unlockTickets||0)
+        +refundCount*UNLOCK_TICKET_COST;
+      // 旧OFFは旧仕様で解放済みだったものだけ有効
+      const unlockedSet=new Set(rawUnlocked.map(canonicalCardName));
+      G.challengeData.appearanceOffCards=G.challengeData.appearanceOffCards
+        .filter(n=>unlockedSet.has(n)).slice(0,APPEARANCE_OFF_MAX);
+      G.challengeData.unlockTickets-=G.challengeData.appearanceOffCards.length
+        *UNLOCK_TICKET_COST;
+      if(G.challengeData.unlockTickets<0)G.challengeData.unlockTickets=0;
+      saveChallengeData();
+    }else if(G.challengeData.appearanceOffCards.length>APPEARANCE_OFF_MAX){
+      G.challengeData.appearanceOffCards=
+        G.challengeData.appearanceOffCards.slice(0,APPEARANCE_OFF_MAX);
     }
     syncUnlockTickets(); // 既存の初回記録で到達済みの節目分も反映
     if(G.challengeData.lastClearDeck&&
@@ -6861,7 +6878,8 @@ function aiCardValue(c,opp,phase,level,useXenh){
       let slots=Math.max(0,space-1),gain=0;
       for(const cost of [4,3]){
         if(slots<=0)break;
-        const cand=cardListMainTemplates().filter(x=>!x.isSpell&&x.cost===cost);
+        const cand=cardListMainTemplates().filter(x=>!x.isSpell&&x.cost===cost&&
+          !isCardAppearanceOff(x.name));
         if(!cand.length)continue;
         const avg=cand.reduce((sum,x)=>sum+x.attack*1.05+x.hp*0.8,0)/cand.length;
         gain+=Math.max(2,avg*0.9)+1.2;slots--;
@@ -6884,7 +6902,8 @@ function aiCardValue(c,opp,phase,level,useXenh){
     case "fateGoddess":{
       // 全カードの5コスト以上からランダム召喚。場の空き×平均スタッツで
       // 期待値を出す(登場時効果なし・エンハンスなしを割引)。
-      const pool=cardListMainTemplates().filter(x=>!x.isSpell&&x.cost>=5);
+      const pool=cardListMainTemplates().filter(x=>!x.isSpell&&x.cost>=5&&
+        !isCardAppearanceOff(x.name));
       const n=Math.min(Math.max(0,space-1),pool.length);
       if(n<=0)v-=5.5; // 空きなしでは温存
       else{
@@ -7445,12 +7464,12 @@ function startPlayerTurn(){
 
 /* ================= 報酬(デッキに追加していく方式) ================= */
 /* ボス戦(第3・6・9戦)の報酬はレアリティが高いものが出やすい
-   (2026-12-22)。通常報酬は出現プール(展開号令・解放済み)から
+   (2026-12-22)。通常報酬は出現プール(展開号令・登場ON)から
    一様抽選(偏重アイテムで重み付け)のまま変えない。
    ボス報酬は1枠ごとにレアリティを先に抽選する:
      ノーマル15% / レア30% / エピック35% / レジェンド20%
    (エピック+レジェンド=55%。通常報酬の実測はシミュレーションで
-   約35%前後。ロック中・登場OFFのレアリティは格下げ抽選される。)
+   約35%前後。登場OFFのレアリティは格下げ抽選される。)
    ラスボス撃破後のクリア報酬も同じ率で3枚。 */
 const BOSS_REWARD_RATES=[0.15,0.30,0.35,0.20]; // [normal,rare,epic,legend]
 function isBossBattle(b){return [3,6,9].includes(b===undefined?G.battle:b);}
@@ -7838,12 +7857,13 @@ function openRetryShop(savedShop){
    永続アイテムは持ち込まない(デッキのみ)。 */
 const CHALLENGE_CURVE=[0.13,0.23,0.23,0.18,0.10,0.06,0.04,0.03]; // 1〜8コストの割合
 function challengePoolTemplates(){
-  // チャレンジ相手生成も敵側なのでロックを無視して全カードが出る
-  const arch=POOL.filter(r=>archetypeOfName(r[0])===0).map(tmplFromRow);
+  // チャレンジ相手生成も登場OFFは出ない
+  const arch=POOL.filter(r=>archetypeOfName(r[0])===0&&
+    !isCardAppearanceOff(r[0])).map(tmplFromRow);
   const seen=new Set(arch.map(t=>t.name));
   // 火花の射手は展開号令プールと敵初期デッキの両方にあるので重複を除く
   return arch.concat(enemyStarterDeckTemplates()
-    .filter(t=>!seen.has(t.name)));
+    .filter(t=>!seen.has(t.name)&&!isCardAppearanceOff(t.name)));
 }
 function curveCounts(n){
   const raw=CHALLENGE_CURVE.map(w=>w*n);
@@ -7861,8 +7881,7 @@ function generateChallengeDeck(n){
   const deck=[];
   counts.forEach((count,ci)=>{
     const cost=ci+1;
-    // そのコストが全部ロック中なら、近い下のコストで代用する
-    // (例: 7・8コストは将軍/双頭がロック中の間は5コストで埋める)
+    // そのコストが全部登場OFFなら、近い下のコストで代用する
     let candidates=pool.filter(t=>t.cost===cost);
     for(let cc=cost-1;!candidates.length&&cc>=1;cc--)
       candidates=pool.filter(t=>t.cost===cc);
@@ -7903,7 +7922,7 @@ function kingDeckTemplates(king){
   const d=[];
   for(const [n,k] of king.deck)
     for(let i=0;i<k;i++)d.push(deckCodeTmplByName(n));
-  return d;
+  return substituteAppearanceOff(d);
 }
 function kingRecord(id){
   return (G.challengeData.kingRecords||{})[id]||{wins:0,losses:0};
@@ -9001,7 +9020,7 @@ const KEYWORD_INFO={
   "マリガン":"戦闘開始時、手札のカードを選んで引き直せる。",
   "リロール":"提示されたカードを全部引き直す。",
   "最大PP":"毎ターン回復するPPの上限。増やすと、以後のターンで使えるPPが増える(上限10)。増えた分はそのターンには使えず、次のターンから使える。",
-  "解放チケット":"5枚で、ロック中のカードを1枚アンロックできる。"
+  "解放チケット":"5枚でカード1枚を登場OFFにできる。ONに戻すと5枚戻る。登場OFFは最大10枚。"
 };
 const KEYWORD_NAMES=Object.keys(KEYWORD_INFO).sort((a,b)=>b.length-a.length);
 function keywordHtml(text){
@@ -9487,14 +9506,14 @@ function startHtml(){
     // デッキコード対戦だけは最初から開いている(友達がURLを開いてすぐ対戦できる入口)
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">'+px("swords")+' デッキコード対戦</button></div>'
     +'<div style="margin-top:14px"><button'
-    +((unlockTickets()>=UNLOCK_TICKET_COST&&lockedCardNames().length)
+    +((unlockTickets()>=UNLOCK_TICKET_COST&&appearanceOffNames().length<APPEARANCE_OFF_MAX)
       ?' class="unlockReadyBtn"':"")
     +' style="font-size:18px;padding:14px 36px;background:#b8860b" onclick="openTicketShop()">'
-    +((unlockTickets()>=UNLOCK_TICKET_COST&&lockedCardNames().length)
+    +((unlockTickets()>=UNLOCK_TICKET_COST&&appearanceOffNames().length<APPEARANCE_OFF_MAX)
       ?'<span class="unlockSpark s1">'+px("sparkle")+'</span>'
        +'<span class="unlockSpark s2">'+px("star")+"</span>":"")
     +px("cart")+' ショップ '+px("ticketGold")+unlockTickets()+'枚'
-    +((unlockTickets()>=UNLOCK_TICKET_COST&&lockedCardNames().length)
+    +((unlockTickets()>=UNLOCK_TICKET_COST&&appearanceOffNames().length<APPEARANCE_OFF_MAX)
       ?'<span class="unlockBadge">'+px("unlock")+' 解放できる</span>':"")
     +'</button></div>'
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#1565c0" onclick="openCardList()">'+px("deck")+' カード一覧</button></div>'
@@ -9535,24 +9554,20 @@ function cardListTokenTemplates(){
 }
 function cardListSlotHtml(t,i,kind){
   const m=makeCard(cloneTmpl(t));m.id=-(2000+i);
-  const locked=kind==="main"&&isCardLocked(t.name);
   const off=kind==="main"&&isCardAppearanceOff(t.name);
   const starterOnly=kind==="main"&&archetypeOfName(t.name)<0;
-  const note=locked?"解放チケット"+UNLOCK_TICKET_COST+"枚で解放"
-    :off?"登場OFF"
+  const note=off?"登場OFF"
     :kind==="token"?"トークン"
     :kind==="retry"?"リトライでデッキに加わる"
     :starterOnly?"初期デッキ":"";
   let h='<div class="cardListSlot">'
     +cardHtml(m,{preview:true,note:note||undefined});
-  if(locked)h+='<span class="cardListLock">'+px("lock")+'</span>';
   if(off)h+='<span class="cardListOff">OFF</span>';
   h+='<div class="cardListName">'+esc(t.name)+'</div>'
     +'<div class="cardListMeta">';
   if(kind==="main"){const r=rarityOfName(t.name);
     h+='<span class="rarity '+r+'">'+RARITIES[r].label+'</span>';}
   else h+='<span class="rarity normal">'+(kind==="token"?"トークン":"お荷物")+'</span>';
-  if(locked)h+='<span class="rarity epic">'+px("lock")+' 未解放</span>';
   h+='</div></div>';
   return h;
 }
@@ -9607,7 +9622,6 @@ function cardListHtml(){
    レアリティへ落として抽選する。
    本編で敵を1人倒すごとにガチャ石100個、最後のボスは200個で
    1周ちょうど1000個(2026-12-23追加)。
-   解放済みのカードだけ出る(2026-12-23変更)。解放ロック中と
    登場OFFのカードは全枠から除外する(登場OFFで母数を絞って
    狙い撃ちできる仕様として維持)。変更前に引いた旧ガチャ
    デッキ(7枚全て)はそのまま使える。 */
@@ -9709,7 +9723,7 @@ function gachaPrice(){
   return GACHA_PRICES[st.countToday];
 }
 function gachaPool(){
-  // 解放済みのみ: ロック中・登場OFFは除外(報酬・ショップと同じ出現条件)
+  // 登場OFFは除外(報酬・ショップと同じ出現条件)
   return cardListMainTemplates()
     .filter(t=>!isCardUnavailableForPlayer(t.name));
 }
@@ -10070,7 +10084,7 @@ function showGachaFx(cards,done){
       +"</div>"
       +'<div class="gfNamePlate"><div class="gfName">'+esc(name)+"</div>"
       +'<div class="gfRarity"><span class="rarity '+r+'">'+RARITIES[r].label+"</span>"
-      +(isCardLocked(name)?' <span class="rarity epic">'+px("lock")+" 未解放</span>":"")
+
       +"</div></div>"
       +'<div class="gfFoot"><button class="sub" onclick="skipGachaFx()">'
       +px("ff")+" スキップ</button></div>"
@@ -10234,25 +10248,13 @@ function versusScreenHtml(){
 function openTicketShop(){
   SFX.button();
   stopChallenge();
-  G.mode="run";G.ch=null;G.ticketShopMsg="";G.justUnlocked=null;
+  G.mode="run";G.ch=null;G.ticketShopMsg="";
   G.screen="ticketshop";G.phase="ticketshop";
   render();
 }
 function ticketShopHtml(){
   let h='<div class="overlay"><div class="panel shopPanel"><h1>'+px("cart","pxMid")+' ショップ</h1>'
     +(G.ticketShopMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(G.ticketShopMsg)+"</p>":"");
-  if(G.justUnlocked){
-    const t=poolByName(G.justUnlocked.name);
-    const m=makeCard(cloneTmpl(t));m.id=-999;
-    h+='<div class="unlockNewPanel" data-mid="unlock-'+G.justUnlocked.at+'">'+newBadgeHtml()
-      +'<div class="unlockNewCard">'
-      +cardHtml(m,{preview:true})
-      +burstHtml(16,["#ffd76a","#d99a1f","#e84a5f","#ffffff"],80,999,0.72)
-      +"</div>"
-      +'<div class="unlockNewName">'+px("unlock")+" "+esc(t.name)+" 解放！</div>"
-      +'<div style="margin-top:10px"><button class="sub" onclick="clearJustUnlocked()">'
-      +px("check")+" OK</button></div></div>";
-  }
   h+=unlockShopHtml()
     +'<div style="margin-top:16px"><button class="sub" onclick="backToStart()">'+px("home")+' タイトル</button>'
     +' <button class="sub" onclick="toggleMute()">'+(muted?px("soundOff")+" 音OFF":px("soundOn")+" 音ON")+"</button></div>"
@@ -10711,11 +10713,12 @@ function overHtml(){
           +px("ticketGold","pxMid")+" 解放チケット +"+ch.ticketFx.granted
           +"枚（所持"+ch.ticketFx.total+"枚）"
           +'<span class="ticketHint">'
-          +(!lockedCardNames().length?px("party")+" 全カード解放済み"
+          +(appearanceOffNames().length>=APPEARANCE_OFF_MAX
+              ?px("party")+" 登場OFF上限"
             :ch.ticketFx.total>=UNLOCK_TICKET_COST
-              ?px("unlock")+" 解放できる！ タイトルのショップへ"
+              ?px("unlock")+" 出現OFFできる！ タイトルのショップへ"
               :px("unlock")+" あと"+(UNLOCK_TICKET_COST-ch.ticketFx.total)
-                +"枚で解放できる")
+                +"枚で出現OFFできる")
           +"</span></div>"
         :(ch.ticketMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(ch.ticketMsg)+"</p>":""))
       +'<div class="choiceRow" style="margin-top:18px">'+deckButtonHtml()
@@ -11106,7 +11109,7 @@ function render(){
   if(typeof refreshHandDragVisuals==="function")refreshHandDragVisuals();
 }
 function toggleMute(){muted=!muted;saveSettings();if(!muted)SFX.button();render();}
-function backToStart(){SFX.button();stopChallenge();G.mode="run";G.ch=null;G.justUnlocked=null;clearRewardFx();cleanupTransientFx();G.screen="start";G.phase="player";G.queue=[];G.selected=null;G.pending=null;G.xenhChoice=null;render();}
+function backToStart(){SFX.button();stopChallenge();G.mode="run";G.ch=null;clearRewardFx();cleanupTransientFx();G.screen="start";G.phase="player";G.queue=[];G.selected=null;G.pending=null;G.xenhChoice=null;render();}
 
 /* ================= 攻撃矢印と対象発光 =================
    攻撃者を「選んでいる」間は経路を問わず常に半透明矢印を出す:
