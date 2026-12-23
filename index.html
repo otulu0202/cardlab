@@ -3948,8 +3948,20 @@ function tier(){return G.mode==="challenge"?5:TIERS[Math.min(8,Math.max(0,G.batt
 // AIの賢さ: 1〜4=雑魚〜エリート・強、5=旧ボス級(本編ボス)、6=旧・一番賢いAI、
 // 7=新・一番賢いAI(2026-12-22再構築。チャレンジ両者・手動対戦の敵)。
 // G.aiLevelsはシミュレーションで新旧AIを対戦させるための差し替え口。
+/* 四天王・チャンピオン専用AI(level8、2026-12-23): 汎用level7の上に、
+   各デッキの勝ち筋に合わせたプロファイルを重ねる。マリガン(核を残す)、
+   温存判断(リーサル札・全体バフ・全体除去・女神を雑に出さない)、
+   号令の使いどころ、攻撃の顔面/処理の重みと核カードの温存がデッキごとに違う。
+   G.aiProfilesはシミュレーションで差し替えるための口。実戦では
+   四天王・チャンピオン戦の敵側だけにプロファイルが付く。 */
+function aiProfileFor(opp){
+  if(G.aiProfiles&&G.aiProfiles[opp?"e":"p"])return G.aiProfiles[opp?"e":"p"];
+  if(opp&&G.ch&&G.ch.kind==="king"&&G.ch.kingId)return G.ch.kingId;
+  return null;
+}
 function aiLevelFor(opp){
   if(G.aiLevels&&G.aiLevels[opp?"e":"p"])return G.aiLevels[opp?"e":"p"];
+  if(aiProfileFor(opp))return 8; // 四天王・チャンピオンは専用AI
   if(G.mode==="challenge")return 7;
   if(G.mode==="manual")return 7; // 手動対戦の敵は一番賢いAI(level7)
   return opp?tier():7;
@@ -5092,6 +5104,13 @@ function cpuBounceIndex(opp,excludeId,level){
       // 傷が深い高コストは戻して出し直す価値が高い
       if(x.hp<=2&&x.cost>=4&&x.hp<x.maxHP)sc+=2;
     }
+    // 専用AI: 自デッキの核の出し直しを優先する
+    const prof=lv>=8?aiProfileFor(opp):null;
+    
+    if(prof==="doll"&&["dollQueen","dollRelay","dollWorkshop","handBuffAll"].includes(x.ability))sc+=2.5;
+    if(prof==="general"&&["generalAssault","token2BuffAll","banner","undeadLord"].includes(x.ability))sc+=2;
+    if((prof==="wall"||prof==="champion")&&
+      ["manaSpring","spiritBlessing","timeShrineMaiden","greatswordMaiden","starSage","queenOrder"].includes(x.ability))sc+=2.5;
     if(sc>bs){bs=sc;best=i;}});
   return best;
 }
@@ -6737,6 +6756,22 @@ function aiSkillDecision(opp,stage,level){
   });
   if(enablesKill)return true;
   if(ready.length>=3)return true;
+  // 専用AIの号令: 展開/フェアリー/人形は横並びを打点に変えるのが勝ち筋なので
+  // 2体でも積極的に。城壁/チャンピオンは守りが本業なのでリーサル級のときだけ。
+  const prof=(level||aiLevelFor(opp))>=8?aiProfileFor(opp):null;
+  if(prof==="general"||prof==="fairy"){
+    if(stage==="pre"){
+      // 将軍/女王/妖精姫をこのターン出してから号令を重ねる形なら2PP温存する
+      const finisherInHand=s.hand.some(c=>effCost(c,opp)<=s.pp-2&&
+        ["generalAssault","dollQueen","fairyBlade"].includes(c.ability));
+      return ready.length>=3&&finisherInHand;
+    }
+    return ready.length>=2&&foe.leaderHP<=14;
+  }
+  if(prof==="wall"){
+    if(stage==="pre")return false;
+    return ready.length>=2&&foe.leaderHP<=8;
+  }
   if(stage==="pre")return false; // 2体以下なら温存せず召喚を優先
   // 召喚後: PPが余っていて他に出せるカードがなければ使う。
   // 相手体力が低いときは2体でも顔面+2点の価値が上がる
@@ -6860,6 +6895,97 @@ function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
 }
 // 手札のカードを今出す価値。phase="pre"は攻撃前、"post"は攻撃後。
 // 状況依存の効果(掃討・死体集め・全体バフ等)は盤面で価値が変わる。
+
+/* 専用AIの温存/押し込み調整。汎用評価(aiCardValue)が「今出す価値」だけを
+   見るのに対し、こちらはデッキの勝ち筋から見た「今出すべきか」を足す。
+   マイナス=温存、プラス=押し込む。 */
+function aiProfileCardAdjust(c,opp,phase,useXenh){
+  const prof=aiProfileFor(opp);if(!prof)return 0;
+  const s=side(opp),foe=side(!opp);
+  const own=s.field.filter(m=>m),foeF=foe.field.filter(m=>m);
+  const space=s.field.filter(m=>!m).length;
+  const handHas=ab=>s.hand.some(x=>x.id!==c.id&&x.ability===ab);
+  const ready=own.filter(m=>canAttackNow(m,opp,false)).length;
+  let a=0;
+  // リーサル圏内では疾走/突進/直接打点を押し込む
+  if(foe.leaderHP<=9&&["fairyBlade","doubleStorm","dollQueen","generalAssault","queenOrder"].includes(c.ability))a+=2.6;
+  if(foe.leaderHP<=6&&c.ability==="mechDoll")a+=1.8;
+  // 死にそうなときは守護/全体除去を優先
+  const incoming=foeF.reduce((t,d)=>t+effAtk(d,!opp),0);
+  if(incoming>=s.leaderHP-3&&(c.guard||c.ability==="aoe2"||c.ability==="aoe3"||c.ability==="starSage"))a+=2.4;
+  // 手札が細いときはドロー/供給を優先
+  if(s.hand.length<=3&&["gatherWarrior","delayedDraw","fairyTamer","dollMaker","dollGuide"].includes(c.ability))a+=1.0;
+  // 全体バフ系は味方が並んでから。単体エンハンス/単体バフの浪費を止める
+  if(c.ability==="commander"&&useXenh)a+=own.length>=3?2.2:own.length===2?0.6:-1.2;
+  if(c.ability==="token2BuffAll")a+=own.length>=3?2.4:own.length>=1?0.4:-1.0; // 軍曹
+  if(c.ability==="banner")a+=own.length>=3?2.0:own.length>=1?0:-1.2; // 旗手
+  if(c.ability==="queenOrder")a+=own.length>=3?2.2:own.length>=1?0.2:-0.8;
+  // フィニッシャーは盤面/空きが整ってから
+  if(c.ability==="generalAssault"){
+    a+=ready>=3?3.0:ready===2?1.2:ready===1?-0.4:-1.2;
+    if(!foeF.some(m=>m.guard)&&ready+Math.min(3,space-1)>=2&&
+       foe.leaderHP<=ready*3+9)a+=4; // リーサル圏内は押し込む
+  }
+  if(c.ability==="fateGoddess"){
+    const slots=Math.max(0,space-1);
+    a+=slots>=4?2.4:slots===3?1.0:slots===2?-0.8:-2.5; // 場を埋められない女神は温存
+    if(s.leaderHP<=7)a+=2.5; // 危ないときは壁として出す
+  }
+  if(c.ability==="dragonQueen")
+    a+=foeF.length>=3?2.0:foeF.length===2?0.8:foeF.length===1?-0.6:-2.0;
+  if(c.ability==="aoe2"||c.ability==="aoe3"){
+    const amt=c.ability==="aoe2"?2:3;
+    const kills=foeF.filter(d=>!d.shield&&d.hp<=amt).length;
+    a+=kills>=3?2.6:kills===2?1.2:kills===1?-0.8:-2.0; // 全体除去は溜めてから
+    if(foeF.reduce((t,d)=>t+effAtk(d,!opp),0)>=s.leaderHP-2)a+=3.5; // 死にそうなら切る
+  }
+  if(prof==="fairy"){
+    if(c.ability==="fairyBlade"){
+      const fairies=s.hand.filter(x=>x.ability==="fairy").length;
+      const gen=handHas("fairyTamer")||handHas("fairyCharge")||handHas("fairyTrio");
+      // フェアリー供給なしで妖精姫だけ先に出すと1/1疾走で終わる
+      a+=fairies>=2?2.6:fairies===1?0.8:gen?-0.2:-1.2;
+      if(foe.leaderHP<=10)a+=2.0;
+    }
+    if(c.ability==="fairyTamer"&&!useXenh&&s.pp>=3&&handHas("fairyBlade"))a-=1.2;
+    if(c.ability==="doubleStorm"&&foe.leaderHP>14&&foeF.some(m=>m.guard))a-=1.6;
+    if(c.ability==="bloodPing"&&foeF.length&&!foeF.some(d=>!d.shield&&d.hp<=(s.maxPP>=7?4:2)))a-=1.4;
+  }
+  if(prof==="doll"){
+    if(c.ability==="mechDoll"&&!c.dollQueenBuff){
+      // 女王/継ぎ手/指揮官で強くしてから出す。素の1/1突進で捨てない
+      const setup=handHas("dollQueen")||handHas("dollRelay")||handHas("commander");
+      const queenUp=own.some(m=>m.ability==="dollQueen");
+      const lethal=!foeF.some(m=>m.guard)&&foe.leaderHP<=3;
+      if(!queenUp&&!lethal)a-=setup?1.4:0.6;
+    }
+    if(c.ability==="dollQueen"){
+      a+=space>=3?1.6:space===2?-0.8:-2.5; // 人形2体分の空きがない女王は温存
+      if(s.hand.some(x=>x.ability==="mechDoll"))a+=1.2;
+    }
+    if(c.ability==="dollRelay"&&s.hand.length>=HAND_LIMIT-1)a-=0.8; // 燃える分を避ける
+    if(c.ability==="handBuffAll"){
+      const n=s.hand.filter(x=>x.id!==c.id&&!x.isSpell).length;
+      a+=n>=4?1.8:n<=1?-0.8:0; // 鍛冶は手札が太ってから
+    }
+  }
+  if(prof==="general"){
+    if(c.ability==="undeadLord"){
+      const fodder=own.some(m=>m.deathToken||["gatherWarrior","delayedDraw","manaSpring"].includes(m.ability));
+      a+=fodder?2.0:own.length>=3?0:-1.0; // 餌が良いときだけ
+    }
+    if(c.ability==="reinforcement")a+=space>=3?1.6:space===2?-0.6:-2.0;
+    if(c.ability==="manaSpring")a+=1.2; // 将軍/女神へのランプを最優先
+  }
+  if(prof==="wall"||prof==="champion"){
+    if(["manaSpring","spiritBlessing","timeShrineMaiden"].includes(c.ability))a+=1.4;
+    if(c.ability==="greatswordMaiden")a+=1.0; // 先に出してPPブーストで引く
+    if(c.ability==="lion"&&effCost(c,opp)>=5&&foeF.length<=1&&s.leaderHP>10)a-=0.6; // 軽減を待つ
+    if(c.ability==="starSage")a+=foeF.length>=2?1.2:-0.8;
+    if(c.guard&&s.leaderHP<=10)a+=1.6; // 危ないときは守護を優先
+  }
+  return prof==="fairy"?Math.max(a,0):Math.max(a,-0.3);
+}
 function aiCardValue(c,opp,phase,level,useXenh){
   const s=side(opp),foe=side(!opp);
   const ownCount=s.field.filter(m=>m).length;
@@ -7112,13 +7238,14 @@ function aiCardValue(c,opp,phase,level,useXenh){
         v+=s.field.filter(a=>a&&a.ability==="greatswordMaiden").length*1.6;
       break;}
   }
+  if(level>=8)v+=aiProfileCardAdjust(c,opp,phase,useXenh);
   if(c.guard&&c.ability!=="totem")v+=0.0; // guardは上で加算済み
   // 温存価値: 状況依存カードを雑に出すより手札に残す方が得な分を引く
   // エンハンスで出す場合はエンハンスのコストで引く(追加PPの機会費用)
   v-=(useXenh?xenhanceCost(c,opp):effCost(c,opp))*0.85;
   return v;
 }
-function aiPlayOrder(c,useXenh){
+function aiPlayOrder(c,useXenh,opp){
   const order={manaSpring:0,spiritBlessing:0,timeShrineMaiden:0,starSage:3,
     greatswordMaiden:0,enhPPGuard:0,
     fairyTamer:1,fairyTrio:6,fairyCharge:1,fairyBlade:0.8,sweepKnight:2,aoe2:2,aoe3:2,
@@ -7129,7 +7256,14 @@ function aiPlayOrder(c,useXenh){
   if(c.ability==="tyrant")return useXenh?1:6; // 破壊して出すなら他の召喚の前
   // エンハンスの全体+1/+1は、他の召喚を出し切ってから(全員に乗せる)
   if(c.ability==="commander")return useXenh?10:7;
-  if(c.ability==="token2BuffAll")return 10; // 軍曹: エンハンス時は兵士+全体バフを最後に、通常時は全体+1オーラなので早めに
+  if(c.ability==="token2BuffAll")return 10; // 軍曹: 兵士+全体バフを最後に
+  const prof=opp!==undefined&&aiLevelFor(opp)>=8?aiProfileFor(opp):null;
+  if(prof){
+    if(c.ability==="greatswordMaiden")return -1; // PPブースト前に置いてドローを受ける
+        if(c.ability==="mechDoll")return 5.5; // 人形を並べてから全体バフ/号令
+    if(c.ability==="generalAssault")return 8.5; // 展開を出し切ってから将軍
+    if(c.ability==="fateGoddess")return 9; // 他を出してから場を埋める
+  }
   return order[c.ability]!==undefined?order[c.ability]:6;
 }
 // PP予算内で出すカードの組み合わせを全探索して最善を選ぶ。
@@ -7184,6 +7318,10 @@ function aiSummonPlan(opp,budget,phase,level){
         :c.ability==="token2BuffAll"?Math.min(3,space) // 軍曹はエンハンス時のみ自身+兵士2体
         :c.ability==="starSage"?Math.min(2,space)
         :c.ability==="corpse"?Math.min(space,1+Math.min(2,s.discard.filter(x=>x.inDeck&&!x.isSpell).length))
+        :c.ability==="generalAssault"?Math.min(4,space) // 将軍+突進兵士3体
+        :c.ability==="queenOrder"?Math.min(2,space) // 女王+鉄壁の騎士
+        :c.ability==="reinforcement"?Math.min(3,space) // 総隊長+4コスト+3コスト
+        :c.ability==="undeadLord"?Math.min(2,space) // 軍団長+不死の巨兵(餌1体分は相殺)
         :1;
       if(enhInfo){
         // エンハンスは選べないので候補は1つだけ(発動可否は残りPPで確定)
@@ -7203,9 +7341,31 @@ function aiSummonPlan(opp,budget,phase,level){
   });
   let best=[],bestScore=0;
   const used=new Set();
+  function planSynergy(chosen){
+    // 専用AI: 同じターンに出す組み合わせのシナジーを組み合わせ探索に足す。
+    // 静的な単体価値だけでは、妖精姫+フェアリー供給や女王+人形のような
+    // 「一緒に出して初めて強い」組み合わせを選べない。
+    if(level<8||!aiProfileFor(opp))return 0;
+    const abs=chosen.map(it=>it.card.ability);
+    const has=ab=>abs.includes(ab);
+    const n=ab=>abs.filter(x=>x===ab).length;
+    let syn=0;
+    if(has("fairyBlade"))syn+=(n("fairy")+n("fairyTamer")+n("fairyCharge")+n("fairyTrio"))*2.6;
+    if(has("dollQueen"))syn+=(n("mechDoll")+n("dollMaker")+n("dollGuide")+n("dollWorkshop")+n("dollRelay"))*1.3;
+    if(has("dollRelay"))syn+=n("mechDoll")*1.1;
+    if(chosen.some(it=>it.card.ability==="commander"&&it.xenh))
+      syn+=Math.max(0,chosen.length-1)*0.9;
+    if(has("token2BuffAll"))syn+=Math.max(0,chosen.length-1)*0.9;
+    if(has("banner"))syn+=Math.max(0,chosen.length-1)*0.6;
+    if(has("totem"))syn+=Math.max(0,chosen.length-1)*0.6;
+    if(has("greatswordMaiden")&&abs.some(ab=>["manaSpring","spiritBlessing","timeShrineMaiden"].includes(ab)))syn+=1.8;
+    if(has("handBuffAll"))syn+=(n("mechDoll")+n("dollMaker")+n("dollGuide")+n("dollWorkshop"))*0.7;
+    if(has("generalAssault"))syn+=chosen.filter(it=>["token2BuffAll","banner","commander"].includes(it.card.ability)).length*1.2;
+    return syn;
+  }
   function search(k,spent,bodies,score,chosen){
     // PPを使い切るほどテンポが良い(余らせたPPは消える)
-    const total=score+spent*0.45;
+    const total=score+spent*0.45+planSynergy(chosen);
     if(total>bestScore){bestScore=total;best=chosen.slice();}
     if(k>=cand.length)return;
     search(k+1,spent,bodies,score,chosen);
@@ -7216,7 +7376,7 @@ function aiSummonPlan(opp,budget,phase,level){
     chosen.pop();used.delete(it.i);
   }
   search(0,0,0,0,[]);
-  return best.sort((a,b)=>aiPlayOrder(a.card,a.xenh)-aiPlayOrder(b.card,b.xenh));
+  return best.sort((a,b)=>aiPlayOrder(a.card,a.xenh,opp)-aiPlayOrder(b.card,b.xenh,opp));
 }
 async function aiPlayCard(opp,card,useXenh){
   const s=side(opp);
@@ -7337,7 +7497,7 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
     −次ターンリーサル圏内ペナルティ) が最大の組み合わせを実行する。
    死亡時トークン・聖者復活・聖盾・守護(倒せば顔が開く)・複数回攻撃を
    状態遷移に含める。 */
-function aiValue7(m,own){
+function aiValue7(m,own,prof){
   // m: {atk,hp,shield,guard,ability,deathToken,frozen,maxHP}
   let v=m.atk*(own?1.3:1.45)+m.hp*(own?0.72:0.52);
   if(m.ability==="totem")v+=own?3.2:3.6;
@@ -7356,6 +7516,14 @@ function aiValue7(m,own){
   if(m.frozen)v-=own?1.2:m.atk*0.7;
   // 傷ついたモンスターは次の除去・トレードで落ちやすい
   if(m.hp<m.maxHP)v-=(m.maxHP-m.hp)*0.10;
+  if(own&&prof){
+    // 専用AI: 次の勝ち筋に必要な駒をトレードで捨てない
+    if(prof==="fairy"&&m.ability==="fairyBlade")v+=2.2;
+    if(prof==="doll"&&m.ability==="dollQueen")v+=2.0;
+    if(prof==="general"&&["banner","generalAssault"].includes(m.ability))v+=1.8;
+    if((prof==="wall"||prof==="champion")&&m.guard)v+=1.4;
+    if((prof==="wall"||prof==="champion")&&m.ability==="greatswordMaiden")v+=1.2;
+  }
   return v;
 }
 function aiAttackPlan7(opp){
@@ -7385,10 +7553,16 @@ function aiAttackPlan7(opp){
   let faceW=0.90;
   if(foe.leaderHP<=14)faceW+=0.16;
   if(foe.leaderHP<=9)faceW+=0.30;
-  if(ownBoardAtk>=foeBoardAtk+3)faceW+=0.14;      // 盤面で勝っている=レース有利
+  if(ownBoardAtk>=foeBoardAtk+3)faceW+=0.05;      // 盤面で勝っている=レース有利
   if(ownBoardAtk+3<=foeBoardAtk)faceW-=0.22;      // 盤面で負けている=処理優先
   if(s.leaderHP<=8)faceW-=0.14;                   // 自分が危ない=守り優先
-  faceW=Math.max(0.5,Math.min(1.55,faceW));
+  const prof=aiLevelFor(opp)>=8&&["general","wall"].includes(aiProfileFor(opp))?aiProfileFor(opp):null;
+  if(prof==="fairy")faceW-=0.15;       // フェアリーはレースで決める
+  if(prof==="doll")faceW+=0.14;        // 人形は消える前に顔へ
+  if(prof==="general")faceW+=0.04;     // 展開は押し切る
+  if(prof==="wall")faceW-=0.12;        // 城壁は処理と守り優先
+  if(prof==="champion")faceW-=0.15;    // チャンピオンは盤面制圧優先
+  faceW=Math.max(0.5,Math.min(1.75,faceW));
   const ownHP=s.leaderHP,foeHP=foe.leaderHP;
   const clone=arr=>arr.map(m=>m?{...m}:null);
   function addTokens(arr,n,atk,hp,guard){
@@ -7415,7 +7589,7 @@ function aiAttackPlan7(opp){
   function evaluate(own,foeArr,faceDmg){
     if(faceDmg>=foeHP)return 1000+faceDmg;
     let score=faceDmg*faceW;
-    for(const m of own)if(m)score+=aiValue7(m,true);
+    for(const m of own)if(m)score+=aiValue7(m,true,prof);
     let foeAtk=0,foeCount=0;
     for(const m of foeArr)if(m){score-=aiValue7(m,false);foeCount++;
       if(!m.frozen)foeAtk+=m.atk;}
@@ -7425,6 +7599,11 @@ function aiAttackPlan7(opp){
     else if(incoming>=ownHP-3)score-=2.0;
     // 守護が残っていると顔面が開かない
     if(foeArr.some(m=>m&&m.guard))score-=0.5;
+    // 専用AI: 全体バフの受け皿になる横並びを残す(展開/フェアリー/人形)
+    if(prof==="general"&&s.hand.some(c=>["generalAssault","token2BuffAll"].includes(c.ability)))
+      score+=own.filter(m=>m).length*0.55;
+    if(prof==="fairy"&&s.hand.some(c=>c.ability==="commander"))
+      score+=own.filter(m=>m).length*0.35;
     return score;
   }
   const memo=new Map();
@@ -8292,7 +8471,7 @@ function startKingBattle(){
   G.e.deck=shuffle(mkDeck(ch.oppDeck));
   G.oppDeckLabel="「"+ch.oppName+"」"+ch.oppDeck.length+"枚";
   for(let i=0;i<4;i++){G.p.hand.push(G.p.deck.shift());G.e.hand.push(G.e.deck.shift());}
-  aiMulligan(true,7); // 四天王は一番賢いAIが自動マリガン
+  aiMulligan(true,8); // 四天王・チャンピオンは専用AI(level8)が自動マリガン
   G.e.maxPP=1;G.e.pp=1;G.p.maxPP=0;G.p.pp=0;
   G.message=ch.oppName+" 第"+ch.battles+"戦(現在"+ch.wins+"勝"+ch.losses
     +"敗)。先行は四天王。マリガン：引き直したいカードを選んでね";
@@ -8539,9 +8718,78 @@ function quitChallenge(){
 }
 // 自動マリガン。level6は序盤のカーブ(1〜3コスト)を揃えることを優先し、
 // 5コスト以上と、4コストが複数あるときの余分を戻す。
+
+/* 専用AIのマリガン: 汎用の「5コスト以上を全部戻す」では、城壁/チャンピオンの
+   フィニッシャー(女神・竜血・城壁)まで捨ててしまう。デッキごとに
+   残す核と戻す余分を決める。 */
+function aiProfileMulligan(s,prof){
+  const hand=s.hand;
+  const count=ab=>hand.filter(c=>c.ability===ab).length;
+  const seen={};
+  const dup=(c,max)=>{seen[c.ability]=(seen[c.ability]||0)+1;return seen[c.ability]>max;};
+  let returned=[];
+  if(prof==="fairy"){
+    // 妖精姫+供給(妖精使い/花園/花嵐)と序盤を残し、双頭と余分な花嵐を戻す
+    for(const c of hand){
+      if(c.ability==="doubleStorm")returned.push(c);
+      else if(c.ability==="fairyCharge"&&dup(c,1))returned.push(c);
+      else if(c.ability==="commander"&&dup(c,1))returned.push(c);
+    }
+    if(!hand.some(c=>c.cost<=2))
+      returned=returned.concat(hand.filter(c=>!returned.includes(c)&&c.cost>=3).slice(0,2));
+  }else if(prof==="doll"){
+    for(const c of hand){
+      if(c.ability==="dragonQueen")returned.push(c);
+      else if(c.ability==="dollQueen"&&dup(c,1))returned.push(c);
+      else if(c.ability==="dollRelay"&&dup(c,1))returned.push(c);
+      else if(c.ability==="wallGiant"&&dup(c,1))returned.push(c);
+      else if(c.ability==="lion"&&dup(c,1))returned.push(c);
+    }
+    if(!hand.some(c=>c.cost<=2))
+      returned=returned.concat(hand.filter(c=>!returned.includes(c)&&c.cost>=3).slice(0,2));
+  }else if(prof==="general"){
+    // 魔力の泉と序盤を残し、将軍は1枚だけ、女神/総隊長/獅子は戻す
+    for(const c of hand){
+      if(["fateGoddess","reinforcement","lion"].includes(c.ability))returned.push(c);
+      else if(c.ability==="generalAssault"&&dup(c,1))returned.push(c);
+      else if(c.ability==="token2BuffAll"&&dup(c,1))returned.push(c);
+      else if(c.ability==="wallGiant")returned.push(c);
+    }
+    if(!hand.some(c=>c.cost<=2))
+      returned=returned.concat(hand.filter(c=>!returned.includes(c)&&c.cost>=3).slice(0,2));
+  }else if(prof==="wall"){
+    // 序盤の守護/ランプと、フィニッシャーは1枚だけ残す
+    let finisherKept=0;
+    for(const c of hand){
+      if(["fateGoddess","dragonQueen"].includes(c.ability)){
+        if(finisherKept>=1)returned.push(c);else finisherKept++;
+      }
+      else if(c.ability==="wallGiant"&&dup(c,1))returned.push(c);
+      else if(c.ability==="queenOrder"&&!hand.some(x=>x.cost<=3))returned.push(c);
+      else if(c.ability==="aoe3"&&dup(c,1))returned.push(c);
+    }
+    if(!hand.some(c=>c.cost<=2))
+      returned=returned.concat(hand.filter(c=>!returned.includes(c)&&c.cost>=4).slice(0,2));
+  }else if(prof==="champion"){
+    // 12枚デッキ: 魔力の泉と守護と女神1枚が勝ち筋。余分な女神/守護だけ戻す
+    for(const c of hand){
+      if(c.ability==="fateGoddess"&&dup(c,1))returned.push(c);
+      else if(c.ability==="dragonQueen"&&!hand.some(x=>x.ability==="manaSpring"))returned.push(c);
+      else if(c.ability==="wallGiant"&&dup(c,1)&&count("manaSpring")===0)returned.push(c);
+      else if(c.ability==="lion"&&dup(c,1)&&count("manaSpring")===0)returned.push(c);
+    }
+    if(count("manaSpring")===0&&!returned.length){
+      const high=hand.filter(c=>c.cost>=5).slice(0,2);
+      returned=returned.concat(high); // 泉を探しに行く
+    }
+  }
+  return [...new Set(returned)];
+}
 function aiMulligan(opp,level){
   const s=side(opp);
   let returned;
+  const prof=level>=8&&aiProfileFor(opp)==="wall"?"wall":null;
+  if(prof){returned=aiProfileMulligan(s,prof);if(returned.length)redrawMulligan(s,returned);return returned;}
   if(level>=6){
     returned=s.hand.filter(c=>c.cost>=5);
     const fours=s.hand.filter(c=>c.cost===4&&!returned.includes(c));
@@ -9253,7 +9501,7 @@ async function manualCpuTurn(firstTurn){
   G.message=enemyName()+"のターン(PP"+e.pp+")。一番賢いAIが操作中…";
   render();await sleep(800);
   if(G.phase==="finished"||G.mode!=="manual")return;
-  await aiSmartActions(true,G.ch.kind==="king"?7:6); // 四天王はlevel7
+  await aiSmartActions(true,G.ch.kind==="king"?8:6); // 四天王・チャンピオンは専用AI(level8)
   if(G.phase==="finished"||G.mode!=="manual"){G.animating=false;render();return;}
   startPlayerTurn();
 }
