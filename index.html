@@ -2600,6 +2600,30 @@ body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealToggleBtn{
   .gfName{font-size:22px}
   .gachaDrawBtn{font-size:20px;padding:15px 26px}
 }
+
+/* 勝利後のデッキ保存: 報酬画面で見た情報を繰り返さない小さな確認 */
+.overlay:has(.deckSavePanel){align-items:center}
+.deckSavePanel{max-width:430px;padding:22px 22px 18px}
+.deckSavePanel h1{font-size:25px;padding-bottom:10px;margin-bottom:14px}
+.deckSaveSummary{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;margin-bottom:12px;text-align:left;
+  background:rgba(8,13,30,.72);border:1px solid rgba(201,164,92,.42);border-radius:6px}
+.deckSaveName{min-width:0;font-size:17px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deckSaveMeta{flex:0 0 auto;color:#cfd8ff;font-size:14px}
+.deckSaveActions{display:grid;gap:8px}
+.deckSaveActions button{width:100%;min-height:52px;padding:12px 14px!important;font-size:17px;white-space:nowrap}
+.deckSavePrimary{background-color:#265c31!important}
+.deckSaveSubRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.deckSaveSubRow button{min-height:46px;font-size:15px}
+.deckSaveNext{margin-top:12px;color:#aebadd;font-size:13px;letter-spacing:.08em}
+.deckSaveMeta{display:flex;align-items:center;gap:8px}
+.deckSavePanel .deckViewBtn{width:38px!important;min-height:34px;padding:5px!important;font-size:13px}
+@media (max-width:640px){
+  .deckSavePanel{padding:18px 14px 14px}
+  .deckSavePanel h1{font-size:22px}
+  .deckSaveActions button{font-size:16px}
+  .deckSaveSubRow button{font-size:14px;padding-left:6px!important;padding-right:6px!important}
+}
 </style>
 </head>
 <body>
@@ -11302,37 +11326,34 @@ function rewardHtml(){
   return h;
 }
 function deckSaveHtml(){
-  // 報酬受け取り後の保存プロンプト: 名前入力なし、1ボタンで保存して進む。
-  // 保存済みなら上書き/別デッキ保存/保存せず進む、の3択だけ。
+  // 報酬受け取り後の保存確認。勝利・相手・枚数の再掲はせず、
+  // 保存先と進む先だけを一度示して、短いボタンで選べる形にする。
   const saved=runSavedDeck();
   const next=G.battle+1;
-  const dest=G.clearReward||G.battle>=9?"クリア画面へ"
-    :shopBeforeBattle(next)?"ショップへ":"次の戦闘へ";
-  const big='style="font-size:17px;padding:14px 22px"';
-  let h='<div class="overlay"><div class="panel"><h1>'
+  const dest=G.clearReward||G.battle>=9?"クリア画面"
+    :shopBeforeBattle(next)?"ショップ":"次の戦闘";
+  const deckName=saved?saved.name:autoDeckName(G.myDeck);
+  let h='<div class="overlay"><div class="panel deckSavePanel"><h1>'
     +(G.clearReward?px("trophy","pxMid")+" アストレア撃破！"
-      :px("party","pxMid")+' 第'+G.battle+"戦 勝利！")+"</h1>"
-    +opponentBannerHtml("撃破")
-    +'<div class="statChips"><span class="chip">'+px("deck")+" "
-    +G.myDeck.length+'枚</span>'
-    +(saved?'<span class="chip">'+px("save")+" 「"+esc(saved.name)
-      +"」保存済み</span>":"")
-    +"</div>"
-    +"<h2>"+px("save")+" デッキを保存する？</h2>"
-    +'<div class="choiceRow">';
+      :px("party","pxMid")+" 第"+G.battle+"戦 勝利！")+"</h1>"
+    +'<div class="deckSaveSummary"><span class="deckSaveName">'
+    +px("deck")+" "+esc(deckName)+'</span><span class="deckSaveMeta">'
+    +G.myDeck.length+"枚"+deckButtonHtml(px("deck"))+"</span></div>"
+    +'<div class="deckSaveActions">';
   if(saved){
-    h+='<button '+big+' onclick="deckSaveProceed(\'overwrite\')">'
-      +px("save")+" 上書き保存して"+dest+"</button>"
-      +'<button '+big+' style="font-size:17px;padding:14px 22px;background:#6a1b9a" '
-      +'onclick="deckSaveProceed(\'new\')">'
-      +px("deck")+" 別のデッキとして保存して"+dest+"</button>";
+    h+='<button class="deckSavePrimary" onclick="deckSaveProceed(\'overwrite\')">'
+      +px("save")+" 上書き保存して進む</button>"
+      +'<div class="deckSaveSubRow">'
+      +'<button onclick="deckSaveProceed(\'new\')">'
+      +px("deck")+" 別デッキで保存</button>"
+      +'<button class="sub" onclick="deckSaveProceed(\'skip\')">保存せず進む</button>'
+      +"</div>";
   }else{
-    h+='<button '+big+' onclick="deckSaveProceed(\'new\')">'
-      +px("save")+" デッキを保存して"+dest+"</button>";
+    h+='<button class="deckSavePrimary" onclick="deckSaveProceed(\'new\')">'
+      +px("save")+" デッキを保存して進む</button>"
+      +'<button class="sub" onclick="deckSaveProceed(\'skip\')">保存せず進む</button>';
   }
-  h+='<button class="sub" '+big+' onclick="deckSaveProceed(\'skip\')">'
-    +"保存せず"+dest+" "+px("play")+"</button>"
-    +deckButtonHtml()
+  h+='<div class="deckSaveNext">次：'+dest+"</div>"
     +"</div></div></div>";
   return h;
 }
