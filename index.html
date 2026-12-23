@@ -10378,12 +10378,14 @@ function showGachaFx(cards,done){
       const hint=el.querySelector(".gfTapHint");
       if(hint)hint.style.display="none";
       playSfx("gachaCharge",tm.rate);
-      // 溜めの鼓動はタップ待ちの間も繰り返す(視覚演出はCSSで無限ループ)
+      // 溜めの鼓動: 回数を溜め全体に均等に配り、音程が上がり切った
+      // 最後の1回で終わって静止の間に入る(途中で音程を戻さない)
       const ticks=Math.max(2,Math.round(tame/260));
+      const tickStep=(tame-160)/(ticks-1);
       const tickCycle=ti=>{
-        if(phase!=="tame")return;
-        playSfx("gachaTick",tm.rate*(1+(ti%ticks)*0.09));
-        later(Math.max(120,(tame-160)/ticks),()=>tickCycle(ti+1));
+        if(phase!=="tame"||ti>=ticks)return;
+        playSfx("gachaTick",tm.rate*(1+ti*0.09));
+        if(ti+1<ticks)later(tickStep,()=>tickCycle(ti+1));
       };
       later(120,()=>tickCycle(0));
       later(tame,startFreeze);
