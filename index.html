@@ -1639,7 +1639,7 @@ body.fxHitStop #app *,body.fxHitStop #fxLayer *{animation-play-state:paused!impo
 .nextReward .nextRewardSub{display:block;margin-top:8px;padding-top:8px;
   border-top:2px dashed rgba(255,215,106,.4);font-size:14px;color:#e8d9b0}
 .nextReward .nextRewardSub .remainSub{color:#ffd76a;font-weight:bold}
-/* 解放できる枚数に届いたらタイトルのショップボタンが静かに光る */
+/* 封印できる枚数に届いたらタイトルのショップボタンが静かに光る */
 button.unlockReadyBtn{position:relative;border:3px solid #ffd76a!important;
   box-shadow:0 0 0 3px rgba(217,154,31,.85),0 0 0 7px rgba(255,215,106,.35),
     5px 6px 0 rgba(0,0,0,.55)!important}
@@ -3017,7 +3017,7 @@ function rollRarity(rates){
 }
 /* 出現ON/OFF(2026-12-23仕様変更): 基本は全カード出現する。
    タイトルのショップで全カードに登場ON/OFFスイッチがあり、
-   1枚OFFにするたび解放チケット5枚を預ける(消費)。ONに戻すと
+   1枚OFFにするたび封印チケット5枚を預ける(消費)。ONに戻すと
    5枚戻る。OFFにできるのは最大10枚まで(APPEARANCE_OFF_MAX)。
    OFFのカードは報酬・ショップ・50勝選択・ガチャ・相手の
    ランダムデッキ(雑魚/エリート/ボス/チャレンジ)・ランダム召喚
@@ -4168,7 +4168,7 @@ function checkFinished(){
           G.ch.perkFx={wins:perk.wins,label:perk.label,kind:perk.kind};
         const granted=syncUnlockTickets();
         if(granted>0){
-          G.ch.ticketMsg="解放チケット +"+granted+"枚（所持"+unlockTickets()+"枚）";
+          G.ch.ticketMsg="封印チケット +"+granted+"枚（所持"+unlockTickets()+"枚）";
           G.ch.ticketFx={granted:granted,total:unlockTickets(),
             totalWins:challengeFirstWinsTotal()};
         }
@@ -5362,7 +5362,7 @@ function loadSettings(){
 /* ================= チャレンジ報酬の持ち込み特典 =================
    特典(5の倍数・50勝の初期デッキ+1枚含む)の対象は
    「そのデッキで最初に挑んだ時」の勝数の最大値だけ(従来通り)。
-   解放チケットだけは全デッキの初回勝利数の合計で積み上がる
+   封印チケットだけは全デッキの初回勝利数の合計で積み上がる
    (2026-12-22)。1勝でもできればデッキを作ったことが無駄にならない。
    50勝特典を合計にしない理由: 1勝デッキを量産するだけで到達できて
    しまい、節目の意味がなくなるため。特典は「1つのデッキで深く勝つ」
@@ -5387,31 +5387,28 @@ const CHALLENGE_PERKS=[
   {wins:45,kind:"gold",label:"+100G"},
   {wins:50,kind:"deck",label:"好きなカード1枚"}
 ];
-/* 解放チケットの節目: 特典段階(5の倍数)以外の勝数段階の報酬。
-   判定は全デッキの初回勝利数の合計に対して行う(合計38勝で75枚)。
-   序盤をさらに厚くした配分(2026-12-20再調整):
+/* 封印チケットの節目: 特典段階(5の倍数)以外の勝数段階の報酬。
+   判定は全デッキの初回勝利数の合計に対して行う(合計36勝で50枚)。
+   2026-12-23 出現ON/OFF仕様(登場OFF最大10枚×5枚=50枚)に合わせ、
+   旧配分75枚から50枚へ。序盤(14勝まで・累計43枚)は旧配分と同一で、
+   終盤だけを薄くした:
      1勝:5枚 / 2・3・4・6・7勝:4枚 /
-     8・9・11・12・13・14・16・17・18・19勝:3枚 /
-     21・22・23・24・26・27・28・29勝:2枚 /
-     31・33・36・38勝:1枚
-   後半は2〜3勝に1枚まで薄くし、その分を序盤へ回した。
-   1勝だけで登場OFF1枚分(5枚)に届く。累計は最大75枚
-   (5+4×5+3×10+2×8+1×4=75)で、ロック14枚を全部解放でき、5枚余る(御者の娘削除分)。
-   2026-12-22 親子の義勇兵削除でロック16枚→15枚に合わせ、旧配分の
-   末尾の1枚節目(41・43・46・48・49勝)を削除して80枚→75枚にした。
-   38勝までの累計は旧配分と同一なので、既存セーブの獲得済みチケットが
-   減ることはない(付与済みが新目標を超えていてもsyncUnlockTicketsは
-   減額しない)。例: 初回記録9勝なら5+4×5+3+3=31枚分。 */
+     8・9・11・12・13・14勝:3枚 /
+     16・18・21・24・27・31・36勝:1枚
+   累計は最大50枚(5+4×5+3×6+1×7=50)で、登場OFF上限10枚分ちょうど。
+   四天王の撃破報酬(1人5枚)は上限到達を早める近道として別枠。
+   既存セーブで付与済みが新目標を超えていてもsyncUnlockTicketsは
+   減額しない(所持分はそのまま残る)。例: 初回記録9勝なら31枚分。 */
 const UNLOCK_TICKET_MILESTONES=[
-  1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19,
-  21,22,23,24,26,27,28,29,31,33,36,38];
+  1,2,3,4,6,7,8,9,11,12,13,14,
+  16,18,21,24,27,31,36];
 const UNLOCK_TICKET_AWARDS=UNLOCK_TICKET_MILESTONES.map(w=>
-  w===1?5:w<=7?4:w<=19?3:w<=29?2:1);
+  w===1?5:w<=7?4:w<=14?3:1);
 function unlockTicketMilestonesReached(best){
   return UNLOCK_TICKET_MILESTONES.filter(w=>(best||0)>=w).length;
 }
 function challengeFirstWinsTotal(){
-  // 全デッキの初回挑戦の勝利数の合計(解放チケットの判定基準)
+  // 全デッキの初回挑戦の勝利数の合計(封印チケットの判定基準)
   return Object.values(G.challengeData.firstRecords||{})
     .reduce((sum,r)=>sum+(r.wins||0),0);
 }
@@ -5530,7 +5527,7 @@ function toggleCardAppearance(name,ev){
       SFX.button();render();return;
     }
     if(unlockTickets()<UNLOCK_TICKET_COST){
-      G.ticketShopMsg="解放チケット "+unlockTickets()+"／"+UNLOCK_TICKET_COST+"枚";
+      G.ticketShopMsg="封印チケット "+unlockTickets()+"／"+UNLOCK_TICKET_COST+"枚";
       SFX.button();render();return;
     }
     off.push(name);
@@ -5600,19 +5597,19 @@ function challengeNextRewardHtml(){
   const perkRemain=perks.next
     ?(inRun?Math.max(1,perks.next.wins-cur):perks.next.remain)
     :null;
-  // 金色枠の中に特典と解放チケットの次の節目をまとめて表示
+  // 金色枠の中に特典と封印チケットの次の節目をまとめて表示
   // (2026-12-22 ユーザー指示「チケットと報酬リロール券を1つのところで」)。
   // 特典側を大きく、チケット側は同じ枠内に小さく。
   if(perks.next){
     h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：'+perks.next.wins+"勝で "+esc(perks.next.label)
       +'　<span class="remain">あと'+perkRemain+"勝</span>";
     if(nextTicket)
-      h+='<span class="nextRewardSub">'+px("ticketGold")+" 解放チケット"+nextTicket.tickets+"枚"
+      h+='<span class="nextRewardSub">'+px("ticketGold")+" 封印チケット"+nextTicket.tickets+"枚"
         +'　<span class="remainSub">あと'+ticketRemain+"勝</span></span>";
     h+="</div>";
   }else if(nextTicket)
     h+='<div class="nextReward nextRewardBig">'+px("gift")+' 次：合計'+nextTicket.wins+"勝で "
-      +px("ticketGold")+"解放チケット"+nextTicket.tickets+"枚"
+      +px("ticketGold")+"封印チケット"+nextTicket.tickets+"枚"
       +'　<span class="remain">あと'+ticketRemain+"勝</span></div>";
   else
     h+='<div class="nextReward nextRewardBig">'+px("party","pxMid")+' 報酬コンプリート</div>';
@@ -5866,7 +5863,7 @@ function loadChallengeData(){
         ?Object.fromEntries(Object.entries(d.kingTicketsAwarded)
           .filter(([,v])=>!!v).map(([k])=>[k,true]))
         :{},
-      // 解放チケットとアンロック済みカード
+      // 封印チケットとアンロック済みカード
       unlockTickets:(typeof d.unlockTickets==="number"&&d.unlockTickets>=0)
         ?Math.floor(d.unlockTickets):0,
       unlockTicketsEarned:(typeof d.unlockTicketsEarned==="number"&&d.unlockTicketsEarned>=0)
@@ -7923,7 +7920,7 @@ function curveLabel(deck){
    通算記録はchallengeData.kingRecordsに保存する。
    撃破報酬(2026-12-23): 各四天王の初回撃破で、勝利後報酬の
    リロール券+1(次回以降の本編開始時に毎回持ち込む)と
-   解放チケット5枚。再戦で勝っても重複しない。 */
+   封印チケット5枚。再戦で勝っても重複しない。 */
 const FOUR_KINGS=[
   {id:"fairy",name:"疾風の妖精姫",theme:"フェアリー",
    // 最強フェアリーデッキ探索(約13.8万戦)で採用。最終検証1500戦76.2%
@@ -7938,7 +7935,7 @@ function kingDeckTemplates(king){
     for(let i=0;i<k;i++)d.push(deckCodeTmplByName(n));
   return substituteAppearanceOff(d);
 }
-const KING_WIN_TICKETS=5; // 初回撃破でもらえる解放チケット
+const KING_WIN_TICKETS=5; // 初回撃破でもらえる封印チケット
 function kingRecord(id){
   return (G.challengeData.kingRecords||{})[id]||{wins:0,losses:0};
 }
@@ -8129,7 +8126,7 @@ function openFourKings(){
   SFX.button();
   const granted=syncKingWinTickets(); // 報酬実装前の撃破分もここで付与
   G.kingRewardMsg=granted>0
-    ?"撃破報酬 "+px("ticketGold")+"解放チケット+"+granted
+    ?"撃破報酬 "+px("ticketGold")+"封印チケット+"+granted
       +"枚（所持"+unlockTickets()+"枚）":"";
   closeKingDeckPopup(true);
   stopChallenge();
@@ -9071,7 +9068,7 @@ const KEYWORD_INFO={
   "マリガン":"戦闘開始時、手札のカードを選んで引き直せる。",
   "リロール":"提示されたカードを全部引き直す。",
   "最大PP":"毎ターン回復するPPの上限。増やすと、以後のターンで使えるPPが増える(上限10)。増えた分はそのターンには使えず、次のターンから使える。",
-  "解放チケット":"5枚でカード1枚を登場OFFにできる。ONに戻すと5枚戻る。登場OFFは最大10枚。"
+  "封印チケット":"5枚でカード1枚を登場OFFにできる。ONに戻すと5枚戻る。登場OFFは最大10枚。"
 };
 const KEYWORD_NAMES=Object.keys(KEYWORD_INFO).sort((a,b)=>b.length-a.length);
 function keywordHtml(text){
@@ -9565,7 +9562,7 @@ function startHtml(){
        +'<span class="unlockSpark s2">'+px("star")+"</span>":"")
     +px("cart")+' ショップ '+px("ticketGold")+unlockTickets()+'枚'
     +((unlockTickets()>=UNLOCK_TICKET_COST&&appearanceOffNames().length<APPEARANCE_OFF_MAX)
-      ?'<span class="unlockBadge">'+px("unlock")+' 解放できる</span>':"")
+      ?'<span class="unlockBadge">'+px("lock")+' 封印できる</span>':"")
     +'</button></div>'
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#1565c0" onclick="openCardList()">'+px("deck")+' カード一覧</button></div>'
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openGacha()">'+px("gem")+' ガチャ</button></div>'
@@ -10705,7 +10702,7 @@ function overHtml(){
           +px("gift","pxMid")+" 撃破報酬！ "+px("ticket")
           +"報酬リロール+1（次回から）"
           +'<span class="ticketHint">'+px("ticketGold")
-          +"解放チケット+"+ch.kingReward.tickets+"枚（所持"
+          +"封印チケット+"+ch.kingReward.tickets+"枚（所持"
           +ch.kingReward.total+"枚）</span></div>"
         :"")
       +'<div class="choiceRow" style="margin-top:18px">'
@@ -10770,14 +10767,14 @@ function overHtml(){
           +Array.from({length:Math.min(5,ch.ticketFx.granted)},(_,ti)=>
             '<span class="flyTicket" style="animation-delay:'+(ti*130)+'ms">'
             +px("ticketGold")+"</span>").join("")
-          +px("ticketGold","pxMid")+" 解放チケット +"+ch.ticketFx.granted
+          +px("ticketGold","pxMid")+" 封印チケット +"+ch.ticketFx.granted
           +"枚（所持"+ch.ticketFx.total+"枚）"
           +'<span class="ticketHint">'
           +(appearanceOffNames().length>=APPEARANCE_OFF_MAX
               ?px("party")+" 登場OFF上限"
             :ch.ticketFx.total>=UNLOCK_TICKET_COST
-              ?px("unlock")+" 出現OFFできる！ タイトルのショップへ"
-              :px("unlock")+" あと"+(UNLOCK_TICKET_COST-ch.ticketFx.total)
+              ?px("lock")+" 出現OFFできる！ タイトルのショップへ"
+              :px("lock")+" あと"+(UNLOCK_TICKET_COST-ch.ticketFx.total)
                 +"枚で出現OFFできる")
           +"</span></div>"
         :(ch.ticketMsg?'<p style="color:#ffd76a;font-weight:bold">'+esc(ch.ticketMsg)+"</p>":""))
