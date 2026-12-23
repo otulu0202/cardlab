@@ -8339,10 +8339,18 @@ function shopDeckListHtml(){
   if(!rows.length)
     return h+'<div class="statChips"><span class="chip">対象 0</span></div>';
   h+='<div class="deckCards">';
+  // 全身絵ポップアップの前後矢印(2026-12-23): 削除一覧の表示順
+  // (コスト順・同名まとめ)で前後のカードへ送れる。端では回り込む。
+  // 「このカードを削除」ボタンと封印行も送った先に追随する。
+  const deleteNavList=rows.map(row=>({t:cloneTmpl(row.tmpl),
+    sealToggle:true,
+    actionLabel:mode==="enhance"?"このカードを強化":"このカードを削除",
+    action:()=>shopDeckCardClick(row.index)}));
   rows.forEach((row,ri)=>{
     const m=makeCard(cloneTmpl(row.tmpl));m.id=-(300+ri);
     h+='<div class="deckCardSlot">'
-      +cardHtml(m,{preview:true,
+      +cardHtml(m,{preview:true,fullArt:true,sealToggle:true,
+        fullArtNav:ri,fullArtNavList:deleteNavList,
         actionLabel:mode==="enhance"?"このカードを強化":"このカードを削除",
         action:()=>shopDeckCardClick(row.index)})
       +(row.tmpl.enh?'<span class="enhBadge">強化</span>':"")
