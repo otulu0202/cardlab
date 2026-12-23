@@ -7917,7 +7917,7 @@ function startKingBattle(){
   aiMulligan(true,7); // 四天王は一番賢いAIが自動マリガン
   G.e.maxPP=1;G.e.pp=1;G.p.maxPP=0;G.p.pp=0;
   G.message=ch.oppName+" 第"+ch.battles+"戦(現在"+ch.wins+"勝"+ch.losses
-    +"敗)。先行は四天王。手動対戦だよ。マリガン：引き直したいカードを選んでね";
+    +"敗)。先行は四天王。マリガン：引き直したいカードを選んでね";
   SFX.turn();render();
 }
 function openFourKings(){
@@ -7971,10 +7971,10 @@ function fourKingsHtml(){
       +" 四天王 "+esc(king.name)
       +(rec.wins>0?" "+px("star")+"撃破":"")+"</span>"
       +'<button style="background:#c62828" onclick="startKing('+i+')">'
-      +px("gamepad")+" 手動で挑戦</button>"
+      +px("gamepad")+" 挑戦</button>"
       +'<button class="sub" onclick="viewKingDeck('+i+')">'
       +px("deck")+" 確認</button>"
-      +'<span class="cdMeta">'+esc(king.theme)+"デッキ"+size+"枚・先行・手動"
+      +'<span class="cdMeta">'+esc(king.theme)+"デッキ"+size+"枚・先行"
       +"・通算 "+rec.wins+"勝"+rec.losses+"敗</span></div>";
   });
   return h;
