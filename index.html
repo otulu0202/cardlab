@@ -2401,8 +2401,15 @@ body:has(#pendingBar) #queueBar{top:122px}
   color:#fff3d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kingDeckCurrent .pxIcon{vertical-align:-3px}
 .kingDeckBtn{flex:0 0 auto;font-size:16px;padding:11px 20px!important}
-#kingDeckPopup{position:fixed;inset:0;z-index:90;background:rgba(2,4,14,.84);
+#kingDeckPopup{position:fixed;inset:0;z-index:90;background:rgba(2,4,12,.88);
   display:flex;align-items:center;justify-content:center;padding:16px}
+/* 四天王のデッキ選択(2026-12-23): デッキ一覧と同じUI
+   (名前+最高コストカードの行、タップで詳細)。選択中は緑枠+チェック。 */
+#kingDeckPopup .deckPanel{max-height:92vh}
+.deckListRow.kingSel{border-color:#7ee08a;background:rgba(28,66,36,.92)}
+.deckListRow.kingSel.open{border-color:#a8f0b2;background:rgba(34,80,44,.94)}
+.deckListRow .dlSel{flex:none;color:#a8f0b2;font-size:12px;white-space:nowrap}
+.deckListRow .dlSel .pxIcon{width:14px;height:14px;vertical-align:-2px}
 #kingDeckPopup[hidden]{display:none}
 .kingDeckPanel{position:relative;width:100%;max-width:430px;max-height:86vh;
   display:flex;flex-direction:column;background:rgba(20,16,52,.97);
@@ -7954,10 +7961,13 @@ function startKingBattle(){
    作ったデッキの一覧はポップアップの中だけに出す。 */
 function kingDeckChoices(){
   const cd=G.challengeData,out=[
-    {id:"starter",name:"初期デッキ",deck:starterDeckTemplates()}];
-  for(const d of cd.decks)out.push({id:d.id,name:d.name,deck:d.deck});
+    {id:"starter",name:"固定初期デッキ",codeName:"初期デッキ",
+     deck:starterDeckTemplates()}];
+  for(const d of cd.decks)
+    out.push({id:d.id,name:d.name,codeName:d.name,deck:d.deck});
   if(cd.lastClearDeck)
-    out.push({id:"lastClear",name:"直近のクリアデッキ",deck:cd.lastClearDeck});
+    out.push({id:"lastClear",name:"直近のクリアデッキ",
+      codeName:"直近のクリアデッキ",deck:cd.lastClearDeck});
   return out;
 }
 function kingSelectedDeckId(){
@@ -7970,31 +7980,73 @@ function kingSelectedDeckId(){
   if(cd.lastClearDeck)return "lastClear";
   return "starter";
 }
+/* 四天王のデッキ選択ポップアップはデッキ一覧と同じUI(2026-12-23):
+   デッキ名+一番コストの高いカードの行を並べ、タップで詳細
+   (枚数・コード・マナカーブ・平均・カード一覧)が開く。
+   詳細の「選ぶ」で選択し、選択中は緑枠+チェックで分かる。 */
+function kingDeckRowHtml(c,idx,selId){
+  const top=deckTopCard(c.deck);
+  const open=G.kingDeckOpenId===c.id;
+  const sel=c.id===selId;
+  let h='<div class="deckListRow'+(open?" open":"")+(sel?" kingSel":"")
+    +'" data-kingdeck="'+esc(c.id)+'" '
+    +'onclick="toggleKingDeckRow(\''+esc(c.id)+'\')">'
+    +'<span class="dlName">'+px("deck")+" "+esc(c.name)+"</span>";
+  if(sel)h+='<span class="dlSel">'+px("check")+" 選択中</span>";
+  if(top){
+    const m=makeCard(cloneTmpl(top));m.id=-(6000+idx);
+    h+='<span class="dlTop" data-topcard="'+esc(top.name)+'">'
+      +cardHtml(m,{preview:true})+"</span>";
+  }
+  h+='<span class="dlChevron">'+(open?"▲":"▼")+"</span></div>";
+  if(open)
+    h+='<div class="deckListDetail">'
+      +deckSectionHtml({title:c.name,codeName:c.codeName,deck:c.deck})
+      +'<div class="deckListActions">'
+      +(sel
+        ?'<button class="selDeck" disabled>'+px("check")+" 選択中</button>"
+        :'<button style="background:#2e7d32" onclick="selectKingDeck(\''
+          +esc(c.id)+'\')">'+px("check")+" 選ぶ</button>")
+      +"</div></div>";
+  return h;
+}
 function kingDeckPopupHtml(){
   const selId=kingSelectedDeckId();
-  let h='<div class="kingDeckPanel" role="dialog" aria-modal="true" aria-label="デッキ">'
-    +'<h2>'+px("deck")+' デッキ</h2>'
-    +'<button class="giftClose sub" onclick="closeKingDeckPopup()" aria-label="閉じる">×</button>'
-    +'<div class="kingDeckList">';
-  for(const c of kingDeckChoices()){
-    const sel=c.id===selId;
-    h+='<button class="kingDeckChoice '+(sel?"selDeck":"sub")+'" '
-      +'onclick="selectKingDeck(\''+esc(c.id)+'\')">'
-      +(sel?px("check"):px("deck"))
-      +'<span class="kingDeckChoiceName">'+esc(c.name)+'</span>'
-      +'<span class="kingDeckChoiceCount">'+c.deck.length+'枚</span></button>';
-  }
-  return h+'</div></div>';
+  let h='<div class="deckPanel" role="dialog" aria-modal="true" aria-label="デッキ一覧">'
+    +'<div class="deckPanelHead"><h1>'+px("deck","pxMid")+" デッキ一覧</h1>"
+    +'<button class="deckCloseBtn" onclick="closeKingDeckPopup()">閉じる</button></div>'
+    +'<div class="deckListRows" style="margin-top:10px">';
+  kingDeckChoices().forEach((c,i)=>{h+=kingDeckRowHtml(c,i,selId);});
+  h+='</div><div style="text-align:center;margin-top:18px">'
+    +'<button class="deckCloseBtn" onclick="closeKingDeckPopup()">閉じる</button>'
+    +"</div></div>";
+  return h;
+}
+function refreshKingDeckPopup(){
+  const el=document.getElementById("kingDeckPopup");
+  if(!el||el.hidden)return;
+  const panel=el.querySelector(".deckPanel");
+  const top=panel?panel.scrollTop:0;
+  el.innerHTML=kingDeckPopupHtml();
+  hydrateArtImgs(el);
+  const panel2=el.querySelector(".deckPanel");
+  if(panel2)panel2.scrollTop=top;
+}
+function toggleKingDeckRow(id){
+  G.kingDeckOpenId=G.kingDeckOpenId===id?null:id;
+  SFX.button();refreshKingDeckPopup();
 }
 function openKingDeckPopup(){
   const el=document.getElementById("kingDeckPopup");
   if(!el)return;
+  G.kingDeckOpenId=null;
   el.innerHTML=kingDeckPopupHtml();
-  el.hidden=false;SFX.button();
+  el.hidden=false;hydrateArtImgs(el);SFX.button();
 }
 function closeKingDeckPopup(silent){
   const el=document.getElementById("kingDeckPopup");
   if(el&&!el.hidden){el.hidden=true;el.innerHTML="";if(!silent)SFX.button();}
+  G.kingDeckOpenId=null;
 }
 function selectKingDeck(id){
   G.vsSelId=id;SFX.select();
