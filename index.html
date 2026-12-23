@@ -6010,10 +6010,17 @@ function bringPickHtml(){
   let h='<div class="overlay"><div class="panel gachaPanel">'
     +"<h1>"+px("gem","pxMid")+" 持ち込むカード</h1>"
     +'<div class="gachaResultGrid">';
+  const bringNavList=names.map(name=>{
+    const t=gachaTmplByName(name);
+    return t?{t:cloneTmpl(t),sealToggle:true,actionLabel:"持ち込む",
+      action:()=>chooseBringCard(name)}:null;
+  }).filter(Boolean);
   names.forEach((name,i)=>{
     const t=gachaTmplByName(name);if(!t)return;
     const m=makeCard(cloneTmpl(t));m.id=-(3200+i);
-    h+='<div class="gSlot">'+cardHtml(m,{preview:true})
+    h+='<div class="gSlot">'+cardHtml(m,{preview:true,fullArt:true,sealToggle:true,
+        fullArtNav:i,fullArtNavList:bringNavList,
+        actionLabel:"持ち込む",action:()=>chooseBringCard(name)})
       +(counts[name]>1?'<span class="gPickTag">×'+counts[name]+"</span>":"")
       +'<div class="gName">'+esc(name)+"</div>"
       +'<button style="width:100%;margin-top:4px;padding:9px 1px;font-size:12px;white-space:nowrap;'
