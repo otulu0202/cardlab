@@ -2073,15 +2073,7 @@ body:has(#pendingBar) #queueBar{top:122px}
 .enhBadge{position:absolute;left:-3px;top:-3px;z-index:7;background:#6a1b9a;color:#fff;
   border:2px solid #cdb4f0;padding:0 5px;font-size:12px;font-weight:bold;line-height:1.4;
   box-shadow:2px 2px 0 rgba(0,0,0,.55);pointer-events:none}
-#enhanceBar{position:fixed;left:50%;transform:translateX(-50%);top:64px;
-  width:min(94vw,620px);z-index:48;margin:0;display:flex;gap:8px;align-items:center;
-  flex-wrap:wrap;justify-content:center;background:rgba(58,32,92,.94);
-  border:2px solid #cdb4f0;box-shadow:3px 3px 0 rgba(0,0,0,.5);
-  padding:10px 12px;font-size:15px;font-weight:bold;color:#fff;touch-action:none}
-#enhanceBar button{flex:none;touch-action:manipulation}
-#enhanceBar button:disabled{opacity:.45}
-@media (max-width:640px){#enhanceBar{top:52px;font-size:13px;padding:8px 9px;gap:7px}
-  #enhanceBar button{padding:7px 9px;font-size:13px}}
+
 .enhChoices{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .enhSlot{width:calc(33.333% - 6px);max-width:118px;text-align:center}
 .enhSlot .card{width:100%}
@@ -2986,7 +2978,7 @@ const POOL=[
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
 ["大剣の乙女","",5,3,5,"greatswordMaiden","登場時、最大PPを1増やし、自分のリーダーのHPを3回復。自分が最大PPを増やすたび、カードを1枚引く。自分のターン開始時、自分のリーダーのHPを3回復し、カードを1枚引く"],
 ["城壁の巨女","",5,3,5,"wallGiant","守護。死亡時、守護を持つ見習い兵士(1/1)を2体召喚"],
-["戦場の暴君","",8,8,8,"tyrant","自分の場のカードを全て破壊して、破壊した枚数だけコストを下げて出すこともできる。その方法で出したら、相手のモンスター全体に破壊した枚数だけダメージ"],
+["戦場の暴君","",8,8,8,"tyrant","自分の場にカードがあるとき、自分の場のカードを全て破壊して、破壊した枚数だけコストを下げて出す。その方法で出したら、相手のモンスター全体に破壊した枚数だけダメージ"],
 ["竜血の女王","",7,6,8,"dragonQueen","突進。モンスターにのみ3回攻撃できる。このカードがモンスターを倒すたび、相手リーダーに1ダメージ"],
 /* 2026-12-21追加: PPブースト4枚。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
@@ -4010,7 +4002,6 @@ const G={
   runSavedDeckId:null,runSavedDeckName:"", // このランで保存したデッキ(上書き先)
   deckSaveDoneBattle:0, // 保存プロンプトで保存済みの戦闘番号(クリア画面の重複回避)
   deckViewerOpen:false,
-  xenhChoice:null // エンハンス選択中 {cardId}(2PP/4PPで出す選択・キャンセル可)
 };
 function newSide(){return{leaderHP:20,leaderMaxHP:20,field:[null,null,null,null,null],hand:[],deck:[],discard:[],
   pp:0,maxPP:0,deaths:0,deathsThisTurn:0,played:0,overload:0,fatigue:0,
@@ -4150,6 +4141,12 @@ function isEnhanceCard(c){return !!(c&&XENHANCE_COST[c.ability]);}
 // 今このカードを出したら実際に払うコストとエンハンス発動可否。
 // availPP省略時は現在の残りPPで判定する(先行入力キューでは予約分を引いた値)。
 function playCostOf(c,opp,availPP){
+  if(c&&c.ability==="tyrant"){
+    const alt=altPlayCost(c,opp);
+    // 戦場の暴君は選択なし: 場に味方がいれば必ず全て破壊して軽減コスト、
+    // 場が空のときだけ通常8PPで出す(2026-12-23 ユーザー指示で選択UI廃止)
+    return alt===null?{cost:effCost(c,opp),xenh:false}:{cost:alt,xenh:true};
+  }
   if(isEnhanceCard(c)){
     const xc=XENHANCE_COST[c.ability];
     const avail=availPP===undefined?(side(opp)?side(opp).pp:0):availPP;
@@ -4157,7 +4154,7 @@ function playCostOf(c,opp,availPP){
   }
   return{cost:effCost(c,opp),xenh:false};
 }
-// 代替コストで出す選択肢(2026-12-23 戦場の暴君を追加)。
+// 代替コスト(2026-12-23 戦場の暴君を追加、同日選択UI廃止で自動適用)。
 // 指揮官=エンハンス4。暴君(8コスト)=自分の場を全て破壊して、破壊した枚数だけ
 // コストを下げる(1枚=7PP/2枚=6PP/3枚=5PP/4枚=4PP/5枚=3PP)。
 // 旧「破壊した枚数-1」PPは1枚破壊で0PPになり少なく壊すほど安い逆転が
@@ -4341,7 +4338,7 @@ function checkFinished(){
   if(G.e.leaderHP<=0||G.p.leaderHP<=0){
     G.phase="finished";G.won=G.e.leaderHP<=0;
     G.message=G.won?"相手リーダーを倒した！":"自分のリーダーが倒れた…";
-    G.queue=[];G.selected=null;G.pending=null;G.xenhChoice=null;
+    G.queue=[];G.selected=null;G.pending=null;
     cleanupDragGhosts();
     if(G.mode==="manual"&&G.ch){
       G.lastGoldGain=0;G.lastStoneGain=0;
@@ -5381,7 +5378,7 @@ function guaranteeOpeningHand(deck){
 function startBattle(){
   if(G.mode==="challenge"){startChallengeBattle();return;}
   cleanupTransientFx();
-  G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;G.xenhChoice=null;G.mulliganSel=[];G.mulliganAt=Date.now();closeCardDetail();
+  G.screen="mulligan";G.phase="mulligan";G.animating=false;G.pending=null;G.mulliganSel=[];G.mulliganAt=Date.now();closeCardDetail();
   G.selected=null;G.queue=[];G.processingQueue=false;
   G.anim=null;G.floats=[];G.turnCount=1;G.lastPaidCost=0;
   G.shop=null;G.itemFirstSummonUsed=false;G.scouted=[];G.clearReward=false;
@@ -6331,14 +6328,16 @@ function busyBlock(){return G.phase!=="player"||G.screen!=="battle";}
 function queuedReservedPP(){
   return G.queue.filter(q=>q.type==="summon")
     .reduce((sum,q)=>{const c=G.p.hand.find(x=>x.id===q.cardId);
-      return sum+(q.xenh?xenhanceCost(c,false):(c?effCost(c,false):0));},0);
+      return sum+(typeof q.cost==="number"?q.cost:
+        (q.xenh?xenhanceCost(c,false):(c?effCost(c,false):0)));},0);
 }
 // 手札表示用: このカード以外の予約分を引いた残りPP(エンハンス発動判定)
 function handAvailPP(excludeId){
   if(!G.p)return 0;
   const reserved=G.queue.filter(q=>q.type==="summon"&&q.cardId!==excludeId)
     .reduce((sum,q)=>{const c=G.p.hand.find(x=>x.id===q.cardId);
-      return sum+(q.xenh?xenhanceCost(c,false):(c?effCost(c,false):0));},0);
+      return sum+(typeof q.cost==="number"?q.cost:
+        (q.xenh?xenhanceCost(c,false):(c?effCost(c,false):0)));},0);
   return G.p.pp-reserved;
 }
 // 戦場の暴君の代替コスト召喚: 自分の場を全て破壊し、着地スロットを予約してから
@@ -6356,61 +6355,12 @@ function sacrificeOwnField(opp){
   return {slot:slot,count:count};
 }
 function clickHand(id){
-  if(busyBlock()||G.pending||G.xenhChoice)return;
+  if(busyBlock()||G.pending)return;
   const card=G.p.hand.find(c=>c.id===id);if(!card)return;
-  // エンハンスはシャドバ方式で選択なし(PPが足りていれば自動発動)。
-  // 選択UIが出るのは戦場の暴君の代替コストだけ。
-  if(card.ability==="tyrant"){
-    if(G.queue.some(q=>q.type==="summon"&&q.cardId===id)){
-      G.message=card.name+"はもう予約済みだよ";render();return;}
-    const avail=G.p.pp-queuedReservedPP();
-    const altC=altPlayCost(card,false);
-    if(effCost(card,false)>avail&&(altC===null||altC>avail)){
-      G.message="PPが足りないよ(コスト"+effCost(card,false)+"／PP"+G.p.pp+")";
-      render();return;}
-    const queuedSummons=G.queue.filter(q=>q.type==="summon")
-      .filter(q=>{const c=G.p.hand.find(x=>x.id===q.cardId);return c&&!c.isSpell;}).length;
-    // 暴君は場を全て破壊して出す選択肢があるので、場が満員でも選択画面を出す
-    if(card.ability!=="tyrant"&&G.p.field.filter(m=>m).length+queuedSummons>=5){
-      G.message="場がいっぱいだよ";render();return;}
-    G.xenhChoice={cardId:id};SFX.select();render();return;
-  }
-  // アニメーション中・キュー処理中は先行入力として予約する
+  // 戦場の暴君も選択UIなし。場に味方がいれば自動で全て破壊して軽減コスト、
+  // 空なら通常8PP(playCostOf/enqueueSummon/playHandNowInnerで自動判定)。
   if(G.animating||G.processingQueue||G.queue.length){enqueueSummon(id);return;}
   playHandNow(id);
-}
-function chooseXenhance(useXenh){
-  if(!G.xenhChoice)return;
-  const id=G.xenhChoice.cardId;G.xenhChoice=null;
-  const card=G.p.hand.find(c=>c.id===id);
-  if(!card){render();return;}
-  if(useXenh&&(altPlayCost(card,false)===null||altPlayCost(card,false)>G.p.pp-queuedReservedPP())){
-    G.message="PPが足りないよ(コスト"+altPlayCost(card,false)+"／PP"+G.p.pp+")";
-    render();return;}
-  SFX.button();
-  if(G.animating||G.processingQueue||G.queue.length)enqueueSummon(id,useXenh);
-  else playHandNow(id,{xenh:useXenh});
-}
-function cancelXenhance(){
-  if(!G.xenhChoice)return;G.xenhChoice=null;SFX.button();render();
-}
-function enhanceChoiceHtml(){
-  if(!G.xenhChoice||!G.p)return "";
-  const card=G.p.hand.find(c=>c.id===G.xenhChoice.cardId);
-  if(!card||card.ability!=="tyrant")return ""; // エンハンスは選択UIなし
-  const xc=altPlayCost(card,false),avail=G.p.pp-queuedReservedPP();
-  if(card.ability==="tyrant"){
-    const n=G.p.field.filter(m=>m).length;
-    const full=n>=5;
-    return '<div id="enhanceBar"><span>'+esc(card.name)+'</span>'
-      +'<button onclick="chooseXenhance(false)"'
-      +((full||effCost(card,false)>avail)?" disabled":"")+'>'
-      +effCost(card,false)+'PPで出す</button>'
-      +'<button onclick="chooseXenhance(true)"'+((xc===null||xc>avail)?" disabled":"")+'>'
-      +(xc===null?"場にカードなし":xc+'PP 場'+n+'枚を破壊')+'</button>'
-      +'<button class="sub" onclick="cancelXenhance()">キャンセル</button></div>';
-  }
-  return "";
 }
 function enqueueSummon(id,useXenh){
   if(busyBlock()||G.pending)return;
@@ -6419,11 +6369,21 @@ function enqueueSummon(id,useXenh){
     G.message=card.name+"はもう予約済みだよ";render();return;}
   const reservedPP=queuedReservedPP();
   // エンハンスは予約分を引いた残りPPで自動判定(選択は受け付けない)
+  let cost;
   if(isEnhanceCard(card)){
     const info=playCostOf(card,false,G.p.pp-reservedPP);
-    useXenh=info.xenh;
+    useXenh=info.xenh;cost=info.cost;
+  }else if(card.ability==="tyrant"){
+    // 先行入力でも選択なし。予約済み召喚が先に場へ出る分も見込んで、
+    // 実行時に味方がいれば自動で全て破壊して軽減コストになる。
+    const queuedBodies=G.queue.filter(q=>q.type==="summon")
+      .filter(q=>{const c=G.p.hand.find(x=>x.id===q.cardId);return c&&!c.isSpell;}).length;
+    const bodies=G.p.field.filter(m=>m).length+queuedBodies;
+    useXenh=bodies>0;
+    cost=useXenh?Math.max(0,effCost(card,false)-bodies):effCost(card,false);
+  }else{
+    cost=useXenh?xenhanceCost(card,false):effCost(card,false);
   }
-  const cost=useXenh?xenhanceCost(card,false):effCost(card,false);
   if(cost>G.p.pp-reservedPP){
     G.message="PPが足りないよ(コスト"+cost+"／PP"+G.p.pp+(reservedPP?"・予約分"+reservedPP:"")+")";
     render();return;}
@@ -6435,7 +6395,7 @@ function enqueueSummon(id,useXenh){
   }else if(!(useXenh&&card.ability==="tyrant")&&
       G.p.field.filter(m=>m).length+queuedSummons>=5){
     G.message="場がいっぱいだよ";render();return;}
-  G.queue.push({type:"summon",cardId:id,xenh:!!useXenh});
+  G.queue.push({type:"summon",cardId:id,xenh:!!useXenh,cost:cost});
   G.message=card.name+"の"+(card.isSpell?"使用":"召喚")
     +(useXenh?"("+cost+"PP)":"")+"を予約したよ(先行入力)";
   SFX.queue();processQueue();render();
@@ -6449,7 +6409,8 @@ async function playHandNowInner(id,opts){
   const idx=G.p.hand.findIndex(c=>c.id===id);if(idx<0)return;
   const card=G.p.hand[idx];
   // エンハンスは実行時点の残りPPで自動判定(optsの指定は無視)
-  const useXenh=isEnhanceCard(card)?playCostOf(card,false,G.p.pp).xenh
+  const playInfo=playCostOf(card,false,G.p.pp);
+  const useXenh=(isEnhanceCard(card)||card.ability==="tyrant")?playInfo.xenh
     :!!(opts&&opts.xenh&&altPlayCost(card,false)!==null);
   const cost=useXenh?altPlayCost(card,false):effCost(card,false);
   if(cost>G.p.pp){G.message="PPが足りないよ(コスト"+cost+"／PP"+G.p.pp+")";render();return;}
@@ -6731,7 +6692,7 @@ async function performAttackInner(opp,attackerId,target){
 }
 /* ================= リーダースキル「号令」(両者固定) ================= */
 function canUseSkill(){
-  if(busyBlock()||G.animating||G.pending||G.xenhChoice)return false;
+  if(busyBlock()||G.animating||G.pending)return false;
   if(G.p.skillUsed||G.p.pp<2)return false;
   // 本編のスカウトは相手モンスターがいる時だけ。号令は味方がいる時だけ
   return playerSkillIsScout()?G.e.field.some(m=>m):G.p.field.some(m=>m);
@@ -6881,7 +6842,7 @@ async function endTurn(){
   catch(e){G.animating=false;recoverFromError(e,"endTurn");}
 }
 async function endTurnInner(){
-  if(busyBlock()||G.animating||G.pending||G.xenhChoice||G.queue.length)return;
+  if(busyBlock()||G.animating||G.pending||G.queue.length)return;
   SFX.button();
   onTurnEndAbilities(false);
   G.selected=null;
@@ -7447,7 +7408,7 @@ function aiPlayOrder(c,useXenh,opp){
     token2BuffAll:10,reinforcement:5,corpse:4,totem:5,paladinBuff:9,
     handBuffAll:6,generalAssault:6,queenOrder:7,doubleStorm:7,dragonQueen:7,fateGoddess:7.5,
     undeadLord:8,banner:9,bounce:11};
-  if(c.ability==="tyrant")return useXenh?1:6; // 破壊して出すなら他の召喚の前
+  if(c.ability==="tyrant")return -2; // 選択なしの自動破壊なので、同じ計画の他召喚より先に出す
   // エンハンスの全体+1/+1は、他の召喚を出し切ってから(全員に乗せる)
   if(c.ability==="commander")return useXenh?10:7;
   if(c.ability==="token2BuffAll")return 10; // 軍曹: 兵士+全体バフを最後に
@@ -7521,15 +7482,14 @@ function aiSummonPlan(opp,budget,phase,level){
         // エンハンスは選べないので候補は1つだけ(発動可否は残りPPで確定)
         cand.push({i,card:c,cost:enhInfo.cost,xenh:enhInfo.xenh,bodies,
           value:aiCardValue(c,opp,phase,level,enhInfo.xenh)});
-      }else{
-        if(cost<=budget)
-          cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase,level),bodies});
-        // 代替コスト持ち(暴君の場破壊)は両方を候補にし、
-        // 組み合わせ探索に選ばせる(usedで同じカードの二重採用は防ぐ)
-        if(altCost!==null&&altCost<=budget)
-          cand.push({i,card:c,cost:altCost,xenh:true,
-            bodies:c.ability==="tyrant"?1:bodies,
-            value:aiCardValue(c,opp,phase,level,true)});
+      }else if(c.ability==="tyrant"){
+        // 暴君は選択なし: 場に味方がいれば必ず破壊して軽減、空なら通常8PPだけが候補
+        const info=playCostOf(c,opp,s.pp);
+        if(info.cost<=budget)
+          cand.push({i,card:c,cost:info.cost,xenh:info.xenh,bodies:1,
+            value:aiCardValue(c,opp,phase,level,info.xenh)});
+      }else if(cost<=budget){
+        cand.push({i,card:c,cost,value:aiCardValue(c,opp,phase,level),bodies});
       }
     }
   });
@@ -7593,13 +7553,13 @@ async function aiPlayCard(opp,card,useXenh){
   }
   let slot=firstEmpty(opp);
   // エンハンスは実行時点の残りPPで自動判定(AIも選べない)
-  const useX=isEnhanceCard(card)?playCostOf(card,opp,s.pp).xenh
+  const useX=(isEnhanceCard(card)||card.ability==="tyrant")
+    ?playCostOf(card,opp,s.pp).xenh
     :!!(useXenh&&altPlayCost(card,opp)!==null);
   const sacrifice=useX&&card.ability==="tyrant";
   if(slot<0&&!sacrifice)return false;
-  // 代替コスト(暴君)指定なのに実行時点で場が空いて代替が消えた場合は
-  // 通常コストで勝手に出さない(2026-12-23深夜: PPがマイナスになる不具合修正)
-  if(useXenh&&card.ability==="tyrant"&&!useX)return false;
+  // 暴君は実行時点の場で自動判定する。場が空なら通常8PPで、
+  // PP不足なら下のpaidチェックで出さない(PPマイナス防止)。
   const fromEdge=(idx===0||idx===s.hand.length-1);
   const playedBefore=s.played;
   const paid=useX?altPlayCost(card,opp):effCost(card,opp);
@@ -7655,7 +7615,7 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
       if(c.ability==="bloodPing"&&(!side(!opp).field.some(m=>m)||s.leaderHP<=2))return; // 自傷だけ/自傷死は避ける
       const alt=altPlayCost(c,opp);
       // エンハンスは残りPPで強制されるコストで判定する
-      const cost=isEnhanceCard(c)?playCostOf(c,opp,s.pp).cost
+      const cost=(isEnhanceCard(c)||c.ability==="tyrant")?playCostOf(c,opp,s.pp).cost
         :Math.min(effCost(c,opp),alt===null?99:alt);
       if(cost>s.pp-reservePP)return;
       const sc=smart?aiSummonScore(c,opp):cost;
@@ -7663,18 +7623,10 @@ async function aiSummonStep(opp,smart,reservePP,phase,level){
     });
     if(best===null)break;
     const chosen=s.hand[best];
-    // 低レベルAIの代替コスト判断:
-    // エンハンスはシャドバ方式で自動発動(選べない)。
-    // 暴君は通常コストが払えないとき、または自分の場が弱いときだけ破壊して出す。
-    let useX=isEnhanceCard(chosen)?playCostOf(chosen,opp,s.pp).xenh:false;
-    const chosenAlt=altPlayCost(chosen,opp);
-    if(chosenAlt!==null&&s.pp-reservePP>=chosenAlt){
-      if(chosen.ability==="tyrant"){
-        const boardValue=s.field.filter(m=>m)
-          .reduce((sum,m)=>sum+aiMonsterValue(m,opp),0);
-        useX=effCost(chosen,opp)>s.pp-reservePP||boardValue<5;
-      }
-    }
+    // エンハンスも暴君も選択なしで自動判定。
+    // 暴君は場に味方がいれば必ず全て破壊して軽減コスト、空なら通常8PP。
+    let useX=(isEnhanceCard(chosen)||chosen.ability==="tyrant")
+      ?playCostOf(chosen,opp,s.pp).xenh:false;
     await aiPlayCard(opp,chosen,useX);
     if(G.phase==="finished")return;
     if(G.mode==="challenge"&&!(await challengeGate()))return;
@@ -10079,7 +10031,9 @@ function cardHtml(m,opts){
   // (発動する状態ではエンハンスのコスト+紫金色のバッジ)
   const enhActive=inHand&&!opp&&isEnhanceCard(m)&&
     playCostOf(m,false,handAvailPP(m.id)).xenh;
-  const cost=preview?m.cost:(inHand?(enhActive?XENHANCE_COST[m.ability]:effCost(m,opp)):m.cost);
+  const tyrantCost=inHand&&!opp&&m.ability==="tyrant"?playCostOf(m,false).cost:null;
+  const cost=preview?m.cost:(inHand?(enhActive?XENHANCE_COST[m.ability]:
+    (tyrantCost!==null?tyrantCost:effCost(m,opp))):m.cost);
   let cls="card r-"+rarityOfName(m.name)+(opp?" enemy":"")+(m.isSpell?" spell":"")+(preview?" pickCard":"");
   const s=side(opp);
   if(!inHand&&!preview){
@@ -10099,8 +10053,7 @@ function cardHtml(m,opts){
   }else if(inHand&&!opp){
     const playable=G.phase==="player"&&!G.pending&&G.p&&
       (m.ability==="tyrant"
-        ?(effCost(m,false)<=G.p.pp&&firstEmpty(false)>=0)||
-          (altPlayCost(m,false)!==null&&altPlayCost(m,false)<=G.p.pp)
+        ?cost<=G.p.pp // 場に味方がいれば自動破壊、空なら8PP。どちらも出せる
         :cost<=G.p.pp&&(m.isSpell?(m.ability==="premonition"?G.p.field.some(x=>x):true)
         :firstEmpty(false)>=0));
     cls+=playable?" playable":" unplayable";
@@ -10223,7 +10176,7 @@ function queueHtml(){
     if(q.type==="summon"){
       const c=G.p.hand.find(x=>x.id===q.cardId);
       h+='<span class="qchip" title="クリックで取消" onclick="removeQueued('+i+')">'
-        +(i+1)+". "+(c?esc(c.name):"?")+(q.xenh?" "+xenhanceCost(c,false)+"PP":"")+" 召喚予約 ✕</span>";
+        +(i+1)+". "+(c?esc(c.name):"?")+((typeof q.cost==="number"?q.cost:(q.xenh?xenhanceCost(c,false):null))!==null?" "+(typeof q.cost==="number"?q.cost:xenhanceCost(c,false))+"PP":"")+" 召喚予約 ✕</span>";
       return;
     }
     const a=findOnField(q.attackerId,false);
@@ -10288,7 +10241,7 @@ function battleHtml(){
           :'<button class="sub" onclick="backToStart()">最初から</button>')
     +"</div>";
   h+='<div id="message">'+esc(G.message)+"</div>";
-  h+=pendingHtml()+queueHtml()+enhanceChoiceHtml();
+  h+=pendingHtml()+queueHtml();
   h+=fieldHtml(true);
   // シャドバ式: 両陣の間の中央にリーダーを置く(敵=上、自分=下)。
   // スマホでドラッグ矢印を相手HPまで持っていく距離を短くする。
@@ -10324,13 +10277,13 @@ function battleHtml(){
     +(isCh?challengeControlsHtml()
       :'<div id="controls" style="flex:1">'+skillBtnHtml()
       +'<button id="endTurnBtn" onclick="endTurn()" '
-      +((G.phase==="player"&&!G.animating&&!G.pending&&!G.xenhChoice&&!G.queue.length)?"":"disabled")
+      +((G.phase==="player"&&!G.animating&&!G.pending&&!G.queue.length)?"":"disabled")
       +">ターン終了 "+px("play")+"</button></div>")
     +"</div>";
   // 手札
   h+='<div id="hand">';
   for(const c of G.p.hand){
-    const handAction=(G.mode!=="challenge"&&G.phase==="player"&&!G.pending&&!G.xenhChoice)
+    const handAction=(G.mode!=="challenge"&&G.phase==="player"&&!G.pending)
       ?{actionLabel:c.isSpell?"使う":"召喚する",action:()=>clickHand(c.id)}:{};
     h+=cardHtml(c,Object.assign({inHand:true},handAction));
   }
@@ -12095,7 +12048,7 @@ function render(){
   if(typeof refreshHandDragVisuals==="function")refreshHandDragVisuals();
 }
 function toggleMute(){muted=!muted;saveSettings();if(!muted)SFX.button();render();}
-function backToStart(){SFX.button();stopChallenge();G.mode="run";G.ch=null;clearRewardFx();cleanupTransientFx();G.screen="start";G.phase="player";G.queue=[];G.selected=null;G.pending=null;G.xenhChoice=null;render();}
+function backToStart(){SFX.button();stopChallenge();G.mode="run";G.ch=null;clearRewardFx();cleanupTransientFx();G.screen="start";G.phase="player";G.queue=[];G.selected=null;G.pending=null;render();}
 
 /* ================= 攻撃矢印と対象発光 =================
    攻撃者を「選んでいる」間は経路を問わず常に半透明矢印を出す:
@@ -12302,11 +12255,14 @@ function handDragDroppable(card){
   }else if(card.ability!=="tyrant"&&G.p.field.filter(m=>m).length+queuedSummons>=5)return false;
   const reservedPP=(G.animating||G.processingQueue||G.queue.length)
     ?queuedReservedPP():0;
-  const alt=altPlayCost(card,false);
   if(isEnhanceCard(card))
     return playCostOf(card,false,G.p.pp-reservedPP).cost<=G.p.pp-reservedPP;
-  return effCost(card,false)<=G.p.pp-reservedPP||
-    (alt!==null&&alt<=G.p.pp-reservedPP);
+  if(card.ability==="tyrant"){
+    const bodies=G.p.field.filter(m=>m).length+queuedSummons;
+    const cost=bodies>0?Math.max(0,effCost(card,false)-bodies):effCost(card,false);
+    return cost<=G.p.pp-reservedPP;
+  }
+  return effCost(card,false)<=G.p.pp-reservedPP;
 }
 // ドラッグ中の見た目(元カードの半透明・場のハイライト・ゴーストの可否色)を付け直す。
 // render()の差分描画はclass属性を新しいHTMLに同期するため、手で付けた
@@ -12333,7 +12289,7 @@ document.addEventListener("pointerdown",ev=>{
   if(ev.button!==undefined&&ev.button!==0)return;
   if(ev.target.closest&&ev.target.closest(".kw"))return; // キーワードは説明だけ
   if(dragAtk||dragHand)return; // マルチタッチで状態を上書きしてゴーストを孤児化させない
-  if(busyBlock()||G.pending||G.xenhChoice)return;
+  if(busyBlock()||G.pending)return;
   const el=ev.target.closest?ev.target.closest("#hand .card"):null;
   if(!el)return;
   const id=parseInt(el.getAttribute("data-mid"),10);
@@ -12417,7 +12373,6 @@ document.addEventListener("keydown",ev=>{
     else if(kwEl&&!kwEl.hidden)closeKeyword();
     else if(cardEl&&!cardEl.hidden)closeCardDetail();
     else if(G.deckViewerOpen)closeDeckViewer();
-    else if(G.xenhChoice)cancelXenhance();
     else if(G.pending)cancelPending();
     else if(G.selected!==null){G.selected=null;render();}
   }
