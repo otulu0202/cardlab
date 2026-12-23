@@ -2602,7 +2602,7 @@ body:has(.mulliganCards) .cardDetailPanel.fullArtPanel .sealToggleBtn{
 }
 
 
-/* ガチャ5枚引き(2026-12-23): 祭壇に裏面5枚、演出も5枚同時めくり */
+/* ガチャ5枚引き(2026-12-23): 祭壇に裏面5枚、演出は1枚ずつタップして連続5枚 */
 .gachaFiveBacks{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:3;
   display:flex;align-items:flex-end;justify-content:center;width:min(92%,430px);
   animation:gachaFiveIdle 2.2s steps(11,end) infinite}
@@ -10917,7 +10917,7 @@ function showGachaFx(cards,done){
   const el=document.createElement("div");
   el.id="gachaFx";el.setAttribute("role","dialog");el.setAttribute("aria-label","ガチャ");
   document.body.appendChild(el);
-  let timers=[],finished=false,phase="",started=false;
+  let idx=0,timers=[],finished=false,phase="";
   const later=(ms,fn)=>{timers.push(setTimeout(()=>{
     if(fxId!==gachaFxSeq||finished)return;fn();},ms));};
   const clearTimers=()=>{timers.forEach(clearTimeout);timers=[];};
@@ -10925,148 +10925,155 @@ function showGachaFx(cards,done){
     if(finished)return;finished=true;clearTimers();el.remove();
     if(done)done();
   };
-  // 5枚同時めくり(2026-12-23): 全カードがノーマル段階から始まり、
-  // 一番高いレアリティまで段階が上がって、5枚まとめてめくれる。
-  // タップしてから表示までの時間は従来通り全レアリティ共通。
-  const order=["normal","rare","epic","legend"];
-  const rarities=cards.map(name=>rarityOfName(name));
-  const r=rarities.reduce((a,b)=>order.indexOf(b)>order.indexOf(a)?b:a,"normal");
-  const tame=GACHA_FX_TAME;
-  let stage=0;
-  let leakHtml="";
-  for(let si=0;si<6;si++)
-    leakHtml+='<span class="gfLeak s'+(si+1)+'" style="animation-delay:'
-      +(si*110)+'ms">'+px("sparkle")+"</span>";
-  let moteHtml='<span class="gfMotes" aria-hidden="true">',seed=9871;
-  const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)/(1<<23);};
-  const moteColors=[GACHA_FX_STAGES[0].glow,"#ffffff","#ffd76a",GACHA_FX_STAGES[0].glow];
-  for(let mi=0;mi<20;mi++){
-    const ang=rnd()*Math.PI*2,dist=170+rnd()*150;
-    moteHtml+='<i style="left:50%;top:42%;background:'+moteColors[mi%4]
-      +";--mx:"+Math.round(Math.cos(ang)*dist)+"px;--my:"
-      +Math.round(Math.sin(ang)*dist)+"px;animation-delay:"
-      +Math.round(rnd()*700)+"ms\"></i>";
-  }
-  moteHtml+="</span>";
-  let pips="";
-  for(let pi=0;pi<cards.length;pi++)
-    pips+='<span class="gfPip now"></span>';
-  const cardsHtml=cards.map((name,i)=>{
-    const t=gachaTmplByName(name);
-    const m=makeCard(cloneTmpl(t));m.id=-(3100+i);
-    const delay=i*90;
-    return '<div class="gfFiveCard"><div class="gfCardWrap" style="animation-delay:'
-      +delay+'ms"><div class="gfSpin" style="animation-delay:'+delay+'ms">'
+  const showOne=()=>{
+    if(fxId!==gachaFxSeq||finished)return;
+    if(idx>=cards.length){finish();return;}
+    clearTimers();
+    const name=cards[idx],last=idx===cards.length-1;
+    const t=gachaTmplByName(name),r=rarityOfName(name);
+    const tame=GACHA_FX_TAME; // 表示までの時間は全レアリティ共通
+    let stage=0; // 全カードがノーマル段階から始まる
+    const m=makeCard(cloneTmpl(t));m.id=-(3100+idx);
+    let leakHtml="";
+    for(let si=0;si<6;si++) // 漏れる粒子は段階に応じて2個ずつ増える
+      leakHtml+='<span class="gfLeak s'+(si+1)+'" style="animation-delay:'
+        +(si*110)+'ms">'+px("sparkle")+"</span>";
+    // 吸い込まれる粒子(決定的な疑似乱数で毎回同じ散らばり)
+    let moteHtml='<span class="gfMotes" aria-hidden="true">',seed=9871+idx*733;
+    const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)/(1<<23);};
+    const moteColors=[GACHA_FX_STAGES[0].glow,"#ffffff","#ffd76a",GACHA_FX_STAGES[0].glow];
+    for(let mi=0;mi<20;mi++){
+      const ang=rnd()*Math.PI*2,dist=150+rnd()*130;
+      moteHtml+='<i style="left:50%;top:50%;background:'+moteColors[mi%4]
+        +";--mx:"+Math.round(Math.cos(ang)*dist)+"px;--my:"
+        +Math.round(Math.sin(ang)*dist)+"px;animation-delay:"
+        +Math.round(rnd()*700)+"ms\"></i>";
+    }
+    moteHtml+="</span>";
+    let pips="";
+    for(let pi=0;pi<cards.length;pi++)
+      pips+='<span class="gfPip'+(pi<idx?" done":pi===idx?" now":"")
+        +(pi===cards.length-1?" big":"")+'"></span>';
+    el.className="gfEnter";
+    el.dataset.stage="0";
+    el.style.setProperty("--gfGlow",GACHA_FX_STAGES[0].glow);
+    el.style.setProperty("--gfGlowSoft",GACHA_FX_STAGES[0].soft);
+    el.innerHTML='<div class="gfVignette"></div><div class="gfPanel">'
+      +'<div class="gfPips">'+pips+"</div>"
+      +'<div class="gfSlotLabel big">'
+      +(t?t.cost+"コスト":"")+"</div>"
+      +'<div class="gfStage"><div class="gfPillar"></div>'
+      +'<div class="gfRing r1"></div><div class="gfRing r2"></div>'+moteHtml
+      +'<div class="gfCardWrap"><div class="gfSpin">'
       +'<div class="gfFace gfBackFace"><div class="gachaBackCard">'
       +gachaBackArt("normal")+"</div></div>"
       +'<div class="gfFace gfFront">'+cardHtml(m,{preview:true})+"</div>"
-      +'</div><div class="gfEdgeGlow"></div></div>'
-      +'<div class="gfFiveName" style="animation-delay:'+(i*45+40)+'ms">'+esc(name)+"</div>"
+      +'</div><div class="gfEdgeGlow"></div>'+leakHtml+"</div>"
+      +'<div class="gfFlash"></div>'
+      +burstHtml(r==="legend"?28:r==="epic"?20:r==="rare"?14:8,
+        r==="legend"?["#ffd76a","#fff3b0","#e84a5f","#ffffff"]:
+        r==="epic"?["#cdb4f0","#9a5fc0","#ffffff"]:
+        r==="rare"?["#7fd4ff","#dfe8ff","#ffffff"]:["#fff3d6","#ffd76a"],
+        999999,4242+idx*131,r==="legend"?1.25:1.05)
+      +"</div>"
+      +'<div class="gfNamePlate"><div class="gfName">'+esc(name)+"</div>"
+      +'<div class="gfRarity"><span class="rarity '+r+'">'+RARITIES[r].label+"</span>"
+
+      +"</div></div>"
+      +'<div class="gfFoot"><button class="sub" onclick="skipGachaFx()">'
+      +px("ff")+" スキップ</button></div>"
+      +'<div class="gfTapHint">タップ</div>'
       +"</div>";
-  }).join("");
-  el.className="gfEnter";
-  el.dataset.stage="0";
-  el.style.setProperty("--gfGlow",GACHA_FX_STAGES[0].glow);
-  el.style.setProperty("--gfGlowSoft",GACHA_FX_STAGES[0].soft);
-  el.innerHTML='<div class="gfVignette"></div><div class="gfPanel gfFivePanel">'
-    +'<div class="gfPips">'+pips+"</div>"
-    +'<div class="gfSlotLabel big">'+cards.length+"枚</div>"
-    +'<div class="gfFiveStage"><div class="gfPillar"></div>'
-    +'<div class="gfRing r1"></div><div class="gfRing r2"></div>'+moteHtml
-    +cardsHtml+leakHtml
-    +'<div class="gfFlash"></div>'
-    +burstHtml(r==="legend"?28:r==="epic"?20:r==="rare"?14:8,
-      r==="legend"?["#ffd76a","#fff3b0","#e84a5f","#ffffff"]:
-      r==="epic"?["#cdb4f0","#9a5fc0","#ffffff"]:
-      r==="rare"?["#7fd4ff","#dfe8ff","#ffffff"]:["#fff3d6","#ffd76a"],
-      999999,4242,r==="legend"?1.25:1.05)
-    +"</div>"
-    +'<div class="gfNamePlate"><div class="gfName">'+cards.length+"枚ゲット！</div>"
-    +'<div class="gfRarity"><span class="rarity '+r+'">'+RARITIES[r].label+"</span>"
-    +"</div></div>"
-    +'<div class="gfFoot"><button class="sub" onclick="skipGachaFx()">'
-    +px("ff")+" スキップ</button></div>"
-    +'<div class="gfTapHint">タップ</div>'
-    +"</div>";
-  el.querySelectorAll(".gfFace .card").forEach(c=>c.removeAttribute("onclick"));
-  phase="enter";
-  playSfx("gachaWhoosh",0.8);
-  const startTame=()=>{
-    if(phase!=="enter")return;
-    phase="tame";el.className="gfTame";SFX.land();
-    const hint=el.querySelector(".gfTapHint");
-    if(hint)hint.style.display="none";
-    playSfx("gachaCharge",GACHA_FX_STAGES[0].rate);
-    const stageUp=next=>{
-      if(phase!=="tame"||next<=stage)return;
-      stage=next;
-      const stg=GACHA_FX_STAGES[stage];
-      el.dataset.stage=String(stage);
-      el.style.setProperty("--gfGlow",stg.glow);
-      el.style.setProperty("--gfGlowSoft",stg.soft);
-      el.querySelectorAll(".gfBackFace .gachaBackCard").forEach(back=>{
-        back.innerHTML=gachaBackArt(stg.rarity);});
-      el.querySelectorAll(".gfMotes i").forEach((mote,mi)=>{
-        if(mi%2===0)mote.style.background=stg.glow;});
-      el.classList.remove("gfStageUp");void el.offsetWidth;
-      el.classList.add("gfStageUp");
-      later(420,()=>el.classList.remove("gfStageUp"));
-      playSfx("skill",0.92+stage*0.14);
-      try{if(navigator.vibrate)navigator.vibrate(12+stage*8);}catch(e){}
+    el.querySelectorAll(".gfFace .card").forEach(c=>c.removeAttribute("onclick"));
+    phase="enter";
+    playSfx("gachaWhoosh",0.8);
+    // 裏面で1回タップするまで待つ。タップ後は最後まで自動で流れる
+    const startTame=()=>{
+      if(phase!=="enter")return;
+      phase="tame";el.className="gfTame";SFX.land();
+      const hint=el.querySelector(".gfTapHint");
+      if(hint)hint.style.display="none";
+      playSfx("gachaCharge",GACHA_FX_STAGES[0].rate);
+      // 段階上げ: 光・裏面の宝石・粒子の色を切り替え、閃光と音で知らせる
+      const stageUp=next=>{
+        if(phase!=="tame"||next<=stage)return;
+        stage=next;
+        const stg=GACHA_FX_STAGES[stage];
+        el.dataset.stage=String(stage);
+        el.style.setProperty("--gfGlow",stg.glow);
+        el.style.setProperty("--gfGlowSoft",stg.soft);
+        const back=el.querySelector(".gfBackFace .gachaBackCard");
+        if(back)back.innerHTML=gachaBackArt(stg.rarity);
+        el.querySelectorAll(".gfMotes i").forEach((mote,mi)=>{
+          if(mi%2===0)mote.style.background=stg.glow;});
+        el.classList.remove("gfStageUp");void el.offsetWidth;
+        el.classList.add("gfStageUp");
+        later(420,()=>el.classList.remove("gfStageUp"));
+        playSfx("skill",0.92+stage*0.14);
+        try{if(navigator.vibrate)navigator.vibrate(12+stage*8);}catch(e){}
+      };
+      for(const [at,next] of (GACHA_FX_STAGE_AT[r]||[]))
+        later(at,()=>stageUp(next));
+      // 溜めの鼓動: 回数を溜め全体に均等に配り、音程が上がり切った
+      // 最後の1回で終わって静止の間に入る(途中で音程を戻さない)。
+      // 段階が上がるほど鼓動の音程も一段上がる
+      const ticks=Math.max(2,Math.round(tame/260));
+      const tickStep=(tame-160)/(ticks-1);
+      const tickCycle=ti=>{
+        if(phase!=="tame"||ti>=ticks)return;
+        playSfx("gachaTick",0.85*(1+ti*0.07)+stage*0.09);
+        if(ti+1<ticks)later(tickStep,()=>tickCycle(ti+1));
+      };
+      later(120,()=>tickCycle(0));
+      later(tame,startFreeze);
     };
-    for(const [at,next] of (GACHA_FX_STAGE_AT[r]||[]))
-      later(at,()=>stageUp(next));
-    const ticks=Math.max(2,Math.round(tame/260));
-    const tickStep=(tame-160)/(ticks-1);
-    const tickCycle=ti=>{
-      if(phase!=="tame"||ti>=ticks)return;
-      playSfx("gachaTick",0.85*(1+ti*0.07)+stage*0.09);
-      if(ti+1<ticks)later(tickStep,()=>tickCycle(ti+1));
+    let flipSynced=false;
+    const syncFlipFx=()=>{ // 表が見えた瞬間に音・揺れ・振動を同期(1回だけ)
+      if(flipSynced)return;flipSynced=true;
+      if(r==="epic"||r==="legend"||last)el.classList.add("gfShake");
+      SFX[r==="legend"?"flipLegend":r==="epic"?"flipEpic":
+        r==="rare"?"flipRare":"flipNormal"]();
+      playSfx("gachaBoom",r==="legend"?1.15:1);
+      try{if(navigator.vibrate&&(r==="epic"||r==="legend"))
+        navigator.vibrate(r==="legend"?[28,40,46]:24);}catch(e){}
     };
-    later(120,()=>tickCycle(0));
-    later(tame,startFreeze);
-  };
-  let flipSynced=false;
-  const syncFlipFx=()=>{
-    if(flipSynced)return;flipSynced=true;
-    if(r==="epic"||r==="legend")el.classList.add("gfShake");
-    SFX[r==="legend"?"flipLegend":r==="epic"?"flipEpic":
-      r==="rare"?"flipRare":"flipNormal"]();
-    playSfx("gachaBoom",r==="legend"?1.15:1);
-    try{if(navigator.vibrate&&(r==="epic"||r==="legend"))
-      navigator.vibrate(r==="legend"?[28,40,46]:24);}catch(e){}
-  };
-  const doFlip=()=>{
-    if(phase==="flip"||phase==="reveal")return;
-    phase="flip";clearTimers();el.className="gfFlip";
-    playSfx("gachaWhoosh",1.25);
-    const burst=el.querySelector(".flipBurst");
-    if(burst)burst.querySelectorAll("i").forEach(p=>{
-      p.style.animation="none";void p.offsetWidth;
-      p.style.animation="";p.style.animationDelay="210ms";});
-    later(215,syncFlipFx);
-    later(680+(cards.length-1)*90,doReveal);
-  };
-  const startFreeze=()=>{
-    if(phase!=="tame")return;
-    phase="freeze";clearTimers();el.className="gfFreeze";
-    later(GACHA_FX_FREEZE,doFlip);
-  };
-  const doReveal=()=>{
-    if(phase!=="flip")return;
-    clearTimers();syncFlipFx();
-    phase="reveal";el.classList.add("gfReveal","gfDone");
-    later(GACHA_FX_DWELL[r]||780,finish);
-  };
-  el._gfAdvance=()=>{
-    if(started||phase!=="enter")return;
-    started=true;startTame();
+    const doFlip=()=>{
+      if(phase==="flip"||phase==="reveal")return;
+      phase="flip";clearTimers();el.className="gfFlip";
+      playSfx("gachaWhoosh",1.25);
+      const burst=el.querySelector(".flipBurst");
+      if(burst)burst.querySelectorAll("i").forEach(p=>{
+        p.style.animation="none";void p.offsetWidth;
+        p.style.animation="";p.style.animationDelay="210ms";});
+      // 解放の効果を表の出現に同期し、そのまま確定(名札)へ自動で進む
+      later(215,syncFlipFx);
+      later(680,doReveal);
+    };
+    const startFreeze=()=>{ // 溜め→静止の間→解放(自動)
+      if(phase!=="tame")return;
+      phase="freeze";clearTimers();el.className="gfFreeze";
+      later(GACHA_FX_FREEZE,doFlip); // 静止の間も全レアリティ共通
+    };
+    const doReveal=()=>{ // 解放→確定(名札)→余韻のあと結果へ(自動)
+      if(phase!=="flip")return;
+      clearTimers();syncFlipFx();
+      phase="reveal";el.classList.add("gfReveal","gfDone");
+      later(GACHA_FX_DWELL[r]||780,()=>{clearTimers();idx++;showOne();});
+    };
+    let started=false;
+    el._gfAdvance=()=>{
+      // 1枚ごとに裏面で1回タップを受け付け、そのカードだけ自動で流れる。
+      // 次のカードはまた裏面でタップを待つ(5枚連続・1枚ずつ)
+      if(started||phase!=="enter")return;
+      started=true;startTame();
+    };
   };
   el.addEventListener("click",ev=>{
     if(ev.target.closest&&ev.target.closest("button"))return;
     if(el._gfAdvance)el._gfAdvance();
   });
   G.gachaFxFinish=finish;
+  showOne();
 }
 function skipGachaFx(){
   if(G.gachaFxFinish){const f=G.gachaFxFinish;G.gachaFxFinish=null;f();}
