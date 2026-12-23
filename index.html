@@ -2743,7 +2743,7 @@ const POOL=[
 ["死体集め","",4,3,3,"corpse","登場時、墓地のカードをランダムに2枚まで召喚(登場時効果は発動しない)"],
 ["水晶の獅子","",6,2,5,"lion","守護。相手モンスターの数だけコスト-1"],
 ["不死の軍団長","",3,2,2,"undeadLord","聖なる盾。登場時、他の味方1体を破壊し、4/4を1体召喚"],
-["女王の号令","",5,2,2,"queenOrder","疾走。登場時、+2/+2された鉄壁の騎士を1体召喚"],
+["女王の号令","",5,2,2,"queenOrder","疾走。登場時、+2/+2された鉄壁の騎士を1体召喚し、守護を持つ味方全体+1/+1"],
 ["妖精使い","",1,1,1,"fairyTamer","登場時、フェアリー(1コスト1/1)2枚を手札に加える。エンハンス3：3PPで出すと、+1/+1され、加えるフェアリーのコストは0になる"],
 ["聖盾の騎士","",3,3,2,"shieldKnight","聖なる盾"],
 ["盾授けの僧侶","",3,2,3,"shieldPriest","登場時、味方1体に聖なる盾"],
@@ -2792,8 +2792,8 @@ const POOL=[
 ["猛進の騎兵","",4,3,2,"randomPingDraw","突進。登場時、相手の場のカード1枚にランダムに3ダメージ。カードを2枚引く"],
 ["鍛冶の見習い","",3,2,2,"handBuffAll","登場時、手札のモンスター全体+1/+1し、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を1枚手札に加える"],
 ["炎の雨","",4,1,1,"aoe2","登場時、相手のモンスター全体に2ダメージ。自分のリーダーに2ダメージ"],
-["暗殺者","",2,2,1,"destroyMonster","エンハンス5：5PPで出すと、+3/+0され、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
-["大火炎","",6,1,1,"aoe3","登場時、相手のモンスター全体に3ダメージ。この効果で倒したモンスター1体につきカードを1枚引く。自分のリーダーに2ダメージ"],
+["暗殺者","",2,2,1,"destroyMonster","自分のモンスターが攻撃で相手モンスターを倒すたび、手札のこのカードのコスト-1。エンハンス5：5PPで出すと、+3/+0され、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
+["大火炎","",6,1,1,"aoe3","登場時、相手のモンスター全体に3ダメージ。この効果で倒したモンスター1体につきカードを1枚引き、自分のリーダーを1回復。自分のリーダーに2ダメージ"],
 ["増援の総隊長","",6,2,2,"reinforcement","登場時、出現するカードから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードは突進を持ち、登場時効果は発動する"],
 ["総攻撃の将軍","",7,4,4,"generalAssault","登場時、突進を持つ見習い兵士(1/1)を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
 ["双頭のドラゴン","",5,2,5,"doubleStorm","疾走。2回攻撃。エンハンス8：8PPで出すと、+2/+2"], // 2026-12-23: 8コスト3/3・2回攻撃から5コスト3/4・エンハンス8で2回攻撃へ
@@ -2806,14 +2806,14 @@ const POOL=[
 ["大剣の乙女","",5,3,5,"greatswordMaiden","登場時、最大PPを1増やし、自分のリーダーのHPを3回復。自分が最大PPを増やすたび、カードを1枚引く。自分のターン開始時、自分のリーダーのHPを3回復し、カードを1枚引く"],
 ["城壁の巨女","",5,3,5,"wallGiant","守護。死亡時、守護を持つ見習い兵士(1/1)を2体召喚"],
 ["戦場の暴君","",8,8,8,"tyrant","自分の場のカードを全て破壊して、破壊した枚数だけコストを下げて出すこともできる。その方法で出したら、相手のモンスター全体に破壊した枚数だけダメージ"],
-["竜血の女王","",7,6,8,"dragonQueen","突進。モンスターにのみ3回攻撃できる。このカードがモンスターを倒すたび、相手リーダーに2ダメージ"],
+["竜血の女王","",7,6,8,"dragonQueen","突進。モンスターにのみ3回攻撃できる。このカードがモンスターを倒すたび、相手リーダーに1ダメージ"],
 /* 2026-12-21追加: PPブースト4枚。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
 ["魔力の泉","",2,1,1,"manaSpring","登場時、最大PPを1増やす"],
 ["精霊の加護","",3,2,2,"spiritBlessing","登場時、最大PPを1増やす"],
 ["時詠みの巫女","",4,3,3,"timeShrineMaiden","登場時、最大PPを1増やしてカードを1枚引き、手札のカード1枚のコストを1下げる"],
-["星詠みの賢者","",5,3,3,"starSage","登場時、星の大英霊(4/4・突進・守護)を1体召喚"],
+["星詠みの賢者","",5,3,3,"starSage","登場時、星の大英霊(4/4・突進・守護・死亡時1ドロー)を1体召喚"],
 /* 2026-12-21追加: 切り札「運命の女神」。通常プール(解放ショップには入れない)。
    絵は仮(既存ドット絵を流用。TEMP_ART_ALIASES参照)。
    デッキコードのカタログでは末尾に追加して旧コード互換を保つ */
@@ -4116,6 +4116,9 @@ function onDeath(m,opp){
     G.message=sideName(opp)+"の"+m.name+"！0コストのフェアリー"+added+"枚を手札に加えた";}
   if(m.ability==="gatherWarrior"){summonTokens(opp,1);}
   if(m.ability==="wallGiant"){summonTokens(opp,2,null,{guard:true});}
+  // 星の大英霊(2026-12-23): 死亡時1ドロー(相手ターン終了の破壊含む)
+  if(m.ability==="starSpirit"&&G.phase!=="finished"){const r=drawCard(opp);
+    if(r!=="burn")G.message=sideName(opp)+"の"+m.name+"！死亡時、1枚ドロー";}
   if(m.ability==="rushDrawDeath"){const r=drawCard(opp);
     if(r!=="burn")G.message=sideName(opp)+"の"+m.name+"！死亡時、1枚ドロー";}
   if(m.ability==="lastToken")summonTokens(opp,1);
@@ -4648,11 +4651,14 @@ function onSummon(m,opp){
         beginPending("undeadLord",m,G.lastPaidCost);
       }else G.message=m.name+"の効果は対象がいなかった";
       break;}
-    case "queenOrder":{ // 疾走+登場時「鉄壁の騎士」(2/3守護)を1体召喚(2026-12-21)
+    case "queenOrder":{ // 疾走+登場時「鉄壁の騎士」(2/3守護)を1体召喚し、
+      // 守護を持つ味方全体+1/+1(召喚した鉄壁の騎士含む。2026-12-23)
       const slot=firstEmpty(opp);
       if(slot>=0){const t=makeCard(poolByName("鉄壁の騎士"));t.attack+=2;t.hp+=2;t.maxHP+=2;
         placeMonster(t,opp,slot,0,false);}
-      G.message=sideName(opp)+"の女王の号令！鉄壁の騎士を召喚";
+      let guardBuffed=0;
+      for(const a of s.field)if(a&&a.guard){a.attack+=1;a.hp+=1;a.maxHP+=1;guardBuffed++;}
+      G.message=sideName(opp)+"の女王の号令！鉄壁の騎士を召喚し、守護"+guardBuffed+"体が+1/+1";
       break;}
     case "sweepKnight":{
       const foes=side(!opp).field;
@@ -4782,7 +4788,7 @@ function onSummon(m,opp){
       const slot=firstEmpty(opp);
       if(slot>=0){
         const spirit=makeCard({name:"星の大英霊",emoji:"",cost:5,attack:4,hp:4,
-          ability:"starSpirit",text:"突進。守護。相手のターン終了時に破壊される"});
+          ability:"starSpirit",text:"突進。守護。死亡時、カードを1枚引く。相手のターン終了時に破壊される"});
         placeMonster(spirit,opp,slot,0,false,true);
         G.message=sideName(opp)+"の"+m.name+"！星の大英霊を召喚";
       }else G.message=sideName(opp)+"の"+m.name+"！場に空きがなかった";
@@ -4937,6 +4943,8 @@ function resolveAoeSpell(opp,spell,amount){
   // 炎の雨/大火炎(2026-12-23弱体化): 自分のリーダーに2ダメージ
   if(spell.ability==="aoe2"||spell.ability==="aoe3")damageLeader(opp,2);
   G.message=sideName(opp)+"の"+spell.name+"！相手全体に"+amount+"ダメージ。自分のリーダーに2ダメージ";
+  // 大火炎(2026-12-23): 倒した数だけ自分のリーダー回復(自傷2の後)
+  if(spell.ability==="aoe3"&&kills>0&&G.phase!=="finished")healLeader(opp,kills);
   if(spell.ability==="aoe3")for(let i=0;i<kills&&G.phase!=="finished";i++)drawCard(opp);
   if(spell.isSpell)toDiscard(opp,spell); // 炎の雨/大火炎はモンスター化済み(場に残る)
 }
@@ -6434,12 +6442,18 @@ async function performAttackInner(opp,attackerId,target){
     }
   }
   const kills=handleDeaths();
-  // 竜血の女王(2026-12-23): モンスターを倒すたび相手リーダーに2ダメージ
+  // 暗殺者(2026-12-23): 自分のモンスターが攻撃で相手モンスターを倒すたび、
+  // 手札の暗殺者のコスト-1(下限0。エンハンス5の支払いは不変。
+  // 聖盾・聖者の復活は倒した扱いにしない)
+  if(target.type==="monster"&&dragonKilledDefender&&G.phase!=="finished"){
+    for(const c of s.hand)if(c.ability==="destroyMonster"&&c.cost>0)c.cost-=1;
+  }
+  // 竜血の女王(2026-12-23): モンスターを倒すたび相手リーダーに1ダメージ
   // (反撃で自分が倒れても、倒した分は発生する。聖者の復活は倒した扱いにしない)
   if(attacker.ability==="dragonQueen"&&target.type==="monster"&&dragonKilledDefender
      &&G.phase!=="finished"){
-    damageLeader(!opp,2);
-    G.message=attacker.name+"！相手リーダーに2ダメージ";
+    damageLeader(!opp,1);
+    G.message=attacker.name+"！相手リーダーに1ダメージ";
     render();await sleep(opp?600:460);
   }
   if(kills.enemy>0)await sleep(125); // ヒットストップの溜め(高速/スキップではsleep側で短縮)
@@ -6745,9 +6759,9 @@ function aiMonsterValue(m,opp){
   if(m.ability==="totem")v+=3.2;        // 全体+1攻撃のオーラ(守護なし)
   if(m.ability==="fairyTrio")v-=2.2;   // 倒れても0コストフェアリー2枚が残る
   else if(m.guard)v+=1.6;
-  if(m.ability==="starSpirit")v-=2.2;   // 相手ターン終了で破壊される
+  if(m.ability==="starSpirit")v-=1.4;   // 相手ターン終了で破壊されるが死亡時1ドロー(2026-12-23)
   if(m.ability==="doubleStorm")v+=effAtk(m,opp)*0.9; // 2回攻撃分の打点
-  if(m.ability==="dragonQueen")v+=effAtk(m,opp)*1.1+1.2; // 3回攻撃+倒すたびリーダー2ダメージ
+  if(m.ability==="dragonQueen")v+=effAtk(m,opp)*1.1+0.6; // 3回攻撃+倒すたびリーダー1ダメージ
   if(m.ability==="greatswordMaiden")v+=3.2; // 回復+ドロー+PPブースト時ドロー
   if(m.ability==="iceKnight")v+=1.4; // 毎ターン凍結
   if(m.ability==="dollQueen")v+=2.6; // 手札と場の機械人形への+1/+0・疾走の加護
@@ -6769,9 +6783,9 @@ function aiThreatValue(m,opp){ // opp=そのモンスターの持ち主
   if(m.ability==="totem")v+=3.6;
   if(m.ability==="fairyTrio")v-=2.4; // 倒しても0コストフェアリー2枚
   else if(m.guard)v+=1.8;
-  if(m.ability==="starSpirit")v-=2.0;   // 相手ターン終了で破壊される
+  if(m.ability==="starSpirit")v-=1.2;   // 相手ターン終了で破壊されるが死亡時1ドロー(2026-12-23)
   if(m.ability==="doubleStorm")v+=effAtk(m,opp)*1.0;
-  if(m.ability==="dragonQueen")v+=effAtk(m,opp)*1.2+1.4; // 倒すたびリーダー2ダメージ
+  if(m.ability==="dragonQueen")v+=effAtk(m,opp)*1.2+0.7; // 倒すたびリーダー1ダメージ
   if(m.ability==="greatswordMaiden")v+=3.4;
   if(m.ability==="iceKnight")v+=1.6;
   if(m.ability==="dollQueen")v+=3.0; // 以後の人形生成への加護の源(付いたバフは女王が倒れても消えない)
@@ -6886,8 +6900,8 @@ function aiCardValue(c,opp,phase,level,useXenh){
       const weakest=Math.min(...s.field.filter(m=>m).map(fodderVal2));
       v+=Math.max(0,7.4-weakest);
       break;}
-    case "queenOrder": // 2/2疾走+鉄壁の騎士(2/3守護)。疾走の即時打点と守護の壁を評価
-      v+=1.8+(space>=2?4.4:0.8);
+    case "queenOrder": // 2/2疾走+鉄壁の騎士+守護全体+1/+1(2026-12-23)
+      v+=1.8+(space>=2?4.4:0.8)+s.field.filter(a=>a&&a.guard).length*1.1+(space>=2?1.1:0);
       break;
     case "guard":v+=1.6;break;
     case "wallGiant":v+=1.6+2.6;break; // 守護+死亡時の守護1/1×2(遅効性を割引)
@@ -6974,7 +6988,9 @@ function aiCardValue(c,opp,phase,level,useXenh){
       let gain=0;
       for(const d of foeField)
         gain+=(!d.shield&&d.hp<=amt)?aiThreatValue(d,!opp)*0.9:amt*0.55;
-      v+=gain-(foeField.length===1?2.4:0)-(s.leaderHP<=6?2.2:1.2); // 自傷2点込み
+      // 大火炎は倒した数だけ回復(2026-12-23)で自傷分を相殺
+      const aoeKills=c.ability==="aoe3"?foeField.filter(d=>!d.shield&&d.hp<=amt).length:0;
+      v+=gain-(foeField.length===1?2.4:0)-(s.leaderHP<=6?2.2:1.2)+aoeKills*0.7; // 自傷2点込み
       break;}
     case "reinforcement":{
       // 全カードの4コスト・3コスト平均スタッツ+登場時効果分。空き不足は割引
@@ -7000,8 +7016,8 @@ function aiCardValue(c,opp,phase,level,useXenh){
       // 5コスト化でPPブーストが付いた分。level6は数えていなかった(level7で修正)
       if(level>=7&&s.maxPP<MAX_PP_CAP)v+=Math.max(0.7,2.4-s.maxPP*0.2)+1.4; // 登場時のPP+1で1ドロー
       break;}
-    case "dragonQueen": // 突進3回攻撃+倒すたびリーダー2ダメージ。相手モンスターがいないと打点にならない
-      v+=foeField.length?Math.min(3,foeField.length)*3.1:-3.5;break;
+    case "dragonQueen": // 突進3回攻撃+倒すたびリーダー1ダメージ。相手モンスターがいないと打点にならない
+      v+=foeField.length?Math.min(3,foeField.length)*2.8:-3.5;break;
     case "fateGoddess":{
       // 全カードの5コスト以上からランダム召喚。場の空き×平均スタッツで
       // 期待値を出す(登場時効果なし・エンハンスなしを割引)。
@@ -7270,9 +7286,9 @@ function aiValue7(m,own){
   if(m.ability==="totem")v+=own?3.2:3.6;
   if(m.ability==="fairyTrio")v-=own?2.2:2.4; // 倒れても0コストフェアリー2枚
   else if(m.guard)v+=own?1.6:1.8;
-  if(m.ability==="starSpirit")v-=own?2.2:2.0;
+  if(m.ability==="starSpirit")v-=own?1.4:1.2; // 死亡時1ドロー分を割引緩和
   if(m.ability==="doubleStorm")v+=m.atk*(own?0.9:1.0);
-  if(m.ability==="dragonQueen")v+=m.atk*(own?1.1:1.2)+(own?1.2:1.4);
+  if(m.ability==="dragonQueen")v+=m.atk*(own?1.1:1.2)+(own?0.6:0.7);
   if(m.ability==="greatswordMaiden")v+=own?3.2:3.4;
   if(m.ability==="iceKnight")v+=own?1.4:1.6;
   if(m.shield)v+=1.6;
@@ -7401,7 +7417,7 @@ function aiAttackPlan7(opp){
           &&!(d.ability==="saint"&&!d.revived);
         killCheck(foe2,di);
         killCheck(own2,ai);
-        consider(own2,foe2,dragonKill?Math.min(foeHP,faceDmg+2):faceDmg,
+        consider(own2,foe2,dragonKill?Math.min(foeHP,faceDmg+1):faceDmg,
           {attackerId:atkId,target:{type:"monster",id:d.id}});
       });
     }
@@ -7525,7 +7541,7 @@ function aiTarget(opp,attacker,level){
       }else if(atkEff>=d.hp){
         // 撃破: 生き残れば大得、相打ちは価値の差で判断
         sc=threat+1.6-(survives?Math.max(0,de-attacker.hp+1)*0.25:ownValue*0.85);
-        if(attacker.ability==="dragonQueen")sc+=2*faceW; // 倒すと相手リーダー2ダメージ
+        if(attacker.ability==="dragonQueen")sc+=1*faceW; // 倒すと相手リーダー1ダメージ
         if(inLethalRange)sc+=de*2.2; // リーサル回避の除去は最優先
         if(d.guard)sc+=1.2;
       }else{
@@ -8073,9 +8089,11 @@ const FOUR_KINGS=[
    // (先行、相手=ランダム16枚50%/ランダム20枚25%/ラスボステーマ25%)
    // 2026-12-23コンセプト7枚調整後: 大剣の乙女1+竜血の女王1追加
    // (女王の号令・双頭のドラゴンと入替)。適性測定2000戦92.4%(現行88.1%)
+   // 2026-12-23次点5枚調整後: 炎の雨2を女王の号令1+大火炎1に入替
+   // (各単独入替の適性測定2000戦で女王92.9%/大火炎92.7%、現行構成92.5%)
    deck:[["時を待つ占い師",1],["妖精の案内人",1],["門番の兵士",2],
      ["魔力の泉",1],["鉄壁の騎士",2],["精霊の加護",1],
-     ["時詠みの巫女",2],["炎の雨",2],
+     ["時詠みの巫女",2],["女王の号令",1],["大火炎",1],
      ["城壁の巨女",2],["星詠みの賢者",1],["大剣の乙女",1],
      ["水晶の獅子",1],["竜血の女王",1],["運命の女神",2]]}];
 /* チャンピオン(2026-12-23): 四天王4人全員に勝ったら戦える。
@@ -9815,7 +9833,7 @@ function cardListTokenTemplates(){
     {name:"フェアリー",emoji:"",cost:1,attack:1,hp:1,ability:"fairy",
       text:"効果なし",isSpell:false},
     {name:"星の大英霊",emoji:"",cost:5,attack:4,hp:4,ability:"starSpirit",
-      text:"突進。守護。相手のターン終了時に破壊される",isSpell:false},
+      text:"突進。守護。死亡時、カードを1枚引く。相手のターン終了時に破壊される",isSpell:false},
     {name:"不死の巨兵",emoji:"",cost:0,attack:4,hp:4,ability:"",
       text:"効果なし",isSpell:false}
   ];
