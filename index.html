@@ -3025,9 +3025,9 @@ function rollRarity(rates){
    5枚戻る。OFFにできるのは最大10枚まで(APPEARANCE_OFF_MAX)。
    OFFのカードは報酬・ショップ・50勝選択・ガチャ・相手の
    ランダムデッキ(雑魚/エリート/ボス/チャレンジ)・ランダム召喚
-   (増援の総隊長/運命の女神)に出ない。ラスボス固定デッキの
-   OFF分は同コストの出現カードに差し替える。四天王だけは
-   封印が効かず、デッキはそのまま出てくる(2026-12-23)。
+   (増援の総隊長/運命の女神)に出ない。四天王とラスボス
+   固定デッキには封印が効かず、デッキはそのまま出てくる
+   (2026-12-23)。
    自分の初期デッキ・保存デッキ・デッキコードのデッキに入っている分は
    そのまま使える(没収しない)。
    旧仕様(ロック14枚を5枚で解放)からの移行はunlockTicketsV8参照。 */
@@ -3219,7 +3219,7 @@ function enemyStarterDeckTemplates(){
    (buildOpponentTemplates側)。第9戦ラスボスだけ、テーマの違う固定20枚
    デッキ3種からランダムに1つ選ぶ。選ばれた番号はG.finalBossDeckIndexに
    保持してセーブにも保存するので、再開・リトライで再抽選されない。
-   登場OFF分は同コストの出現カードに差し替える。3種とも1・2コストを
+   封印(登場OFF)は効かず、デッキはそのまま出てくる。3種とも1・2コストを
    複数枚含み、初手保証(guaranteeOpeningHand)が成立する構成。 */
 const FINAL_BOSS_DECKS=[
   {theme:"展開号令型",list:[
@@ -3254,22 +3254,6 @@ function finalBossDeckIndex(){
     G.finalBossDeckIndex=Math.floor(Math.random()*FINAL_BOSS_DECKS.length);
   return G.finalBossDeckIndex;
 }
-function substituteAppearanceOff(deck){
-  // 固定デッキ(ラスボス)の登場OFF分を同コストの出現カードに
-  // 差し替える(枚数とマナカーブを保つ)。同コストが全部OFFなら
-  // 近いコストから探す。
-  if(!appearanceOffNames().length)return deck;
-  const pool=cardListMainTemplates().filter(t=>!t.isSpell&&
-    !isCardAppearanceOff(t.name));
-  return deck.map(t=>{
-    if(!isCardAppearanceOff(t.name))return t;
-    let cand=pool.filter(x=>x.cost===t.cost);
-    for(let d=1;!cand.length&&d<=8;d++)
-      cand=pool.filter(x=>Math.abs(x.cost-t.cost)===d);
-    if(!cand.length)cand=pool;
-    return cloneTmpl(cand[Math.floor(Math.random()*cand.length)]);
-  });
-}
 function bossDeckTemplates(battle){
   // 第9戦ラスボスのみ固定デッキ(テーマ3種から抽選済みの1つ)
   if(battle!==9)return [];
@@ -3277,7 +3261,8 @@ function bossDeckTemplates(battle){
   for(const [n,k] of FINAL_BOSS_DECKS[finalBossDeckIndex()].list)
     for(let i=0;i<k;i++)
       d.push(ENEMY_SWAP_TEMPLATES[n]?cloneTmpl(ENEMY_SWAP_TEMPLATES[n]):poolByName(n));
-  return substituteAppearanceOff(d);
+  // ラスボス固定デッキには封印(登場OFF)が効かない: 差し替えずそのまま
+  return d;
 }
 // ラスボス(第9戦)のテーマ固定20枚デッキ
 function finalBossDeckTemplates(){return bossDeckTemplates(9);}
@@ -9088,7 +9073,7 @@ const KEYWORD_INFO={
   "マリガン":"戦闘開始時、手札のカードを選んで引き直せる。",
   "リロール":"提示されたカードを全部引き直す。",
   "最大PP":"毎ターン回復するPPの上限。増やすと、以後のターンで使えるPPが増える(上限10)。増えた分はそのターンには使えず、次のターンから使える。",
-  "封印チケット":"5枚でカード1枚を登場OFFにできる。ONに戻すと5枚戻る。登場OFFは最大10枚。四天王には効かない。"
+  "封印チケット":"5枚でカード1枚を登場OFFにできる。ONに戻すと5枚戻る。登場OFFは最大10枚。四天王とラスボスには効かない。"
 };
 const KEYWORD_NAMES=Object.keys(KEYWORD_INFO).sort((a,b)=>b.length-a.length);
 function keywordHtml(text){
