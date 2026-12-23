@@ -7459,12 +7459,12 @@ function aiTarget(opp,attacker,level){
     const otherReadyAtk=s.field.reduce((sum,m)=>
       sum+(m&&m.id!==attacker.id&&canAttackNow(m,opp,false)?effAtk(m,opp):0),0);
     let best=null,bestScore=-Infinity;
+    let faceW=0.90;
+    if(foe.leaderHP<=12)faceW=1.25;
+    if(foe.leaderHP<=7)faceW=1.6;
+    if(inLethalRange)faceW*=0.35; // 次ターン死ぬなら盤面処理が先
     // リーダー攻撃(守護なし・突進でないとき)
     if(!guards.length&&canFace){
-      let faceW=0.90;
-      if(foe.leaderHP<=12)faceW=1.25;
-      if(foe.leaderHP<=7)faceW=1.6;
-      if(inLethalRange)faceW*=0.35; // 次ターン死ぬなら盤面処理が先
       best={type:"leader"};bestScore=atkEff*faceW;
     }
     for(const i of alive){
