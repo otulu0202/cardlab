@@ -6439,7 +6439,8 @@ function druidPick(drawIt){
 }
 /* カードの短いタップ: 原則は詳細ポップアップ。ただし対象選択中・
    攻撃者選択中の敵タップは従来通り対象確定として扱い、ポップアップは開かない。
-   自分の場のカードはポップアップ内のボタンで攻撃者選択、ドラッグでも攻撃できる。 */
+   自分の場のカードのタップは詳細表示のみ。攻撃はドラッグで行う
+   (詳細ポップアップの「攻撃する」ボタンは2026-12-23に削除)。 */
 function battleFieldTap(index,opp){
   if(G.screen!=="battle"||G.phase!=="player"||G.mode==="challenge")return true;
   if(G.pending){
@@ -10054,15 +10055,13 @@ function fieldHtml(opp){
   s.field.forEach((m,i)=>{
     if(!m)return; // 空きスロットは描かず、残りが中央に寄る
     h+='<div class="slot">';
-    const ownAction=(!opp&&G.mode!=="challenge"&&G.phase==="player"&&!G.pending&&
-      (G.selected===m.id||canAttackNow(m,false,false)))
-      ?{actionLabel:G.selected===m.id?"選択を解除":"攻撃する",
-        action:()=>clickOwnMonster(i)}:{};
-    h+=cardHtml(m,Object.assign({opp:opp,floatKey:(opp?"e":"p")+i,
+    // 攻撃はドラッグで行う。詳細ポップアップに「攻撃する」ボタンは置かない
+    // (ボタンで攻撃するものと勘違いされるため、2026-12-23に削除)。
+    h+=cardHtml(m,{opp:opp,floatKey:(opp?"e":"p")+i,
       cls:(opp&&G.pending&&G.pending.kind==="scout"&&m.hp<=1&&!m.shield
         &&!(m.ability==="saint"&&!m.revived))?"scoutKillable":"",
       targetable:isPendingTarget(i,opp)||(opp&&selCanHit&&(!guardBlock||m.guard)),
-      fieldPos:(opp?"e":"p")+i,tap:()=>battleFieldTap(i,opp)},ownAction));
+      fieldPos:(opp?"e":"p")+i,tap:()=>battleFieldTap(i,opp)});
     h+="</div>";
   });
   return h+"</div>";
