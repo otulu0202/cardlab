@@ -2743,7 +2743,7 @@ const POOL=[
 ["死体集め","",4,3,3,"corpse","登場時、墓地のカードをランダムに2枚まで召喚(登場時効果は発動しない)"],
 ["水晶の獅子","",6,2,5,"lion","守護。相手モンスターの数だけコスト-1"],
 ["不死の軍団長","",3,2,2,"undeadLord","聖なる盾。登場時、他の味方1体を破壊し、4/4を1体召喚"],
-["女王の号令","",5,2,2,"queenOrder","疾走。登場時、+2/+2された鉄壁の騎士を1体召喚し、守護を持つ味方全体+1/+1"],
+["女王の号令","",5,2,2,"queenOrder","疾走。登場時、鉄壁の騎士(2/3・守護)を1体召喚し、味方全体+1/+1"],
 ["妖精使い","",1,1,1,"fairyTamer","登場時、フェアリー(1コスト1/1)2枚を手札に加える。エンハンス3：3PPで出すと、+1/+1され、加えるフェアリーのコストは0になる"],
 ["聖盾の騎士","",3,3,2,"shieldKnight","聖なる盾"],
 ["盾授けの僧侶","",3,2,3,"shieldPriest","登場時、味方1体に聖なる盾"],
@@ -2792,7 +2792,7 @@ const POOL=[
 ["猛進の騎兵","",4,3,2,"randomPingDraw","突進。登場時、相手の場のカード1枚にランダムに3ダメージ。カードを2枚引く"],
 ["鍛冶の見習い","",3,2,2,"handBuffAll","登場時、手札のモンスター全体+1/+1し、機械人形(0コスト1/1・突進・相手のターン終了時に消滅)を1枚手札に加える"],
 ["炎の雨","",4,1,1,"aoe2","登場時、相手のモンスター全体に2ダメージ。自分のリーダーに2ダメージ"],
-["暗殺者","",2,2,1,"destroyMonster","自分のモンスターが攻撃で相手モンスターを倒すたび、手札のこのカードのコスト-1。エンハンス5：5PPで出すと、+3/+0され、相手のモンスター1体を破壊し、相手リーダーに2ダメージ"],
+["暗殺者","",4,2,1,"destroyMonster","登場時、相手のモンスター1体を破壊する。自分のモンスターが攻撃で相手モンスターを倒すたび、手札のこのカードのコスト-1"],
 ["大火炎","",6,1,1,"aoe3","登場時、相手のモンスター全体に3ダメージ。この効果で倒したモンスター1体につきカードを1枚引き、自分のリーダーを1回復。自分のリーダーに2ダメージ"],
 ["増援の総隊長","",6,2,2,"reinforcement","登場時、出現するカードから4コストのカードと3コストのカードをランダムに1枚ずつ召喚する。召喚したカードは突進を持ち、登場時効果は発動する"],
 ["総攻撃の将軍","",7,4,4,"generalAssault","登場時、突進を持つ見習い兵士(1/1)を3体召喚。このターン、自分のモンスター全体の攻撃+2"],
@@ -3098,7 +3098,7 @@ const SUMMON_ABILITIES=["wolfToken","lastToken","token2Plain","corpse","undeadLo
   "queenOrder","fairyTamer","fairyTrio","fairyCharge","splitSlime","token2BuffAll","reinforcement","generalAssault","fateGoddess","dollMaker","dollGuide","dollWorkshop","dollQueen","dollRelay","starSage"];
 const BUFF_ABILITIES=["banner","totem","token2BuffAll","paladinBuff","smuggler","tailor",
   "forgeMaster","gemTech","forgeLord","forgeGod","handBuffAll","generalAssault",
-  "doubleBuff","shieldPriest","sanctuary","bell","shieldGiant",
+  "doubleBuff","shieldPriest","sanctuary","bell","shieldGiant","queenOrder",
   // PPブースト/回復系は専用アイテムが無いのでバフ系(星の加護)に割り当てる
   // (2026-12-22 穴埋め: 大剣の乙女・精霊の加護・時詠みの巫女が無カテゴリだった)
   "greatswordMaiden","manaSpring","spiritBlessing","timeShrineMaiden","delayedDraw","draw1","commander","randomPingDraw","fairyBlade"];
@@ -3943,7 +3943,7 @@ function enhanceLabel(kind){
    自動でエンハンスのコストを消費して追加効果が発動する。
    PPが足りなければ通常コストで出る。
    ショップの「強化」(enh)とは別物。対象は能力キーで引く。 */
-const XENHANCE_COST={commander:4,doubleStorm:8,destroyMonster:5,fairyTamer:3}; // 戦場の指揮官: エンハンス4 / 双頭のドラゴン: エンハンス8 / 暗殺者: エンハンス5 / 妖精使い: エンハンス3(2026-12-23)
+const XENHANCE_COST={commander:4,doubleStorm:8,fairyTamer:3}; // 戦場の指揮官: エンハンス4 / 双頭のドラゴン: エンハンス8 / 妖精使い: エンハンス3(2026-12-23。暗殺者は4コスト化でエンハンス廃止)
 function isEnhanceCard(c){return !!(c&&XENHANCE_COST[c.ability]);}
 // 今このカードを出したら実際に払うコストとエンハンス発動可否。
 // availPP省略時は現在の残りPPで判定する(先行入力キューでは予約分を引いた値)。
@@ -4355,7 +4355,7 @@ function onCardPlayed(opp,playedCard){
   }
 }
 function resetXenhStatBuff(m){
-  // エンハンスで付いたスタッツ(双頭+2/+2・暗殺者+3/+0・妖精使い+1/+1)は手札に戻ると消える
+  // エンハンスで付いたスタッツ(双頭+2/+2・妖精使い+1/+1)は手札に戻ると消える
   if(m&&m.xenhStatBuff){m.attack-=m.xenhStatBuff[0];m.maxHP-=m.xenhStatBuff[1];
     m.hp=Math.min(m.hp,m.maxHP);delete m.xenhStatBuff;}
 }
@@ -4651,14 +4651,14 @@ function onSummon(m,opp){
         beginPending("undeadLord",m,G.lastPaidCost);
       }else G.message=m.name+"の効果は対象がいなかった";
       break;}
-    case "queenOrder":{ // 疾走+登場時「鉄壁の騎士」(2/3守護)を1体召喚し、
-      // 守護を持つ味方全体+1/+1(召喚した鉄壁の騎士含む。2026-12-23)
+    case "queenOrder":{ // 2/2疾走+登場時「鉄壁の騎士」(2/3守護)を1体召喚し、
+      // 味方全体+1/+1(自身と召喚した鉄壁の騎士含む。2026-12-23変更)
       const slot=firstEmpty(opp);
-      if(slot>=0){const t=makeCard(poolByName("鉄壁の騎士"));t.attack+=2;t.hp+=2;t.maxHP+=2;
+      if(slot>=0){const t=makeCard(poolByName("鉄壁の騎士"));
         placeMonster(t,opp,slot,0,false);}
-      let guardBuffed=0;
-      for(const a of s.field)if(a&&a.guard){a.attack+=1;a.hp+=1;a.maxHP+=1;guardBuffed++;}
-      G.message=sideName(opp)+"の女王の号令！鉄壁の騎士を召喚し、守護"+guardBuffed+"体が+1/+1";
+      let buffed=0;
+      for(const a of s.field)if(a){a.attack+=1;a.hp+=1;a.maxHP+=1;buffed++;}
+      G.message=sideName(opp)+"の女王の号令！鉄壁の騎士を召喚し、味方"+buffed+"体が+1/+1";
       break;}
     case "sweepKnight":{
       const foes=side(!opp).field;
@@ -4723,18 +4723,14 @@ function onSummon(m,opp){
       else beginPending("pingAny1",m,G.lastPaidCost);
       break;
     case "destroyMonster":
-      // 暗殺者(2026-12-23): 通常2コスト2/1のみ。エンハンス5で+3/+0され、
-      // 相手モンスター破壊+相手リーダー2ダメージ。
-      // 相手モンスターがいなければリーダー2ダメージだけ発生する。
-      if(!m.xenhUsed)break;
-      if(!m.xenhStatBuff){m.attack+=3;m.xenhStatBuff=[3,0];}
+      // 暗殺者(2026-12-23変更): 4コスト2/1。登場時、相手モンスター1体を破壊。
+      // 手札にある間は、味方が攻撃で相手モンスターを倒すたびコスト-1(下記)。
+      // 相手モンスターがいなければ破壊は不発(本体だけ出る)。
       if(opp||G.mode==="challenge"){const t=aiDestroyIndex(opp);
         if(t!==null)destroyMonsterAt(opp,t,m.name);
-        if(G.phase!=="finished")damageLeader(!opp,2);
-        G.message=sideName(opp)+"の"+m.name+"！相手リーダーに2ダメージ";}
+        else G.message=sideName(opp)+"の"+m.name+"！破壊する相手がいなかった";}
       else if(side(!opp).field.some(x=>x))beginPending("destroyMonster",m,G.lastPaidCost);
-      else{damageLeader(!opp,2);
-        G.message=m.name+"！相手リーダーに2ダメージ(相手モンスターなし)";}
+      else G.message=m.name+"！破壊する相手がいなかった";
       break;
     case "handBuffAll":{
       let n=0;
@@ -6260,9 +6256,7 @@ function applyPending(index,opp){
     damageLeader(false,2);
     if(G.phase!=="finished")dealPingDamage(false,index,amt,pend.card.name);
     else G.message=pend.card.name+"！自分のリーダーに2ダメージ";}
-  else if(k==="destroyMonster"){destroyMonsterAt(false,index,pend.card.name);
-    if(G.phase!=="finished"){damageLeader(true,2);
-      G.message=pend.card.name+"！相手リーダーに2ダメージ";}}
+  else if(k==="destroyMonster"){destroyMonsterAt(false,index,pend.card.name);}
   else if(k==="scout"){resolveScout(index);}
   else if(k==="premonition"){
     const spell=pend.card,cost=effCost(spell,false);
@@ -6443,8 +6437,7 @@ async function performAttackInner(opp,attackerId,target){
   }
   const kills=handleDeaths();
   // 暗殺者(2026-12-23): 自分のモンスターが攻撃で相手モンスターを倒すたび、
-  // 手札の暗殺者のコスト-1(下限0。エンハンス5の支払いは不変。
-  // 聖盾・聖者の復活は倒した扱いにしない)
+  // 手札の暗殺者のコスト-1(下限0。聖盾・聖者の復活は倒した扱いにしない)
   if(target.type==="monster"&&dragonKilledDefender&&G.phase!=="finished"){
     for(const c of s.hand)if(c.ability==="destroyMonster"&&c.cost>0)c.cost-=1;
   }
@@ -6718,7 +6711,7 @@ function aiSummonScore(c,opp){
   else if(c.ability==="aoe2"||c.ability==="aoe3")
     sc+=(side(!opp).field.filter(m=>m).length>=2&&side(opp).leaderHP>4)?26:-30; // 2体以上+自傷込み
   else if(c.ability==="destroyMonster")
-    sc+=side(opp).pp>=5?(side(!opp).field.some(m=>m&&m.cost>=4)?24:6):8; // 暗殺者: エンハンス5で破壊+リーダー2点、通常2コスト2/1
+    sc+=side(!opp).field.some(m=>m&&m.cost>=4)?24:(side(!opp).field.some(m=>m)?10:-20); // 暗殺者: 登場時破壊。相手がいなければ温存寄り
   else if(c.ability==="pingMonster"||c.ability==="pingAny")sc+=10;
   else if(c.ability==="bloodPing")sc+=side(!opp).field.some(m=>m)?10:-30;
   else if(c.ability==="delayedDraw")sc+=14;
@@ -6900,8 +6893,8 @@ function aiCardValue(c,opp,phase,level,useXenh){
       const weakest=Math.min(...s.field.filter(m=>m).map(fodderVal2));
       v+=Math.max(0,7.4-weakest);
       break;}
-    case "queenOrder": // 2/2疾走+鉄壁の騎士+守護全体+1/+1(2026-12-23)
-      v+=1.8+(space>=2?4.4:0.8)+s.field.filter(a=>a&&a.guard).length*1.1+(space>=2?1.1:0);
+    case "queenOrder": // 2/2疾走+鉄壁の騎士(2/3守護)召喚+味方全体+1/+1(2026-12-23変更)
+      v+=1.8+(space>=2?2*1.05+3*0.8+1.6:0)+(ownCount+1+(space>=2?1:0))*1.4;
       break;
     case "guard":v+=1.6;break;
     case "wallGiant":v+=1.6+2.6;break; // 守護+死亡時の守護1/1×2(遅効性を割引)
@@ -6923,12 +6916,11 @@ function aiCardValue(c,opp,phase,level,useXenh){
       v+=t===-1?(foe.leaderHP<=1?30:1.1):1.2;
       break;}
     case "destroyMonster":{
-      // 通常2コスト2/1のみ。エンハンス5で+3/+0・破壊・リーダー2ダメージ
-      if(useXenh){v+=3*1.05;
-        const t=aiDestroyIndex(opp);
-        if(t===null)v+=foe.leaderHP<=2?30:0.4; // リーダー2ダメージだけでも出せる
-        else{const d=foe.field[t];
-          v+=aiThreatValue(d,!opp)*0.85-(d.cost<=2?2.2:0)+1.5;}} // 破壊+リーダー2ダメージ
+      // 4コスト2/1。登場時、相手モンスター1体を破壊(2026-12-23変更)
+      const t=aiDestroyIndex(opp);
+      if(t===null)v-=3.4; // 対象なしは温存
+      else{const d=foe.field[t];
+        v+=aiThreatValue(d,!opp)*0.85-(d.cost<=2?2.2:0);}
       break;}
     case "splitSlime":v+=2.3;break; // 死亡時2/1バニラ(遅効性を割引)
     case "rushDrawDeath":v+=1.2+1.5;break; // 突進+死亡時1ドロー
