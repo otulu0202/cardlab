@@ -2310,7 +2310,50 @@ body:has(#pendingBar) #queueBar{top:122px}
 @keyframes gfEdgePulse{0%,100%{opacity:.45}50%{opacity:1}}
 .gfLeak{position:absolute;z-index:6;pointer-events:none;opacity:0}
 .gfLeak .pxIcon{width:26px;height:26px}
-#gachaFx.gfTame .gfLeak{animation:leakSparkPop .55s steps(6,end) infinite}
+/* 段階演出(2026-12-23): 全カードがノーマル段階から始まり、
+   レアリティが高いほど段階(data-stage)が上がって盛り上がる。
+   段階が上がるたび光・漏れる粒子・震え・放射が強くなる。 */
+#gachaFx.gfTame[data-stage="0"]::before{opacity:.55;animation-duration:12s}
+#gachaFx.gfTame[data-stage="1"]::before{opacity:.8;animation-duration:6s}
+#gachaFx.gfTame[data-stage="2"]::before{opacity:.95;animation-duration:3.6s}
+#gachaFx.gfTame[data-stage="3"]::before{opacity:1;animation-duration:2.1s}
+#gachaFx.gfTame[data-stage="0"] .gfVignette{opacity:.55}
+#gachaFx.gfTame[data-stage="1"] .gfVignette{opacity:.78}
+#gachaFx.gfTame[data-stage="2"] .gfVignette{opacity:.92}
+#gachaFx.gfTame[data-stage="3"] .gfVignette{opacity:1}
+#gachaFx.gfTame[data-stage="0"] .gfPillar{opacity:.1}
+#gachaFx.gfTame[data-stage="1"] .gfPillar{opacity:.26}
+#gachaFx.gfTame[data-stage="2"] .gfPillar{opacity:.42}
+#gachaFx.gfTame[data-stage="3"] .gfPillar{opacity:.6}
+#gachaFx.gfTame[data-stage="0"] .gfRing{animation-duration:1.25s}
+#gachaFx.gfTame[data-stage="2"] .gfRing{animation-duration:.68s}
+#gachaFx.gfTame[data-stage="3"] .gfRing{animation-duration:.48s}
+#gachaFx.gfTame[data-stage="0"] .gfCardWrap{animation:gfTameShake0 .85s steps(10,end) infinite}
+#gachaFx.gfTame[data-stage="2"] .gfCardWrap{animation-duration:.46s}
+#gachaFx.gfTame[data-stage="3"] .gfCardWrap{animation:gfTameShake3 .36s steps(9,end) infinite}
+@keyframes gfTameShake0{0%,100%{transform:translate(0,-2px) rotate(-.3deg) scale(1.005)}
+  50%{transform:translate(1px,-5px) rotate(.4deg) scale(1.015)}}
+@keyframes gfTameShake3{0%,100%{transform:translate(0,-6px) rotate(-1.1deg) scale(1.05)}
+  25%{transform:translate(-5px,-13px) rotate(1.3deg) scale(1.07)}
+  50%{transform:translate(5px,-15px) rotate(-1.5deg) scale(1.085)}
+  75%{transform:translate(-5px,-10px) rotate(1.6deg) scale(1.06)}}
+#gachaFx.gfTame[data-stage="0"] .gfEdgeGlow{box-shadow:0 0 0 3px var(--gfGlow),0 0 18px 3px var(--gfGlowSoft)}
+#gachaFx.gfTame[data-stage="2"] .gfEdgeGlow{box-shadow:0 0 0 4px var(--gfGlow),0 0 0 9px var(--gfGlowSoft),0 0 42px 12px var(--gfGlowSoft)}
+#gachaFx.gfTame[data-stage="3"] .gfEdgeGlow{box-shadow:0 0 0 5px var(--gfGlow),0 0 0 12px var(--gfGlowSoft),0 0 58px 18px var(--gfGlowSoft)}
+#gachaFx.gfTame[data-stage="1"] .gfLeak.s1,#gachaFx.gfTame[data-stage="1"] .gfLeak.s2,
+#gachaFx.gfTame[data-stage="2"] .gfLeak.s1,#gachaFx.gfTame[data-stage="2"] .gfLeak.s2,
+#gachaFx.gfTame[data-stage="2"] .gfLeak.s3,#gachaFx.gfTame[data-stage="2"] .gfLeak.s4,
+#gachaFx.gfTame[data-stage="3"] .gfLeak{animation:leakSparkPop .55s steps(6,end) infinite}
+/* 段階が上がった瞬間: 閃光・衝撃波・カードの跳ねで「上がった」と分かる */
+#gachaFx.gfStageUp .gfFlash{animation:gfStageFlash .4s steps(7,end) forwards}
+@keyframes gfStageFlash{0%{opacity:0;transform:scale(.3)}22%{opacity:.42;transform:scale(.72)}
+  100%{opacity:0;transform:scale(1.18)}}
+#gachaFx.gfTame.gfStageUp .gfRing{animation:gfRingOut .45s steps(9,end) forwards}
+#gachaFx.gfTame.gfStageUp .gfCardWrap{animation:gfStagePop .4s steps(9,end) forwards}
+@keyframes gfStagePop{0%{transform:translateY(-8px) scale(1.03)}
+  38%{transform:translateY(-20px) scale(1.13)}
+  72%{transform:translateY(-10px) scale(1.05)}
+  100%{transform:translateY(-12px) scale(1.07)}}
 .gfLeak.s1{left:-16px;top:-14px}.gfLeak.s2{right:-16px;top:15%}
 .gfLeak.s3{left:-14px;bottom:13%}.gfLeak.s4{right:-15px;bottom:-13px}
 .gfLeak.s5{left:44%;top:-20px}.gfLeak.s6{left:44%;bottom:-20px}
@@ -10283,19 +10326,30 @@ function drawGacha(){
     if(ov)ov.scrollTop=0;
   });
 }
-/* 専用めくり演出(2026-12-23作り直し)。桜井式の構成:
-   入場(落下して着地)→溜め(浮上・震え・粒子が吸い込まれる・輪が縮む・
-   レアリティ色の光が漏れる予兆・音程が上がる鼓動)→静止の間(無音)→
-   解放(閃光・光柱・衝撃波・破片・画面の揺れ・確定音を同期)→余韻。
-   レアリティが高いほど予兆が強い。裏面画面で1回タップしたら、
-   溜め→静止の間→解放→確定→結果まで自動で流れる(途中で何度も
-   タップさせない)。スキップは維持。 */
-const GACHA_FX_TIMING={ // tameは2026-12-23に+1000ms後、同日タップ→結果を0.1秒速くするため全レアリティ-100ms
-  normal:{tame:1520,dwell:780,leaks:0,rate:0.85,glow:"#fff3d6",soft:"rgba(255,243,214,.45)"},
-  rare:{tame:1730,dwell:920,leaks:2,rate:1.0,glow:"#7fd4ff",soft:"rgba(58,123,217,.55)"},
-  epic:{tame:1980,dwell:1180,leaks:4,rate:1.13,glow:"#e8c8ff",soft:"rgba(154,95,192,.6)"},
-  legend:{tame:2350,dwell:1550,leaks:6,rate:1.27,glow:"#ffd76a",soft:"rgba(217,154,31,.65)"}
+/* 専用めくり演出(2026-12-23作り直し、同日段階演出へ変更)。桜井式の構成:
+   入場(落下して着地)→溜め→静止の間(無音)→解放(閃光・光柱・衝撃波・
+   破片・画面の揺れ・確定音を同期)→余韻。
+   溜めは全カードがノーマルと同じ演出(段階0)から始まり、レアリティが
+   高いほど段階が上がって盛り上がる(レア=段階1、エピック=段階2、
+   レジェンド=段階3まで)。段階が上がるたび裏面の宝石・光の色・漏れる
+   粒子・光柱・震え・音が強くなる。タップしてからカードが表示される
+   までの時間(溜め+静止の間)は全レアリティ共通。裏面画面で1回
+   タップしたら最後まで自動で流れる。スキップは維持。 */
+const GACHA_FX_TAME=2350;   // 溜め時間(全レアリティ共通)
+const GACHA_FX_FREEZE=270;  // 静止の間(全レアリティ共通)
+const GACHA_FX_STAGES=[ // 段階0=ノーマル … 段階3=レジェンド
+  {rarity:"normal",rate:0.85,glow:"#fff3d6",soft:"rgba(255,243,214,.45)"},
+  {rarity:"rare",rate:1.0,glow:"#7fd4ff",soft:"rgba(58,123,217,.55)"},
+  {rarity:"epic",rate:1.13,glow:"#e8c8ff",soft:"rgba(154,95,192,.6)"},
+  {rarity:"legend",rate:1.27,glow:"#ffd76a",soft:"rgba(217,154,31,.65)"}
+];
+// 最終段階ごとに、溜め開始から何msで何段階へ上がるか。
+// 高いレアリティほど早く・多く上がり、最高段階で約0.7秒盛り上がってからめくれる
+const GACHA_FX_STAGE_AT={
+  normal:[],rare:[[1050,1]],epic:[[750,1],[1500,2]],
+  legend:[[550,1],[1100,2],[1650,3]]
 };
+const GACHA_FX_DWELL={normal:780,rare:920,epic:1180,legend:1550}; // 表示後の余韻
 function showGachaFx(cards,done){
   closeGachaFx(true);
   const fxId=++gachaFxSeq;
@@ -10316,17 +10370,17 @@ function showGachaFx(cards,done){
     clearTimers();
     const name=cards[idx],last=idx===cards.length-1;
     const t=gachaTmplByName(name),r=rarityOfName(name);
-    const tm=GACHA_FX_TIMING[r]||GACHA_FX_TIMING.normal;
-    const tame=tm.tame+(last?560:0);
+    const tame=GACHA_FX_TAME; // 表示までの時間は全レアリティ共通
+    let stage=0; // 全カードがノーマル段階から始まる
     const m=makeCard(cloneTmpl(t));m.id=-(3100+idx);
     let leakHtml="";
-    for(let si=0;si<tm.leaks;si++)
+    for(let si=0;si<6;si++) // 漏れる粒子は段階に応じて2個ずつ増える
       leakHtml+='<span class="gfLeak s'+(si+1)+'" style="animation-delay:'
         +(si*110)+'ms">'+px("sparkle")+"</span>";
     // 吸い込まれる粒子(決定的な疑似乱数で毎回同じ散らばり)
     let moteHtml='<span class="gfMotes" aria-hidden="true">',seed=9871+idx*733;
     const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)/(1<<23);};
-    const moteColors=[tm.glow,"#ffffff","#ffd76a",tm.glow];
+    const moteColors=[GACHA_FX_STAGES[0].glow,"#ffffff","#ffd76a",GACHA_FX_STAGES[0].glow];
     for(let mi=0;mi<20;mi++){
       const ang=rnd()*Math.PI*2,dist=150+rnd()*130;
       moteHtml+='<i style="left:50%;top:50%;background:'+moteColors[mi%4]
@@ -10340,8 +10394,9 @@ function showGachaFx(cards,done){
       pips+='<span class="gfPip'+(pi<idx?" done":pi===idx?" now":"")
         +(pi===cards.length-1?" big":"")+'"></span>';
     el.className="gfEnter";
-    el.style.setProperty("--gfGlow",tm.glow);
-    el.style.setProperty("--gfGlowSoft",tm.soft);
+    el.dataset.stage="0";
+    el.style.setProperty("--gfGlow",GACHA_FX_STAGES[0].glow);
+    el.style.setProperty("--gfGlowSoft",GACHA_FX_STAGES[0].soft);
     el.innerHTML='<div class="gfVignette"></div><div class="gfPanel">'
       +'<div class="gfPips">'+pips+"</div>"
       +'<div class="gfSlotLabel big">'
@@ -10350,7 +10405,7 @@ function showGachaFx(cards,done){
       +'<div class="gfRing r1"></div><div class="gfRing r2"></div>'+moteHtml
       +'<div class="gfCardWrap"><div class="gfSpin">'
       +'<div class="gfFace gfBackFace"><div class="gachaBackCard">'
-      +gachaBackArt(r)+"</div></div>"
+      +gachaBackArt("normal")+"</div></div>"
       +'<div class="gfFace gfFront">'+cardHtml(m,{preview:true})+"</div>"
       +'</div><div class="gfEdgeGlow"></div>'+leakHtml+"</div>"
       +'<div class="gfFlash"></div>'
@@ -10377,14 +10432,35 @@ function showGachaFx(cards,done){
       phase="tame";el.className="gfTame";SFX.land();
       const hint=el.querySelector(".gfTapHint");
       if(hint)hint.style.display="none";
-      playSfx("gachaCharge",tm.rate);
+      playSfx("gachaCharge",GACHA_FX_STAGES[0].rate);
+      // 段階上げ: 光・裏面の宝石・粒子の色を切り替え、閃光と音で知らせる
+      const stageUp=next=>{
+        if(phase!=="tame"||next<=stage)return;
+        stage=next;
+        const stg=GACHA_FX_STAGES[stage];
+        el.dataset.stage=String(stage);
+        el.style.setProperty("--gfGlow",stg.glow);
+        el.style.setProperty("--gfGlowSoft",stg.soft);
+        const back=el.querySelector(".gfBackFace .gachaBackCard");
+        if(back)back.innerHTML=gachaBackArt(stg.rarity);
+        el.querySelectorAll(".gfMotes i").forEach((mote,mi)=>{
+          if(mi%2===0)mote.style.background=stg.glow;});
+        el.classList.remove("gfStageUp");void el.offsetWidth;
+        el.classList.add("gfStageUp");
+        later(420,()=>el.classList.remove("gfStageUp"));
+        playSfx("skill",0.92+stage*0.14);
+        try{if(navigator.vibrate)navigator.vibrate(12+stage*8);}catch(e){}
+      };
+      for(const [at,next] of (GACHA_FX_STAGE_AT[r]||[]))
+        later(at,()=>stageUp(next));
       // 溜めの鼓動: 回数を溜め全体に均等に配り、音程が上がり切った
-      // 最後の1回で終わって静止の間に入る(途中で音程を戻さない)
+      // 最後の1回で終わって静止の間に入る(途中で音程を戻さない)。
+      // 段階が上がるほど鼓動の音程も一段上がる
       const ticks=Math.max(2,Math.round(tame/260));
       const tickStep=(tame-160)/(ticks-1);
       const tickCycle=ti=>{
         if(phase!=="tame"||ti>=ticks)return;
-        playSfx("gachaTick",tm.rate*(1+ti*0.09));
+        playSfx("gachaTick",0.85*(1+ti*0.07)+stage*0.09);
         if(ti+1<ticks)later(tickStep,()=>tickCycle(ti+1));
       };
       later(120,()=>tickCycle(0));
@@ -10415,13 +10491,13 @@ function showGachaFx(cards,done){
     const startFreeze=()=>{ // 溜め→静止の間→解放(自動)
       if(phase!=="tame")return;
       phase="freeze";clearTimers();el.className="gfFreeze";
-      later(last||r==="legend"?270:175,doFlip);
+      later(GACHA_FX_FREEZE,doFlip); // 静止の間も全レアリティ共通
     };
     const doReveal=()=>{ // 解放→確定(名札)→余韻のあと結果へ(自動)
       if(phase!=="flip")return;
       clearTimers();syncFlipFx();
       phase="reveal";el.classList.add("gfReveal","gfDone");
-      later(tm.dwell,()=>{clearTimers();idx++;showOne();});
+      later(GACHA_FX_DWELL[r]||780,()=>{clearTimers();idx++;showOne();});
     };
     el._gfAdvance=()=>{
       // 1回だけタップを受け付け、あとは最後まで自動で流れる
