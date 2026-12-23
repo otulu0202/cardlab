@@ -2585,7 +2585,7 @@ const CARD_NAME_ALIASES={"若き騎士":"氷の騎士","ちびモンスター":"
 "火薬のお荷物":"食べすぎたクノイチ（火薬）","疾風のお荷物":"食べすぎたクノイチ（疾風）",
 "宝探しの案内人":"からくり職人","世界樹の守り手":"人形劇場の女王",
 "三人組の義勇兵":"猛進の騎兵","親子の義勇兵":"猛進の騎兵",
-"炎の竜":"女王の号令","総進軍":"軍曹"}; // 2026-12-23 炎の竜・総進軍削除→女王の号令・軍曹へ置換移行 // 2026-12-22 三人組・親子の義勇兵削除→猛進の騎兵へ置換移行 // 2026-12-22 世界樹の守り手削除→人形劇場の女王へ置換移行 // 2026-12-21改名。旧セーブ・旧記録の読み替え用
+"炎の竜":"女王の号令","総進軍":"軍曹","御者の娘":"集う戦士"}; // 2026-12-23 炎の竜・総進軍削除→女王の号令・軍曹へ置換移行 // 2026-12-22 三人組・親子の義勇兵削除→猛進の騎兵へ置換移行 // 2026-12-22 世界樹の守り手削除→人形劇場の女王へ置換移行 // 2026-12-21改名。旧セーブ・旧記録の読み替え用
 function canonicalCardName(name){return CARD_NAME_ALIASES[name]||name;}
 const cardArtCache={};
 /* 白画面対策(2026-12-22): カード絵は描画HTML文字列に data URI を直接
@@ -2734,7 +2734,6 @@ function cardArt(name,variant){
 const POOL=[
 ["集う戦士","",2,2,2,"gatherWarrior","登場時、カードを1枚引く。死亡時、見習い兵士(1/1)を1体召喚"],
 ["旗手","",3,2,3,"banner","登場時、他の味方全体+1攻撃"],
-["御者の娘","",2,2,2,"lastToken","死亡時、見習い兵士(1/1)を1体召喚"],
 ["妖精の案内人","",1,1,1,"bounce","登場時、味方1体を手札に戻し、相手のモンスター1体に1ダメージ"],
 ["巫女","",3,1,4,"totem","味方全体+1攻撃。登場時、フェアリー(1コスト1/1)1枚を手札に加える"],
 ["軍曹","",3,1,3,"token2BuffAll","エンハンス5：5PPで出すと、見習い兵士(1/1)を2体召喚し、味方全体+1/+1"],
@@ -2975,7 +2974,7 @@ const NEW_CARDS_RARITY={
   "甲賀の忍び":"normal","捨て身の伝令":"rare","時を待つ占い師":"normal",
   "血の契約者":"rare","人形遣いの少女":"normal",
   // 2コスト
-  "氷の騎士":"normal","影の狼":"rare","集う戦士":"normal","御者の娘":"normal",
+  "氷の騎士":"normal","影の狼":"rare","集う戦士":"normal",
   "火花の射手":"rare","門番の兵士":"rare","からくり職人":"normal",
   "スライム娘":"rare","魔力の泉":"rare","戦場の指揮官":"legend","暗殺者":"rare","疾風の妖精姫":"legend","花園の妖精":"epic",
   // 3コスト
@@ -2997,13 +2996,13 @@ function archetypeOfName(n){
     return -1; // 初期デッキ専用(レアリティ表には載っている)
   if(NEW_CARDS_RARITY[n])return 0; // 出現プールは展開号令
   const i=poolIndexByName(n);if(i<0)return -1;
-  if(i<11)return 0;if(i<23)return 1;if(i<36)return 2;return 3; // 2026-12-23 総進軍削除で展開号令11枚に
+  if(i<10)return 0;if(i<22)return 1;if(i<35)return 2;return 3; // 2026-12-23 御者の娘削除で展開号令10枚に(総進軍削除時は11枚)
 }
 function rarityOfName(n){
   if(NEW_CARDS_RARITY[n])return NEW_CARDS_RARITY[n];
   const i=poolIndexByName(n);if(i<0)return "normal";
   if(n==="妖精使い"||n==="虫の知らせ")return "rare";
-  const starts=[0,11,23,36]; // 総進軍削除後の系統開始位置。不死の軍団長/女王の号令はNEW_CARDS_RARITYで従来レアリティ維持
+  const starts=[0,10,22,35]; // 御者の娘削除後の系統開始位置。不死の軍団長/女王の号令はNEW_CARDS_RARITYで従来レアリティ維持
   const pos=i-starts[archetypeOfName(n)];
   return pos<5?"normal":pos<9?"rare":pos<11?"epic":"legend";
 }
@@ -3017,8 +3016,9 @@ function rollRarity(rates){
 /* ================= カードアンロック =================
    最初はコストごとに2枚ずつロックされていて、ショップで解放チケット
    5枚と交換して1枚ずつアンロックできる(2026-12-20)。
-   7・8コストは1種ずつしかないので、その分2コストで3枚、計15枚
-   (2026-12-22 親子の義勇兵削除で16枚→15枚。チケット総数も80→75に調整)。
+   7・8コストは1種ずつしかないので、その分2コストで3枚、計14枚
+   (2026-12-22 親子の義勇兵削除で16枚→15枚、チケット総数80→75。
+   2026-12-23 御者の娘削除で15枚→14枚。チケット総数は75のまま)。
    水晶の獅子は2026-12-21に6コスト→4コストへ変更(ロック対象のまま)。
    選定: 強くて面白いカード(全体ダメージ・破壊・サーチ・レジェンド等)を中心に、
    各コストの基本カード(集う兵士・旗手・トーテム・義勇兵・総進軍など)は残した。
@@ -3033,9 +3033,9 @@ function rollRarity(rates){
 const UNLOCK_TICKET_COST=5;
 const LOCKED_CARDS=[
   "妖精使い","妖精の案内人",          // 1コスト
-  "からくり職人","御者の娘","スライム娘","暗殺者", // 2コスト(4枚。暗殺者は2026-12-23に2コスト化)
+  "からくり職人","スライム娘","暗殺者", // 2コスト(3枚。暗殺者は2026-12-23に2コスト化、御者の娘は同日削除で解放枠14枚に)
   "炎弾の魔術師","鍛冶の見習い",              // 3コスト
-  "炎の雨", // 4コスト(親子の義勇兵は2026-12-22削除で解放枠15枚に)
+  "炎の雨", // 4コスト
   "女王の号令","双頭のドラゴン", // 5コスト(双頭のドラゴンは2026-12-23に5コスト化)
   "水晶の獅子", // 6コスト(2026-12-23に5→6コストへ調整)
   "大火炎","増援の総隊長",            // 6コスト
@@ -3188,7 +3188,7 @@ function completedDeckTemplates(){
   // ボス完成形(展開号令)の20枚リスト。7枚循環用にカーブ抜粋して使う
   const d=[vanilla(1,1,2),vanilla(1,1,2)];
   const add=(n,k)=>{for(let i=0;i<(k||1);i++)d.push(poolByName(n));};
-  add("集う戦士",2);add("御者の娘",2);add("旗手",2);add("妖精の案内人",2);add("妖精使い");
+  add("集う戦士",4);add("旗手",2);add("妖精の案内人",2);add("妖精使い"); // 御者の娘2は2026-12-23削除、集う戦士に差し替え
   add("巫女");add("猛進の騎兵",2);add("軍曹",2);add("聖騎士",2); // 三人組は2026-12-22削除、総進軍は2026-12-23削除
   add("不死の軍団長");add("女王の号令");
   // 敵はロックに関わらずロック中カードも使ってくる
@@ -3235,7 +3235,7 @@ function enemyStarterDeckTemplates(){
 const FINAL_BOSS_DECKS=[
   {theme:"展開号令型",list:[
     ["妖精使い",2],["妖精の案内人",1],
-    ["集う戦士",2],["御者の娘",2],["スライム娘",1],
+    ["集う戦士",4],["スライム娘",1], // 御者の娘2は2026-12-23削除、集う戦士に差し替え(20枚維持)
     ["旗手",2],["巫女",1],["不死の軍団長",1],
     ["猛進の騎兵",3],["軍曹",1], // 三人組2+親子1は2026-12-22削除、猛進の騎兵3に差し替え(20枚維持)
     ["聖騎士",1],["女王の号令",1], // 総進軍は2026-12-23削除、聖騎士に差し替え
@@ -3252,7 +3252,7 @@ const FINAL_BOSS_DECKS=[
     ["人形劇場の女王",1],["双頭のドラゴン",1]]},
   {theme:"守護・回復持久型",list:[
     ["妖精の案内人",1],["甲賀の忍び",1],
-    ["門番の兵士",2],["御者の娘",1],["集う戦士",1],
+    ["門番の兵士",2],["集う戦士",2], // 御者の娘1は2026-12-23削除、集う戦士に差し替え(20枚維持)
     ["鉄壁の騎士",2],["宝石少女",2],
     ["水晶の獅子",2],["大剣の乙女",2],["掃討の騎士",1],
     ["城壁の巨女",1],["戦場の暴君",1],["星詠みの賢者",1],
@@ -3812,7 +3812,7 @@ const G={
   battle:1,playerSkill:0,enemySkill:0, // リーダースキルは両者「号令」固定
   mode:"run", // run=9戦の本編 / challenge=解放後のオートバトル
   ch:null, // チャレンジ進行 {wins,lives,battles,deckName,deck,speed,skip,paused,runId,autoNextTimer}
-  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,kingRecords:{},unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockTicketsV5:true,unlockTicketsV6:true,unlockedCards:[],appearanceOffCards:[]},
+  challengeData:{unlocked:false,best:0,decks:[],lastClearDeck:null,vsRecords:{},vsManualRecords:{},firstRecords:{},unlockTickets:0,unlockTicketsEarned:0,kingRecords:{},unlockTicketsV2:true,unlockTicketsV3:true,unlockTicketsV4:true,unlockTicketsV5:true,unlockTicketsV6:true,unlockTicketsV7:true,unlockedCards:[],appearanceOffCards:[]},
   challengeViewDeck:null,challengeMsg:"",
   vsOpp:null,vsMsg:"",vsCodeInput:"",vsSelId:null,vsFirstMode:"alternate", // 手動対戦の先後: first|second|alternate // デッキコード対戦の相手・入力・選択中デッキ
   mulliganSel:[],
@@ -5393,7 +5393,7 @@ const CHALLENGE_PERKS=[
      31・33・36・38勝:1枚
    後半は2〜3勝に1枚まで薄くし、その分を序盤へ回した。
    1勝だけでカード1枚(5枚)を解放できる。累計は最大75枚
-   (5+4×5+3×10+2×8+1×4=75)で、ロック15枚を全部解放できる。
+   (5+4×5+3×10+2×8+1×4=75)で、ロック14枚を全部解放でき、5枚余る(御者の娘削除分)。
    2026-12-22 親子の義勇兵削除でロック16枚→15枚に合わせ、旧配分の
    末尾の1枚節目(41・43・46・48・49勝)を削除して80枚→75枚にした。
    38勝までの累計は旧配分と同一なので、既存セーブの獲得済みチケットが
@@ -5538,7 +5538,7 @@ function toggleCardAppearance(name,ev){
   SFX.button();render();
 }
 function unlockShopHtml(){
-  // カード解放コーナー。ロック中15枚を常時並べ、解放後は
+  // カード解放コーナー。ロック中14枚を常時並べ、解放後は
   // 解放ボタンの場所が登場ON/OFFスイッチに置き換わる(2026-12-21)。
   // 枚数と各スロットの高さが変わらないのでレイアウトは動かない。
   let h="<h2>"+px("unlock")+" カード解放　"+px("ticketGold")+unlockTickets()+"枚</h2>";
@@ -5872,6 +5872,7 @@ function loadChallengeData(){
       unlockTicketsV4:!!d.unlockTicketsV4,
       unlockTicketsV5:!!d.unlockTicketsV5,
       unlockTicketsV6:!!d.unlockTicketsV6,
+      unlockTicketsV7:!!d.unlockTicketsV7,
       unlockedCards:Array.isArray(d.unlockedCards)
         ?[...new Set(d.unlockedCards.map(canonicalCardName)
           .filter(n=>LOCKED_CARDS.includes(n)))]:[],
@@ -5928,6 +5929,15 @@ function loadChallengeData(){
     if(!G.challengeData.unlockTicketsV6){
       G.challengeData.unlockTicketsV6=true;
       if(Array.isArray(d.unlockedCards)&&d.unlockedCards.includes("親子の義勇兵"))
+        G.challengeData.unlockTickets=(G.challengeData.unlockTickets||0)+UNLOCK_TICKET_COST;
+      saveChallengeData();
+    }
+    // V7(2026-12-23): 御者の娘削除。解放済みだった場合は解放に使った
+    // チケット5枚を返還する(損しない移行)。unlockedCardsの読み替えで
+    // 集う戦士→ロック対象外として消える前に、旧データの生値で判定する。
+    if(!G.challengeData.unlockTicketsV7){
+      G.challengeData.unlockTicketsV7=true;
+      if(Array.isArray(d.unlockedCards)&&d.unlockedCards.includes("御者の娘"))
         G.challengeData.unlockTickets=(G.challengeData.unlockTickets||0)+UNLOCK_TICKET_COST;
       saveChallengeData();
     }
@@ -8359,6 +8369,7 @@ const DECK_CODE_CARDS=(()=>{
   // 2026-12-22削除の三人組の義勇兵・親子の義勇兵は、旧デッキコードの
   // 番号を守るため元の位置(5・56)に戻す。読み込み時は
   // CARD_NAME_ALIASESで猛進の騎兵に置換される。
+  names.splice(2,0,"御者の娘"); // 2026-12-23削除。元の位置に戻し、読み込み時に集う戦士へ置換
   names.splice(5,0,"三人組の義勇兵");
   names.splice(9,0,"総進軍"); // 2026-12-23削除。元の位置に戻し、読み込み時に軍曹へ置換
   names.splice(56,0,"親子の義勇兵");
@@ -9628,9 +9639,10 @@ function gachaState(){
     countToday:typeof st.countToday==="number"?Math.max(0,Math.floor(st.countToday)):0,
     totalDraws:typeof st.totalDraws==="number"?Math.max(0,Math.floor(st.totalDraws)):0,
     decks:Array.isArray(st.decks)?st.decks.filter(d=>d&&Array.isArray(d.cards)
-      &&d.cards.length===7&&d.cards.every(n=>typeof n==="string")):[],
+      &&d.cards.length===7&&d.cards.every(n=>typeof n==="string"))
+      .map(d=>Object.assign({},d,{cards:d.cards.map(canonicalCardName)})):[],
     picks:Array.isArray(st.picks)
-      ?st.picks.filter(n=>typeof n==="string"):[]
+      ?st.picks.filter(n=>typeof n==="string").map(canonicalCardName):[]
   };
   return G.gacha;
 }
