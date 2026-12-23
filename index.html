@@ -9939,7 +9939,7 @@ function cardListHtml(){
    原神スタミナ課金方式で回すごとに値段が上がり、24時(日付変更)で
    回数と価格がリセットされる。実際の課金はしない試作。
    レアリティで確率が変わる(2026-12-23変更。等確率を廃止):
-   先にレアリティを ノーマル55/レア28/エピック12/レジェンド5 で抽選し、
+   先にレアリティを ノーマル50/レア25/エピック15/レジェンド10 で抽選し、
    そのレアリティの中から等確率。該当が無ければ近い
    レアリティへ落として抽選する。
    本編で敵を1人倒すごとにガチャ石100個、最後のボスは200個で
@@ -10049,7 +10049,7 @@ function gachaPool(){
   return cardListMainTemplates()
     .filter(t=>!isCardUnavailableForPlayer(t.name));
 }
-const GACHA_RARITY_RATES=[0.55,0.28,0.12,0.05]; // [normal,rare,epic,legend]
+const GACHA_RARITY_RATES=[0.50,0.25,0.15,0.10]; // [normal,rare,epic,legend] レジェンド10枚に合わせて10%へ(2026-12-23)
 function gachaRollOne(){
   const pool=gachaPool();
   // レアリティによる確率変動(2026-12-23): 先にレアリティを抽選し、
