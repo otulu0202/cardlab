@@ -8373,7 +8373,7 @@ function selectKingDeck(id){
   closeKingDeckPopup(true);render();
 }
 function openFourKings(){
-  if(!G.challengeData.unlocked)return;
+  // 四天王は最初から挑める(2026-12-23)。チャレンジ解放は不要。
   SFX.button();
   const granted=syncKingWinTickets(); // 報酬実装前の撃破分もここで付与
   G.kingRewardMsg=granted>0
@@ -9819,9 +9819,8 @@ function startHtml(){
     +(cd.unlocked
       ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#6a1b9a" onclick="openChallenge()">'+px("trophy")+' チャレンジ(最高'+cd.best+'勝)</button></div>'
       :'<div style="margin-top:14px"><button class="sub" disabled>'+px("lock")+' チャレンジ</button></div>')
-    +(cd.unlocked
-      ?'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#5e1f3a" onclick="openFourKings()">'+px("oni")+' 四天王</button></div>'
-      :'<div style="margin-top:14px"><button class="sub" disabled>'+px("lock")+' 四天王</button></div>')
+    // 四天王は最初から挑める(2026-12-23)
+    +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#5e1f3a" onclick="openFourKings()">'+px("oni")+' 四天王</button></div>'
     // デッキコード対戦だけは最初から開いている(友達がURLを開いてすぐ対戦できる入口)
     +'<div style="margin-top:14px"><button style="font-size:18px;padding:14px 36px;background:#c62828" onclick="openVersus()">'+px("swords")+' デッキコード対戦</button></div>'
     +'<div style="margin-top:14px"><button'
