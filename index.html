@@ -6505,7 +6505,7 @@ function enqueueSummon(id,useXenh){
     G.message="場がいっぱいだよ";render();return;}
   G.queue.push({type:"summon",cardId:id,xenh:!!useXenh,cost:cost});
   G.message=card.name+"の"+(card.isSpell?"使用":"召喚")
-    +(useXenh?"("+cost+"PP)":"")+"を予約したよ(先行入力)";
+    +(useXenh?"("+cost+"PP)":"")+"を予約したよ";
   SFX.queue();processQueue();render();
 }
 async function playHandNow(id,opts){
@@ -6647,7 +6647,7 @@ function clickOwnMonster(index){
   // 攻撃者選択(アニメーション中も可=先行入力)
   if(G.selected===m.id){G.selected=null;render();return;}
   if(canAttackNow(m,false,false)){G.selected=m.id;SFX.select();
-    G.message=m.name+"で攻撃！対象を選んでね"+(G.animating?"(先行入力OK)":"");}
+    G.message=m.name+"で攻撃！対象を選んでね";}
   else if(G.p.sick.has(m.id))G.message=m.name+"は召喚酔い中だよ";
   else if(m.frozen)G.message=m.name+"は凍結中だよ";
   else G.message=m.name+"はもう攻撃済みだよ";
@@ -10277,22 +10277,9 @@ function fieldHtml(opp){
   return h+"</div>";
 }
 function queueHtml(){
-  if(!G.queue.length)return "";
-  let h='<div id="queueBar" style="display:flex"><b>'+px("ff")+' 先行入力キュー：</b>';
-  G.queue.forEach((q,i)=>{
-    if(q.type==="summon"){
-      const c=G.p.hand.find(x=>x.id===q.cardId);
-      h+='<span class="qchip" title="クリックで取消" onclick="removeQueued('+i+')">'
-        +(i+1)+". "+(c?esc(c.name):"?")+((typeof q.cost==="number"?q.cost:(q.xenh?xenhanceCost(c,false):null))!==null?" "+(typeof q.cost==="number"?q.cost:xenhanceCost(c,false))+"PP":"")+" 召喚予約 ✕</span>";
-      return;
-    }
-    const a=findOnField(q.attackerId,false);
-    const t=q.target.type==="leader"?"相手リーダー":
-      (findOnField(q.target.id,true)?findOnField(q.target.id,true).m.name:"(消えた対象)");
-    h+='<span class="qchip" title="クリックで取消" onclick="removeQueued('+i+')">'
-      +(i+1)+". "+(a?a.m.name:"?")+" → "+t+" ✕</span>";
-  });
-  return h+"</div>";
+  // 先行入力の黄色いキュー表示は邪魔なので出さない(2026-12-24削除)。
+  // キュー自体と順番バッジは従来通り。
+  return "";
 }
 function pendingHtml(){
   if(!G.pending)return "";
